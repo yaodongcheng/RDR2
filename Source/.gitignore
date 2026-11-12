@@ -35,9 +35,15 @@
 tools/ref/**
 # .NET 构建中间产物（**所有工程**的 obj/，2026-10-28 补：原来只写了 rdr2rpf，
 # 导致 conv_dump / pso_dump / pso_xml 的 project.assets.json 等 17 个文件漏进库）
-# 🔴 bin/ 不排 —— 里面的 names.txt / strings.txt 是 hash→资产名 的唯一字典
+# 🔴 bin/ 里的**数据字典**保留（names.txt / strings.txt 是 hash→资产名 的唯一字典），
+#    但**编译产出的清单文件**要收回（每次 build 都会变、与跑什么无关）：
 **/obj/**
 **/__pycache__/**
+**/bin/**/*.deps.json
+**/bin/**/*.runtimeconfig.json
+# rdr2rpf 的 names.txt 真源在 src/（csproj 里 `CopyToOutputDirectory` 自动复制到 bin）
+# ⇒ bin 下那份是副本，md5 与 src 完全相同，不进库
+tools/rdr2rpf/bin/**/names.txt
 
 # ---- ④ 备份文件不进来 ----
 *.bak
