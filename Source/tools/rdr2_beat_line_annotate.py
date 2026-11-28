@@ -36,6 +36,8 @@ RULES = [
     (r'func_21\(iLocal_655,\s*\(?1\s*<<\s*(\d+)\)?\)', '判标志 iLocal_655 bit\\1'),
     (r'func_21\(iLocal_654,\s*(\d+)\)', '判标志 iLocal_654 \\1'),
     (r'func_211\("([A-Z0-9_]+)"', '提示/目标 "\\1"（GXT 注释里就是官方文案）'),
+    (r'PAD::(?:DISABLE|ENABLE)_CONTROL_ACTION\([^,]+,\s*joaat\("([A-Z0-9_]+)"\)', '屏蔽/恢复控制 「\\1」'),
+    (r'TASK::SET_SCENARIO_TYPE_ENABLED\("([^"]+)",\s*(true|false)\)', '开关场景点 「\\1」（\\2）'),
     (r'func_30\("([A-Z0-9_]+)"\)', '构造语音名：RE_IR_<地点>_<层级>_\\1'),
     (r'func_31\(([^,]+),\s*([^,]+),\s*func_30\("([A-Z0-9_]+)"\)', '说话：说者 \\1 → 听者 \\2，标签 \\3'),
     (r'joaat\("(SPEECH_PARAMS_[A-Z_]+)"\)', '投射参数 \\1'),

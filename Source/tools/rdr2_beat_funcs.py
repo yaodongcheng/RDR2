@@ -29,7 +29,10 @@ VERB = [
     (r'func_34\s*\(', '清屏幕提示'),
     (r'func_212\s*\(|BLIP_ADD|SET_BLIP', '加地图标记'),
     (r'func_29\s*\(', '删地图标记'),
-    (r'ADD_SHOCKING_EVENT|EVENT::', '制造一个"震撼事件"（把路人吸引过来）'),
+    (r'REMOVE_SHOCKING_EVENT', '清掉之前的"震撼事件"（让围观路人散去）'),
+    (r'ADD_SHOCKING_EVENT', '制造一个"震撼事件"（把路人吸引过来）'),
+    (r'EVENT::', '制造一个"震撼事件"（把路人吸引过来）'),
+    (r'ENABLE_CONTROL_ACTION', '恢复玩家的某些按键'),
     (r'PAD::DISABLE_CONTROL_ACTION', '屏蔽玩家的某些按键'),
     (r'SET_PLAYER_CONTROL', '接管/交还玩家操作'),
     (r'func_36\s*\(', '开始一个计时'),
@@ -65,6 +68,8 @@ VERB = [
     (r'TASK::TASK_USE_MOBILE_PHONE', '用手机/望远镜这类道具'),
     (r'TASK::TASK_LOOK_AT', '让他看向某处'),
     (r'TASK::', '给 NPC 下指令'),
+    (r'SET_BLOCKING_OF_NON_TEMPORARY_EVENTS', '让人/动物是否理会周边事件'),
+    (r'SET_ENTITY_HEALTH\([^;]*,\s*0(?:\.0f)?\s*,', '把人/动物弄死'),
     (r'SET_PED_RESET_FLAG|SET_PED_CONFIG_FLAG|SET_PED_CAN_PLAY|SET_BLOCKING_OF_NON_TEMPORARY', '改人物的行为开关'),
     (r'SET_PED_COMBAT_ATTRIBUTES|SET_PED_COMBAT_ABILITY|SET_PED_COMBAT_RANGE|SET_PED_COMBAT_MOVEMENT', '调他的战斗习惯（凶不凶/会不会走位）'),
     (r'SET_PED_ACCURACY|SET_PED_SHOOT_RATE|SET_ENTITY_HEALTH|SET_PED_ARMOUR', '调他的数值（枪法/血量/护甲）'),
@@ -125,7 +130,9 @@ def build(lines):
     for k, (name, start, sig, ret) in enumerate(defs):
         end = defs[k + 1][1] - 1 if k + 1 < len(defs) else len(lines)
         body = lines[start - 1:end]
-        text = '\n'.join(body)
+        sig_text = body[0] if body else ''
+        # 函数签名不参与动词/调用计数：否则 func_31 这类"函数名恰好也是规则"的会把定义行算成一次调用
+        text = '\n'.join(body[1:])
         nargs = len([x for x in sig.split(',') if x.strip()])
         # 命名空间兜底类规则降权：它们只说明"大概属于哪一类"，不如具体原语准
         GENERIC = ('GRAPHICS::', 'TASK::', 'PED::_SET_PED_BLACKBOARD', 'CAMERA::', 'AUDIO::',
@@ -141,9 +148,29 @@ def build(lines):
             if score > best:
                 best = score
                 verb = phrase
+        # 说话类函数：再说清"谁在说"和"是不是按动画事件说"（否则 func_176/177 会撞成同一句）
+        if verb == '让某人说一句话':
+            # 去掉函数签名那一行，否则 func_31 会把自己的定义也算成一次"NPC 说话"
+            bodytext = '\n'.join(body[1:])
+            n_ply = len(re.findall(r'func_31\(\s*Global_35\s*,', bodytext))
+            n_npc = len(re.findall(r'func_31\(\s*(?!Global_35\s*,)', bodytext))
+            n_anim = len(re.findall(r'\bHAS_ANIM_EVENT_FIRED\b', bodytext))
+            n_all = n_ply + n_npc
+            if n_all:
+                if n_anim >= 5:
+                    verb = '按动画事件说台词（%d 句）' % n_all
+                elif n_ply > n_npc:
+                    verb = '让玩家说一句话（%d 句）' % n_ply
+                elif n_npc > n_ply:
+                    verb = '让 NPC 说一句话（%d 句）' % n_npc
+        # func_31 只是反编译器编号，不是固定语义：只有"bool + ≥10 参数 + 单层转发"的
+        # 那个才是共用的"说话"包装（内部转 func_165）；其它 beat 的 func_31 可能是演出/标记
+        if (name == 'func_31' and ret == 'bool' and nargs >= 10
+                and re.search(r'return func_\d+\(', '\n'.join(body[1:]))):
+            verb = '让某人说一句话（语音包装）'
         params = []
         for p in range(min(nargs, 6)):
-            pname = re.search(r'\b([iufbs]Param%d)\b' % p, text)
+            pname = re.search(r'\b([iufbsv]Param%d)\b' % p, sig_text + '\n' + text)
             if not pname:
                 params.append(None)
                 continue
@@ -170,13 +197,20 @@ def build(lines):
         if d['verb']:
             continue
         body = '\n'.join(lines[d['line'] - 1:d.get('end', d['line'] + 40) - 1])
-        if d.get('ret', 'void') != 'void' and re.search(r'func_22\(|DOES_ENTITY_EXIST|IS_ENTITY_DEAD', body):
+        if d.get('ret') == 'bool' and re.search(r'return\s*\([^;]*&[^;]*\)\s*!=\s*0', body):
+            d['verb'] = '判断某个整数里指定位是不是 1'
+        elif d.get('ret') == 'bool' and re.search(r'return\s*\([^;]*&[^;]*\)\s*==\s*0', body):
+            d['verb'] = '判断某个整数里指定位是不是 0'
+        elif d.get('ret') != 'void' and re.search(r'return\s+[a-zA-Z_]\w*\s*;', body) \
+                and body.count('\n') <= 12 and not re.search(r'[A-Z][A-Z0-9_]*::', body):
+            d['verb'] = '原样返回传入的值'
+        elif d.get('ret', 'void') != 'void' and re.search(r'func_22\(|DOES_ENTITY_EXIST|IS_ENTITY_DEAD', body):
             d['verb'] = '检查人物/物体还在不在'
         elif d.get('ret', 'void') != 'void' and re.search(r'GET_ENTITY_COORDS|func_186|func_26\(', body):
             d['verb'] = '量距离/取位置'
         elif re.search(r'switch\s*\(', body):
             ncase = len(re.findall(r'case\s+-?\d+', body))
-            d['verb'] = '按阶段分情况（%d 个阶段）' % ncase if ncase >= 2 else '按条件分几种情况'
+            d['verb'] = '按条件分成 %d 种情况' % ncase if ncase >= 2 else '按条件分几种情况'
         elif re.search(r'\b[iufs]Local_\d+\s*=', body):
             d['verb'] = '更新几个状态数值'
         elif re.search(r'func_\d+\(', body):

@@ -561,12 +561,52 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
   - 文档：[`docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md`](../docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md)
 
 - `rdr2_script_viewer.py`  **脚本阅读器（HTML）**：左源码 / 右同行高度中文注释，可加载**任意** beat 脚本。
-  - 用法：`--all`（生成 119 个）/ `--beat <名>`（单个，会合并进 manifest）/ `--open`
-  - 产物：`export/script_viewer/index.html`（8 KB 外壳，无外链、无服务器，双击即用）
-    + `manifest.js` + `data/<beat>.js`（源码 + 稀疏注释 + 函数行号表），合计约 129 MB
-  - 交互：下拉切换脚本 / 正则搜索 / 只看有注释 / 函数与状态迁移抽屉 / `func_NNN` 可点跳转 / `/ n g` 快捷键
-  - 类别：只读查看器（生成 119 个约 3 分钟）
+  左上角「事件清单」列出 **116 个事件（序号 001–116 + 类型 + 中文名 + 人工/自动）** 和 3 个空脚本；
+  可按序号/中文/英文/`beat_` 搜索、按类型筛选，`‹ ›` 或 `[` `]` 按序号换事件。
+  - 用法：`--all`（重新注释 119 个）/ `--beat <名>`（单个，会合并进 manifest）
+    / `--manifest-only`（只按现有 data 秒级重建清单+外壳，改中文名/UI 时用）/ `--open`
+  - 产物：`export/script_viewer/index.html`（外壳，无外链、无服务器，双击即用）
+    + `manifest.js`（编号/类型/中文名/行数/注释数/人工条数）+ `data/<beat>.js`，合计约 130 MB
+  - 交互：事件清单 / 正则搜索 / 只看有注释 / `↩ 返回`（`b`，回到跳转前的位置）/ 函数与状态迁移抽屉 / `func_NNN` 可点跳转 / `/ n g [ ]` 快捷键
+  - 体检：`python -X utf8 tools\_check_script_viewer.py`（编号不重不漏、清单与名表一致、外壳元素齐全）
+  - 类别：只读查看器（全量重注释约 10 分钟；`--manifest-only` 秒级）
   - 说明：[`docs/格式与资产/RDR2_脚本阅读器.md`](../docs/格式与资产/RDR2_脚本阅读器.md)
+
+- `rdr2_event_names.py`  **116 个事件的中文工作名 / 编号表**（阅读器左上角清单的唯一真身）。
+  - 口径：`no/type/en` 来自 `事件索引.csv`（书稿编号，按脚本名字母序，不是解锁顺序）；
+    `cn` 是**工作译名，不是官方名**（`src=视频` 优先用 B 站合集高置信标题，`译名` 为意译）；
+    `alias` 只给搜索用（如「截肢男」→ `beat_injured_rider`）。
+  - 用法：改完跑 `python -X utf8 tools\rdr2_script_viewer.py --manifest-only`
+  - 类别：只读数据表（被 `rdr2_script_viewer.py` / `_check_script_viewer.py` import）
+
+- `rdr2_game_globals.py`  **RDR2 全局变量说明表**（只收脚本用法能证实的）：
+  `Global_35` = 玩家角色（ped）、`Global_36` = 玩家坐标（Vector3）。
+  阅读器悬浮提示用；不再显示"没有现成说明"。
+  - 被 `rdr2_script_viewer.py` import，写进 `data/<beat>.js` 的 `meta.vars`
+  - 类别：只读数据表
+
+- `rdr2_beat_supervisor_fixes.py`  **独立监督多轮修正的行级注释**：
+  2026-11-28 监督组对 `beat_injured_rider` 逐条审查；当前累计 **6,146 条**（round2 全量 + round3/4/5 覆盖）。
+  注释面是**全量**（7,123 条，含辅助/框架行；用户明确否掉“辅助留空”）。
+  - 用法：被 `rdr2_script_viewer.py` import；重跑 `--beat beat_injured_rider` 生效
+  - 类别：只读数据表（只对 injured_rider）
+
+- `rdr2_input_names.py`  **控制名 / 场景点翻译表**：`INPUT_LOOT`→搜刮/拾取、`INPUT_PICKUP_CARRIABLE`→扛起/背起；
+  `RANSACK_ATTACHED_P_WALNUTHUTCH01X`→翻找：胡桃木柜。查不到保留原名，不猜。
+  - 被 `rdr2_beat_storyteller.py` / `rdr2_beat_line_annotate.py` 使用（`DISABLE_CONTROL_ACTION`、
+    `SET_SCENARIO_TYPE_ENABLED` 两类行不再写"某个操作"或留空）
+  - 类别：只读数据表
+
+- `rdr2_beat_roles.py`  **逐 beat 的实体角色表**：把关键变量点名（如 `uLocal_860`=伤者、
+  `sLocal_740`=医生、`vLocal_969`=事件点），注释和悬浮提示不再写"他"。
+  只收能从脚本用法证实的角色；没收的 beat 退回通用说法。
+  - 被 `rdr2_script_viewer.py`（悬浮标签/距离注释）使用
+  - 类别：只读数据表
+
+- `_check_script_viewer.py`  **阅读器静态体检**：116 编号不重不漏 / 每个事件有中文名 /
+  `.c` 都在 / `manifest.js` 119 条且顺序正确 / 每个脚本有 `data/<beat>.js` / 外壳含清单元素与函数。
+  - 用法：`python -X utf8 tools\_check_script_viewer.py`（退出码 1 = 有硬错误）
+  - 类别：只读断言（秒级）
 
 - `rdr2_beat_gameplay_map.py`  **玩法分块分析**：把每个 beat 切成固定 8 个语义桶
   （全局区 / 装载 / 生成 / 主驱动 / 判定 / 结算 / 表现 / 辅助），标出 🔴 玩法核心 / 🟡 表现层 / ⚪ 可跳过，
@@ -578,7 +618,7 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
   - 类别：只读分析（全量约 40 s）
   - 导读：[`docs/任务与剧情/RDR2_beat脚本玩法分块导读.md`](../docs/任务与剧情/RDR2_beat脚本玩法分块导读.md)
 
-- `rdr2_beat_gvar_gloss.py`  **变量用途推测**：给脚本里每个 `i/u/f/b/sLocal_*` 猜一句话——
+- `rdr2_beat_gvar_gloss.py`  **变量用途推测**：给脚本里每个 `i/u/f/b/s/vLocal_*` 猜一句话——
   ped 句柄 / 计时器 / 旗标位域 / 状态变量 / 演出句柄 / 播放段名数组 / 生成参数表 / beat 主数据结构 …
   判据是"它在哪些原语/helper 的参数位上出现"，不是符号表；命中不了的退化为"作 X 的参数"或"未使用"。
   - 用法：`--beat <名> --show 40`（直接看）；被 `rdr2_script_viewer.py` import，写进声明行的右侧注释

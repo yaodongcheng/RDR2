@@ -20,6 +20,9 @@ import re
 import sys
 from collections import Counter, defaultdict
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from rdr2_input_names import control_cn, scenario_cn, ped_flag_cn  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEATS = os.path.join(ROOT, '大镖客2随机事件分析', '01_原材料', '01_游戏脚本')
 
@@ -30,6 +33,7 @@ FLAG_SET1 = re.compile(r'func_16\(&?([iu]Local_\d+),\s*(\d+)\)')
 FLAG_TEST = re.compile(r'func_21\(([iu]Local_\d+),\s*\(?1\s*<<\s*(\d+)\)?\)')
 FLAG_TEST1 = re.compile(r'func_21\(([iu]Local_\d+),\s*(\d+)\)')
 SPEECH = re.compile(r'func_3[01]\([^;]*?func_30\("([A-Z0-9_]+)"\)')
+SPEECH_ARGS = re.compile(r'func_3[01]\(\s*([^,]+),\s*([^,]+),\s*(?:func_30\("([A-Z0-9_]+)"\)|"([A-Z0-9_]+)")')
 PROMPT = re.compile(r'func_211\("([A-Z0-9_]+)"')
 DIST = re.compile(r'func_(?:186|26)\(([^,]+),\s*([^,]+),[^)]*\)\s*([<>]=?)\s*(\d+(?:\.\d+)?)f')
 TIMER = re.compile(r'func_33\(&([iu]Local_\d+)\)\s*([<>]=?)\s*(\d+(?:\.\d+)?)f')
@@ -377,6 +381,30 @@ def match_table(code, table):
     return None
 
 
+PLAYER_SPEECH = {
+    'TOO_SLOW': '对伤者说「你太慢了」',
+    'DOCTOR': '喊「医生在那边」',
+    'CALLOUT_POS': '正向喊话（让伤者知道位置）',
+    'CALLOUT_NEG': '负向喊话（不太客气）',
+}
+
+
+def actor_name(x, ctx):
+    """变量 → 人话里的角色；roles 来自 rdr2_beat_roles。"""
+    roles = ctx.get('roles') or {}
+    key = x.strip()
+    for k in (key, re.sub(r'\[\d+\]$', '', key), key.split('.')[0]):
+        if k in roles:
+            return roles[k][0]
+    if 'Global_35' in x:
+        return '玩家'
+    if x.startswith('vLocal_'):
+        return '事件点'
+    if re.match(r'[iufbs]Local_', x):
+        return '他'
+    return '对方'
+
+
 def storytell_line(code, ctx):
     """返回一句人话，或 None。ctx: {flag, state_var, states, cases, is_case}"""
     # 状态跳转
@@ -399,11 +427,23 @@ def storytell_line(code, ctx):
     # 说话
     m = SPEECH.search(code)
     if m:
-        txt = bark_cn(m.group(1))
+        tag = m.group(1)
+        txt = bark_cn(tag)
+        ma = SPEECH_ARGS.search(code)
+        if ma:
+            spk = actor_name(ma.group(1), ctx)
+            if spk == '玩家':
+                return '玩家%s（没有字幕）' % PLAYER_SPEECH.get(tag, '说「%s」' % tag)
+            return '%s%s（没有字幕）' % (spk, txt)
         pre = '' if txt[0] in '伤对玩' else '他'
         return '%s%s（没有字幕）' % (pre, txt)
+    # 说话（字面语音名，没有 func_30 包装）——别再走到下面当"屏幕提示"
+    m = re.search(r'func_31\(\s*([^,]+),\s*([^,]+),\s*"([A-Z0-9_]+)"', code)
+    if m:
+        who = actor_name(m.group(1), ctx)
+        return '%s说「%s」（语音名，无字幕）' % (who, m.group(3))
     mre_ = re.search(r'"(RE_[A-Z0-9_]+)"', code)
-    if mre_ and 'func_211' not in code:
+    if mre_ and 'func_211' not in code and 'func_31(' not in code:
         return prompt_cn(mre_.group(1))
     # 屏幕提示
     m = PROMPT.search(code)
@@ -432,12 +472,33 @@ def storytell_line(code, ctx):
         pair = ctx['flags'].get((m.group(1), int(m.group(2))))
         return ('记下：' + pair[0]) if pair else None
 
+    # 人物配置开关：把 PCF_* 名字说清楚，别只写"改行为"
+    m = re.match(r'(SET_PED_CONFIG_FLAG|SET_PED_RESET_FLAG)\(([^,]+),\s*(\d+)\s*/\*\s*([A-Z0-9_]+)\s*\*/,?\s*(true|false)\)', code)
+    if m:
+        fn, ped, num, flag, val = m.groups()
+        pre = '这一帧给' if fn == 'SET_PED_RESET_FLAG' else '给'
+        return '%s%s%s「%s」' % (pre, actor_name(ped, ctx),
+                                '打开' if val == 'true' else '关闭', ped_flag_cn(flag))
+    # 屏蔽/恢复玩家的某个按键：把 INPUT_* 说清楚，别只写"某个操作"
+    m = re.match(r'PAD::(DISABLE|ENABLE)_CONTROL_ACTION\(\s*\d+\s*,\s*joaat\("([A-Z0-9_]+)"\)'
+                 r'(?:\s*/\*\s*GXT:\s*([^*]+?)\s*\*/)?\s*,\s*(true|false)\)', code)
+    if m:
+        fn, tag, gxt, val = m.groups()
+        disabled = (fn == 'DISABLE' and val == 'true') or (fn == 'ENABLE' and val == 'false')
+        return '%s玩家的「%s」操作' % ('屏蔽' if disabled else '恢复', control_cn(tag, gxt or ''))
+    # 场景点开关：把 RANSACK_* / 道具名说清楚
+    m = re.match(r'TASK::SET_SCENARIO_TYPE_ENABLED\("([^"]+)",\s*(true|false)\)', code)
+    if m:
+        return '%s场景点「%s」' % ('开启' if m.group(2) == 'true' else '关闭', scenario_cn(m.group(1)))
     # 距离
     m = DIST.search(code)
     if m:
+        a, b = m.group(1).strip(), m.group(2).strip()
         op, val = m.group(3), m.group(4)
         v = val.rstrip('0').rstrip('.') if '.' in val else val
-        return '玩家离他 %s %s 米' % ('不到' if op == '<' else '超过', v)
+
+        return '%s离%s %s %s 米' % (actor_name(a, ctx), actor_name(b, ctx),
+                                    '不到' if op == '<' else '超过', v)
     # 计时
     m = TIMER.search(code)
     if m:

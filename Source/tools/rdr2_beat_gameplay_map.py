@@ -97,7 +97,11 @@ def beat_struct(text):
 
 
 def read_lines(path):
-    return open(path, encoding='utf-8', errors='replace').read().split('\n')
+    lines = open(path, encoding='utf-8', errors='replace').read().split('\n')
+    # 与阅读器 rdr2_script_viewer.build_one 同口径：末尾换行不算一行
+    if lines and lines[-1] == '':
+        lines = lines[:-1]
+    return lines
 
 
 def find_funcs(lines):

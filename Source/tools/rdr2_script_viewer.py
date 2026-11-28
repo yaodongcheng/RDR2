@@ -4,17 +4,18 @@
 
 生成物（默认 export/script_viewer/）：
     index.html          阅读器外壳（含全部 CSS/JS，无外链、无服务）
-    manifest.js         脚本清单（下拉框/搜索用）
-    data/<beat>.js      每个脚本的数据：{rows:[源码行], notes:{"行号":"类型\\t注释"}}
+    manifest.js         脚本清单（116 事件 + 3 空脚本：编号/类型/中文名/行数/人工条数）
+    data/<beat>.js      每个脚本的数据：{rows, notes, funcs, meta, buckets}
 
 用法：
-    python -X utf8 tools/rdr2_script_viewer.py --all          # 生成全部 116 个 beat
+    python -X utf8 tools/rdr2_script_viewer.py --all          # 重新注释全部 119 个脚本
+    python -X utf8 tools/rdr2_script_viewer.py --manifest-only # 只按现有 data 重建清单+外壳（秒级）
     python -X utf8 tools/rdr2_script_viewer.py --beat beat_injured_rider
     python -X utf8 tools/rdr2_script_viewer.py --all --open   # 生成并打开 index.html
 
 注释来源与 tools/rdr2_beat_line_annotate.py 同一套规则（原语→人话），另外补：
-函数定义（含行数）、switch/case、状态迁移、演出段 PBL、语音标签、提示文本、位标志、计时器。
-认不出的调用不写注释（宁缺勿编）。
+函数定义（含行数）、switch/case、状态迁移（X）、结果字段（R）、演出段 PBL、语音标签、
+提示文本、位标志、计时器。认不出的调用不写注释（宁缺勿编）。
 """
 import argparse
 import json
@@ -33,12 +34,15 @@ from rdr2_beat_gvar_gloss import gen_gloss, gloss_note  # noqa: E402
 from rdr2_beat_storyteller import make_ctx as story_ctx, storytell_line  # noqa: E402
 from rdr2_beat_curated import CURATED  # noqa: E402
 from rdr2_beat_funcs import build as build_funcs  # noqa: E402
+from rdr2_event_names import BY_BEAT, NON_EVENTS, TOTAL  # noqa: E402
+from rdr2_game_globals import GLOBAL_GLOSS  # noqa: E402
+from rdr2_beat_roles import ROLES  # noqa: E402
+from rdr2_beat_supervisor_fixes import FIXES as SUPERVISOR_FIXES  # noqa: E402
 
 FUNC_DEF = re.compile(r'^\s*(?:[\w\*\s]+?)\b(func_\d+)\s*\([^;]*\)\s*$')
 SWITCH = re.compile(r'switch\s*\(\s*([iu]Local_\d+)\s*\)')
 CASE = re.compile(r'^\s*case\s+(\d+)\s*:')
 STATE_ASSIGN = re.compile(r'\b([iu]Local_\d+)\s*=\s*(\d+)\s*;')
-PBL_REF = re.compile(r'sLocal_311\[(\d+)\]')
 
 # 截肢男的状态名（人读用；只有这个 beat 有，其它 beat 只显示 case N）
 STATE_NAMES = {
@@ -63,6 +67,14 @@ STATE_NAMES = {
 # 逐 beat 的手写提示（只放"规则表看不出来、但读代码必须知道"的行）
 HINTS = {
     'beat_injured_rider': {
+        2278: 'func_176：演出台词同步——按动画事件（HAS_ANIM_EVENT_FIRED）让伤者/医生在手术、呻吟、死亡等节拍说对应台词；末尾还负责还控制权、记荣誉',
+        2279: 'func_177：玩家指路呼叫——靠近/看向伤者或医生时，玩家按当前阶段（地上/马背/医生处）喊“人在这/医生在那”，不摆演出',
+        2280: 'func_178：伤者/医生对玩家呼叫的回应——按阶段选 RESP_POS / RESP_NEG 台词',
+        8316: '翻找点当前是「开」→ 先把胡桃木柜/无菌柜/医疗床/医生药柜的翻找全部关掉',
+        8308: '前置：func_179() 通过、且本局还没记过结果 → 才处理这组翻找点',
+        8322: '记下：翻找点已关闭（避免每帧重复关）',
+        8325: '翻找点当前是「关」→ 再把四个翻找点全部打开',
+        8331: '记下：翻找点已打开',
         2322: '变体判定：-187303136 = 截肢/医生线（截肢线才有锯手演出）',
         2431: '变体判定：不是截肢线 → 走普通"救不救"分支（→11）；是截肢线 → 直接 19',
         3277: '伤因判定：这一局按哪种死法收尾',
@@ -79,7 +91,16 @@ HINTS = {
 }
 
 
-def classify(code):
+# 个别函数的话术要压过自动推断（键 = beat，值 = {函数: 动词}）
+# 只放"自动层按计数必然判错、但人工确认过"的函数；别把这里当第二个 HINTS
+FUNC_VERB = {
+    'beat_injured_rider': {
+        'func_178': 'NPC 对玩家呼叫的回应（按阶段选 RESP_POS / RESP_NEG）',
+    },
+}
+
+
+def classify(code, state_var=None):
     if FUNC_DEF.match(code):
         return 'S'
     if code.startswith('switch ') or code.startswith('case '):
@@ -96,7 +117,8 @@ def classify(code):
         return 'M'
     if 'func_16(' in code or 'func_21(' in code:
         return 'F'
-    if STATE_ASSIGN.search(code) and 'Local_886' in code:
+    m = STATE_ASSIGN.search(code)
+    if m and state_var and m.group(1) == state_var:
         return 'X'
     return 'N'
 
@@ -133,17 +155,17 @@ def sanitize_note(txt):
     if not txt:
         return None
     t = txt
-    t = re.sub(r'计时器\s*[iufbs]Local_\d+\s*是否在跑', '这一段的等待计时是否在走', t)
-    t = re.sub(r'计时器\s*[iufbs]Local_\d+\s*复位', '等待计时清零', t)
+    t = re.sub(r'计时器\s*[iufbsv]Local_\d+\s*是否在跑', '这一段的等待计时是否在走', t)
+    t = re.sub(r'计时器\s*[iufbsv]Local_\d+\s*复位', '等待计时清零', t)
     t = re.sub(r'开始计时（冷却/延迟）', '开始等待计时', t)
-    t = re.sub(r'删除标记\s*[iufbs]Local_\d+(\[\d+\])?', '把地图标记删掉', t)
-    t = re.sub(r'玩家是否在操作\s*[iufbs]Local_\d+(\[\d+\])?', '玩家是不是正背着他', t)
+    t = re.sub(r'删除标记\s*[iufbsv]Local_\d+(\[\d+\])?', '把地图标记删掉', t)
+    t = re.sub(r'玩家是否在操作\s*[iufbsv]Local_\d+(\[\d+\])?', '玩家是不是正背着他', t)
     t = re.sub(r'距离\([^)]*\)', '量一下距离', t)
-    t = re.sub(r'等待\s*([\d.]+)\s*秒（[iufbs]Local_\d+）', r'等 \1 秒', t)
-    t = re.sub(r'每\s*([\d.]+)\s*秒触发一次（[iufbs]Local_\d+）', r'每隔 \1 秒触发一次', t)
+    t = re.sub(r'等待\s*([\d.]+)\s*秒（[iufbsv]Local_\d+）', r'等 \1 秒', t)
+    t = re.sub(r'每\s*([\d.]+)\s*秒触发一次（[iufbsv]Local_\d+）', r'每隔 \1 秒触发一次', t)
     # 剩下的变量名：整句只有变量名就没意义了
-    if re.search(r'\b[iufbs]Local_\d+\b', t):
-        t = re.sub(r'\b[iufbs]Local_\d+(\[\d+\])?\b', '这个变量', t)
+    if re.search(r'\b[iufbsv]Local_\d+\b', t):
+        t = re.sub(r'\b[iufbsv]Local_\d+(\[\d+\])?\b', '这个变量', t)
     t = t.replace('这个变量的', '它的').replace('这个变量', '它')
     for junk in ('调 func_', '原语', '句柄', '参数'):
         if junk in t:
@@ -190,12 +212,11 @@ def head_stats(lines, upto=340):
 
 
 def build_notes(lines, beat='', mapinfo=None):
-    DEAD = set()
     """行号 → (类型, 注释)。只写"这行在玩法/表现上意味着什么"，不解释语法。"""
     text = '\n'.join(lines)
     bstruct = None
     for rx in (r'func_198\(&([su]Local_\d+)', r'func_11\(&([su]Local_\d+)',
-               r'func_12\(&([su]Local_\d+)'):
+               r'func_12\(&([su]Local_\d+)', r'func_14\(&([su]Local_\d+)'):
         m0 = re.search(rx, text)
         if m0:
             bstruct = m0.group(1)
@@ -205,11 +226,12 @@ def build_notes(lines, beat='', mapinfo=None):
     FUNCS = build_funcs(lines)
     SCTX = story_ctx(lines)
     SCTX['funcinfo'] = FUNCS
+    SCTX['roles'] = ROLES.get(beat, {})
+    state_var = SCTX.get('state_var')
     global _GLOSS, _FUNCS
     _GLOSS, _FUNCS = GLOSS, FUNCS
     notes = {}
     funcs = []
-    cur_switch = ''
     for i, ln in enumerate(lines):
         code = ln.strip()
         if not code:
@@ -224,7 +246,6 @@ def build_notes(lines, beat='', mapinfo=None):
             continue
         ms = SWITCH.search(code)
         if code.startswith('switch ') and ms:
-            cur_switch = ms.group(1)
             notes[n] = ('S', '状态机：按「%s」的取值分叉，每一格是一个阶段' % ms.group(1))
             continue
         if code.startswith('switch '):
@@ -246,7 +267,7 @@ def build_notes(lines, beat='', mapinfo=None):
             continue
         # 声明行：给"这个变量大概装什么"（用法归纳，标注为推测）
         mdecl = re.match(r'^(var|int|float|bool|char\*|char|Vector3|struct<\d+>)\s*(/\*[\d]+\*/)?\s*'
-                         r'([iufbs]Local_\d+)(\[\d+\])?\s*(?:=|;)', code)
+                         r'([iufbsv]Local_\d+)(\[\d+\])?\s*(?:=|;)', code)
         if mdecl and GLOSS.get(mdecl.group(3)):
             g = GLOSS[mdecl.group(3)]
             lab = str(g.get('label', ''))
@@ -254,31 +275,31 @@ def build_notes(lines, beat='', mapinfo=None):
                     '动画字典', '生成参数表', 'beat 主数据结构', '语音说者', '标记句柄',
                     '物体/物理', '开关（比较 0/1）')
             if not any(k in lab for k in KEEP):
-                DEAD.add(n)
                 continue
             notes[n] = ('D', gloss_note(g, mdecl.group(3)))
             continue
         SCTX['lineno'] = n
         story = sanitize_note(storytell_line(code, SCTX))
-        if story and re.match(r'^(分支 \d+（按 |写 sLocal_423\.f_\d+ = )', story):
+        # 结果字段交给下面的 R 规则统一处理（别只对 sLocal_423 生效）
+        if story and bstruct and re.match(r'^(分支 \d+（按 |写 %s\.f_\d+ = )' % re.escape(bstruct), story):
             story = None
         if story:
-            notes[n] = (classify(code), story)
+            notes[n] = (classify(code, state_var), story)
             continue
         got, extra = annotate_line(code)
         if got:
             txt = sanitize_note('；'.join(got))
             if txt and not any(w in txt for w in ('标志', '原语', '句柄', '参数', '构造', '投射')):
-                notes[n] = (classify(code), txt)
+                notes[n] = (classify(code, state_var), txt)
             continue
         if extra:
-            notes[n] = (classify(code), ' '.join(extra))
+            notes[n] = (classify(code, state_var), ' '.join(extra))
             continue
-        # 写 beat 主数据结构 = 结局/传参，属于玩法信息
+        # 写 beat 主数据结构 = 结局/传参，属于玩法信息（单独标 R，别和"状态迁移"混）
         if bstruct:
             mw = re.match(r'^%s\.f_(\d+)\s*=\s*(.+);$' % re.escape(bstruct), code)
             if mw:
-                notes[n] = ('X', '写 %s.f_%s = %s（结局/参数）' % (bstruct, mw.group(1), mw.group(2)))
+                notes[n] = ('R', '写 %s.f_%s = %s（结局/参数）' % (bstruct, mw.group(1), mw.group(2)))
                 continue
         if re.match(r'^if \(iParam0\s*==', code):
             notes[n] = ('N', '按传入 ID 分支（数据表）')
@@ -299,7 +320,8 @@ def build_notes(lines, beat='', mapinfo=None):
             c[ns + '::' + fn] = c.get(ns + '::' + fn, 0) + 1
         top = sorted(c.items(), key=lambda kv: -kv[1])[:3]
         summ = ('｜主要调用：' + '、'.join('%s×%d' % (k2, v) for k2, v in top)) if top else '｜无原生调用（数据/访问器）'
-        notes[ln] = ('S', '函数 %s 定义（%d–%d，%d 行）%s' % (name, ln, end, end - ln + 1, summ))
+        fv = (FUNCS.get(name) or {}).get('verb') or '用途未识别'
+        notes[ln] = ('S', '函数 %s（%d–%d，%d 行）：%s%s' % (name, ln, end, end - ln + 1, fv, summ))
     # 人工校订层：吃透的事件直接给策划语，覆盖自动结果
     for ln, txt in CURATED.get(beat, {}).items():
         notes[int(ln)] = ('S', txt)
@@ -326,21 +348,42 @@ def build_notes(lines, beat='', mapinfo=None):
                 del notes[k]
 
     # 头部区域（变量表 + 入口初始化）只留人工校订，自动猜测容易误导
+    # 头部边界 = 第一个函数的上一行（不要写死 627：每个 beat 的全局区长度不同）
+    head_end = (funcs[0][0] - 1) if funcs else 627
     if CURATED.get(beat):
         keep = set(CURATED[beat])
         for k, val in list(notes.items()):
-            if k <= 627 and k not in keep and not (isinstance(val, tuple) and val[0] == 'SECT'):
+            if k <= head_end and k not in keep and not (isinstance(val, tuple) and val[0] == 'SECT'):
                 del notes[k]
+
+    # 人工层也参与状态/结果分类：只改类型，不改文字 —— 否则「状态迁移 / 结果字段」侧栏
+    # 在人工区（截肢男 2331–3513 等）完全看不见
+    if CURATED.get(beat):
+        for ln in CURATED[beat]:
+            if ln not in notes:
+                continue
+            code = lines[ln - 1].strip() if 0 < ln <= len(lines) else ''
+            if state_var and re.match(r'^%s\s*=\s*-?\d+\s*;' % re.escape(state_var), code):
+                notes[ln] = ('X', notes[ln][1])
+            elif bstruct and re.match(r'^%s\.f_4\d+\s*=' % re.escape(bstruct), code):
+                notes[ln] = ('R', notes[ln][1])
 
     for k, val in list(notes.items()):
         if isinstance(val, tuple) and val[0] == 'SECT' and '全局区' in val[1]:
             total, once, read, write_only, vec = head_stats(lines)
             vars_done = len([x for x in CURATED.get(beat, {}) if x <= 340])
-            code_done = len([x for x in CURATED.get(beat, {}) if 340 < x <= 627])
+            code_done = len([x for x in CURATED.get(beat, {}) if 340 < x <= head_end])
             notes[k] = ('SECT', val[1] + '｜%d 个变量（%d 标量 + %d Vector3）：%d 个只出现一次（已隐藏）；'
                                      '%d 个有引用；标注 %d 个变量 + %d 条入口说明'
                         % (total, total - vec, vec, once, total - once, vars_done, code_done))
             break
+
+    # 独立监督（2026-11-28）判为事实错误的行：最后覆盖，保留 X/R 类型
+    for ln, txt in SUPERVISOR_FIXES.get(beat, {}).items():
+        cur = notes.get(ln)
+        typ = cur[0] if cur and cur[0] in ('X', 'R') else 'S'
+        if not (cur and cur[0] == 'SECT'):
+            notes[ln] = (typ, txt)
 
     return notes, funcs, {n: ln for ln, n in funcs}
 
@@ -384,10 +427,19 @@ def build_meta(beat, notes, lines):
         return ''
 
     vars_ = {}
+    beat_roles = ROLES.get(beat) or {}
     for name, g in _GLOSS.items():
         ln = int(g.get('line', 0))
-        vars_[name] = {'l': human(ln) or (g.get('label') or ''),
-                       'c': int(g.get('count', 0)), 'n': ln}
+        role = beat_roles.get(name)
+        label = role[1] if role else (human(ln) or (g.get('label') or ''))
+        d = {'l': label, 'c': int(g.get('count', 0)), 'n': ln}
+        if g.get('value'):
+            d['v'] = g['value']
+            d['al'] = int(g.get('assign_line') or 0)
+        vars_[name] = d
+    # RDR2 全局变量（Global_35 玩家 / Global_36 玩家坐标）：不在 _GLOSS 里，单独补
+    for name, label in GLOBAL_GLOSS.items():
+        vars_[name] = {'l': label, 'c': 0, 'n': 0, 'g': 1}
 
     calls = {}
     for ln in lines:
@@ -396,10 +448,11 @@ def build_meta(beat, notes, lines):
 
     funcs_ = {}
     for name, d in _FUNCS.items():
-        if not d.get('verb'):
+        verb = (FUNC_VERB.get(beat) or {}).get(name, d.get('verb'))
+        if not verb:
             continue
         ln = int(d.get('line', 0))
-        funcs_[name] = {'v': d['verb'], 'h': human(ln), 'n': ln,
+        funcs_[name] = {'v': verb, 'h': human(ln), 'n': ln,
                         'a': int(d.get('nargs', 0)), 'c': calls.get(name, 0),
                         'p': [x for x in (d.get('params') or []) if x][:4]}
     return {'vars': vars_, 'funcs': funcs_, 'nat': NAT_MAP, 'ns': NS_MAP}
@@ -422,19 +475,72 @@ def build_one(path, outdir, mapinfo=None):
     return beat, len(lines), len(notes), os.path.getsize(p)
 
 
+def manifest_row(beat, lines, notes):
+    """清单里的一行：事件带 编号/类型/中文名（见 rdr2_event_names.py），非事件脚本标「工具」。"""
+    cur = len(CURATED.get(beat) or {})
+    e = BY_BEAT.get(beat)
+    if e:
+        return {'id': beat, 'lines': lines, 'notes': notes, 'no': e['no'], 'type': e['type'],
+                'cn': e['cn'], 'en': e['en'], 'src': e['src'], 'alias': e['alias'], 'cur': cur}
+    return {'id': beat, 'lines': lines, 'notes': notes, 'no': 0, 'type': '工具',
+            'cn': NON_EVENTS.get(beat, beat), 'en': '', 'src': '', 'alias': '', 'cur': cur}
+
+
+def sort_manifest(man):
+    """事件按 001–116 排，非事件脚本放最后（阅读器里显示为「工具」）。"""
+    man.sort(key=lambda m: (0 if m.get('no') else 1, m.get('no') or 0, m['id']))
+    return man
+
+
+def write_shell(man, outdir=OUT):
+    os.makedirs(outdir, exist_ok=True)
+    with open(os.path.join(outdir, 'manifest.js'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write('window.__MANIFEST__=' + json.dumps(man, ensure_ascii=False) + ';\n')
+    with open(os.path.join(outdir, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
+        f.write(load_shell())
+
+
+def manifest_from_data(outdir=OUT):
+    """只按已生成的 data/*.js 重算清单（不重新注释），改中文名时秒级完成。"""
+    ddir = os.path.join(outdir, 'data')
+    man = []
+    for fn in sorted(os.listdir(ddir)):
+        if not fn.endswith('.js'):
+            continue
+        txt = open(os.path.join(ddir, fn), encoding='utf-8').read()
+        head, tail = txt.find('{'), txt.rfind('}')
+        if head < 0 or tail < 0:
+            continue
+        d = json.loads(txt[head:tail + 1])
+        man.append(manifest_row(fn[:-3], len(d.get('rows') or []), len(d.get('notes') or {})))
+    return sort_manifest(man)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--beat')
     ap.add_argument('--open', action='store_true')
+    ap.add_argument('--manifest-only', action='store_true',
+                    help='不重新注释，只按现有 data/*.js 重出 manifest.js + index.html')
     a = ap.parse_args(argv)
     os.makedirs(OUT, exist_ok=True)
+
+    if a.manifest_only:
+        man = manifest_from_data(OUT)
+        write_shell(man)
+        print('清单：%d 个脚本（事件 %d + 工具 %d）'
+              % (len(man), sum(1 for m in man if m['no']), sum(1 for m in man if not m['no'])))
+        print('→ %s' % os.path.join(OUT, 'index.html'))
+        if a.open:
+            subprocess.Popen(['cmd', '/c', 'start', '', os.path.join(OUT, 'index.html')])
+        return 0
+
     global MAPINFO
     MAPINFO = load_mapinfo()
     if MAPINFO:
         print('区块表：%d 个 beat' % len(MAPINFO))
 
-    files = []
     if a.beat:
         files = [os.path.join(BEATS, a.beat + '.c')]
     else:
@@ -447,23 +553,20 @@ def main(argv=None):
     if a.beat and os.path.exists(mp):
         old = open(mp, encoding='utf-8').read()
         try:
-            man = json.loads(old[old.index('=') + 1:].rstrip().rstrip(';'))
+            for m in json.loads(old[old.index('=') + 1:].rstrip().rstrip(';')):
+                man.append(manifest_row(m['id'], m.get('lines', 0), m.get('notes', 0)))
         except Exception:
             man = []
-    done = {m['id'] for m in man}
     for p in files:
         _b = os.path.splitext(os.path.basename(p))[0]
         beat, n, na, size = build_one(p, OUT, MAPINFO.get(_b))
-        if beat in done:
-            man = [m for m in man if m['id'] != beat]
-        man.append({'id': beat, 'lines': n, 'notes': na})
-        man.sort(key=lambda m: m['id'])
+        man = [m for m in man if m['id'] != beat]
+        man.append(manifest_row(beat, n, na))
+        sort_manifest(man)
         print('%-32s %6d 行  %6d 注释  %6.2f MB' % (beat, n, na, size / 1e6))
-    with open(os.path.join(OUT, 'manifest.js'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('window.__MANIFEST__=' + json.dumps(man, ensure_ascii=False) + ';\n')
-    with open(os.path.join(OUT, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write(load_shell())
-    print('\n→ %s' % os.path.join(OUT, 'index.html'))
+    write_shell(man)
+    print('\n事件 %d / 工具 %d / 清单 %d' % (TOTAL, len(NON_EVENTS), len(man)))
+    print('→ %s' % os.path.join(OUT, 'index.html'))
     if a.open:
         subprocess.Popen(['cmd', '/c', 'start', '', os.path.join(OUT, 'index.html')])
     return 0

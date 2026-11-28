@@ -18,7 +18,7 @@ from collections import Counter, OrderedDict
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEATS = os.path.join(ROOT, '大镖客2随机事件分析', '01_原材料', '01_游戏脚本')
 
-VAR_RE = re.compile(r'\b([iufbs]Local_\d+)\b')
+VAR_RE = re.compile(r'\b([iufbsv]Local_\d+)\b')
 
 # (正则, 类别, 说明)；按"越具体越先命中"排序
 EVID = [
@@ -60,7 +60,8 @@ for _rx, _k, _n in EVID:
             _bad.append((_rx, _part))
 assert not _bad, 'EVID 缺 %s 的分支: ' + repr(_bad)
 
-KIND_FALLBACK = {'i': '整型', 'u': '句柄/无符号', 'f': '浮点', 'b': '布尔', 's': '结构体/字符串'}
+KIND_FALLBACK = {'i': '整型', 'u': '句柄/无符号', 'f': '浮点', 'b': '布尔',
+                 's': '结构体/字符串', 'v': '坐标（Vector3）'}
 
 
 def gen_gloss(lines, beat=''):
@@ -69,19 +70,22 @@ def gen_gloss(lines, beat=''):
     occ = {}
     for i, ln in enumerate(lines):
         m = re.match(r'^\s*(var|int|float|bool|char\*|char|Vector3|struct<\d+>)\s*(/\*[\d]+\*/)?\s*'
-                     r'([iufbs]Local_\d+)(\[\d+\])?', ln)
+                     r'([iufbsv]Local_\d+)(\[\d+\])?', ln)
         if m:
             decls[m.group(3)] = {'line': i + 1, 'type': m.group(1), 'array': m.group(4) or ''}
         for v in set(VAR_RE.findall(ln)):
-            occ.setdefault(v, []).append(ln)
+            occ.setdefault(v, []).append((i + 1, ln))
 
     CALL = re.compile(r'([A-Z][A-Z0-9_]*::[A-Z0-9_]+|func_\d+)\s*\(')
     out = OrderedDict()
     for var, d in decls.items():
-        hits = occ.get(var, [])
+        pairs = occ.get(var, [])
+        hits = [ln for _no, ln in pairs]
         n = len(hits)
         ctx = '\n'.join(hits)                      # 只拼含该变量的行
-        body = [h for h in hits if not re.match(r'^\s*(?:var|int|float|bool|char|Vector3|struct)', h.strip())]
+        body_pairs = [(no, h) for no, h in pairs
+                      if not re.match(r'^\s*(?:var|int|float|bool|char|Vector3|struct)', h.strip())]
+        body = [h for _no, h in body_pairs]
         assign_vals = set(re.findall(r'\b%s\s*=\s*(-?\d+)\s*;' % var, ctx))
         cmp_vals = set(re.findall(r'\b%s\s*[!=]=\s*(-?\d+)' % var, ctx))
         calls = Counter()
@@ -107,6 +111,16 @@ def gen_gloss(lines, beat=''):
                 elif re.search(r'switch\s*\(\s*%s\s*\)' % var, ctx) and len(assign_vals) >= 2:
                     label = '状态变量（switch 依据）'
                     why = ['被赋 %d 个不同值' % len(assign_vals)]
+                elif d['type'] == 'Vector3':
+                    # 向量不会被 CREATE_PED 生成，也不会是句柄；它在距离/坐标参数位上
+                    # 只有"所有赋值都是常量坐标"才算固定点；声明行的 {0,0,0} 不算
+                    alines = [h for h in body if re.search(r'\b%s\s*=' % re.escape(var), h)]
+                    if alines and all(re.search(r'=\s*\{\s*-?\d', h) for h in alines):
+                        label = '坐标（固定点/摆放点）'
+                        why = ['Vector3，只被赋成常量坐标，再用于距离/摆放']
+                    else:
+                        label = '坐标（位置/距离）'
+                        why = ['Vector3，出现在距离/坐标参数位']
                 elif calls:
                     top = calls.most_common(2)
                     label = '作 %s 的参数' % top[0][0]
@@ -120,9 +134,29 @@ def gen_gloss(lines, beat=''):
                 else:
                     label, why = '引用/占位', ['用法未命中已知模式']
         idxs = sorted(set(re.findall(r'\b%s\[(\d+)\]' % var, ctx)))
+        # 赋值内容：只对"固定点"给值；动态坐标的首个赋值往往是 {0,0,0}，写出来反而误导
+        value, assign_line = '', 0
+        if d['type'] == 'Vector3' and label.startswith('坐标（固定点'):
+            for no, h in body_pairs:
+                m = re.search(r'\b%s\s*=\s*\{\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?'
+                              % re.escape(var), h)
+                if m:
+                    value = '(%s, %s, %s)' % m.groups()
+                    assign_line = no
+                    break
+            if not value:
+                for no, h in body_pairs:
+                    m = re.search(r'\b%s\s*=\s*(.+?);' % re.escape(var), h)
+                    if m:
+                        value = m.group(1).strip()
+                        if len(value) > 80:
+                            value = value[:77] + '…'
+                        assign_line = no
+                        break
         out[var] = {'label': label, 'why': '；'.join(why), 'count': n,
                     'kind': d['type'], 'array': (len(idxs) if idxs else 0),
                     'line': d['line'], 'distinct_vals': len(assign_vals),
+                    'value': value, 'assign_line': assign_line,
                     'calls': calls.most_common(3)}
     return out
 
