@@ -211,6 +211,37 @@
   - HTML 本地检索：`export/dialogue_search/index.html` + `tools/dialogue_server.py`；
   - Tkinter 桌面版：`tools/dialogue_gui.py`（不需要浏览器/服务）。
 
+### 统一工作台：三个工具合成三 tab（2026-11-28 晚）
+
+原先三个入口（台词检索 / 脚本解读 / 状态机）已合成**一个本地服务 + 一个页面 + 三个 tab**：
+
+| tab | 内容 | 数据 |
+|---|---|---|
+| 台词检索 | 真实 yldb/OCR 搜索、筛选、音频块 | 317,323 行 yldb / 2,734 OCR / 58,975 音频 |
+| 脚本解读 | 116 事件 + 3 工具脚本阅读器（iframe 嵌入） | `export/script_viewer/` 119 个 data JS |
+| 状态机 | 050 + 023 交互 JSON；其余 114 个事件静态 PNG 兜底；工具栏可切换 JSON / 静态图 / 嵌套 | 17 状态 / 25 边 / 3 监视器；12 状态 / 13 边 / 24 次写入；116 张 `sm_NNN.png` |
+
+- 启动：`python -X utf8 tools\rdr2_event_studio.py --open` → `http://127.0.0.1:8792/`
+- 统一布局：一个 appbar / 一套 `:root` token / 同一套工具栏与侧栏；脚本阅读器 `?embed=1`
+  去掉第二套标题与事件选择器，`[` `]` 切换通过 `postMessage` 同步回工作台。
+- 状态机口径：JSON 是 **25 边 + 3 监视器**；渲染收起 3 条 `5/6/18→19`、另加 4 条善后汇合边 = **26 条路径**。
+  `sm_050.png` 是旧版 **17 states / 21 edges**，不要和 JSON 混用；050 默认永远走 JSON。
+- **023 已补 JSON 状态机**：旧批 `enhance_transitions.py` 过滤了 `iLocal_647` 的外部目标，
+  旧图只剩 5 状态 / 3 边 + 孤立 7；源码实际 **24 次写入**（主 switch 19 + 外部 5，含状态 12）。
+  `tools/rdr2_state_graph_023.py` 生成 `export/story/state_graph_023.json`（12 状态 / 13 边 / 0 监视器），
+  `rdr2_state_graph.py` 按 JSON 渲染成交互图；静态 `sm_023.png` 仅作兜底/存档（也重绘为 12/13）。
+  其余旧图若 `base_edge_count > edge_count`，工作台侧栏会显示“数据完整性”警告
+  （全量审计 44/116 个事件有同类差额）。
+- **023 多状态机 / 嵌套**：新增 `export/story/state_graph_023_multism.json`
+  （schema `rdr2-state-graph-multism/v1`；7 machines / 35 nodes / 28 edges / 7 cross_edges）。
+  M1=`iLocal_648` 外层阶段机，M4=`iLocal_647` 内层主事件机；M4 用 `parent=M1`、`parent_state=4`，
+  `M1.contains` 指向 M4。工作台 `嵌套` 模式根视图显示 7 机总览；双击 `4 事件开始` 进入 M4，
+  `← 返回外层`/ESC 回总览。生成器 `tools/rdr2_state_graph_multism_023.py`，
+  渲染器 `tools/rdr2_state_graph_multism.py`。JSON 在 D 盘 `export/story/`，不在 git。
+- 深链：`#script?beat=...&line=2292`、`#graph?beat=...&node=0&q=医生&fit=1`。
+- 体检：`python -X utf8 tools\_check_event_studio.py --url http://127.0.0.1:8792`（116 项）。
+- 说明：[`RDR2_随机事件工作台.md`](RDR2_随机事件工作台.md)。
+
 ### 截肢男状态图：JSON + HTML（2026-11-27 本轮）
 
 这一轮不再只做书里的静态图，补了一套**可重建的状态图数据 + HTML 查看器**。
@@ -360,6 +391,32 @@ layout / x / y / laneDx / targetSide / labelOffset
 - “提前搜刮/提前杀死”应归入外层结果分类器，不能画成 886 状态边。
 - **截肢男规则图仍是单图实例，不是通用布局引擎**：`viewer/draw_rules.py` 里的 `POS` 是这张图的手写坐标；换事件必须重排。当前满足“本图不重叠/少拐弯”，不等于“任意事件自动满足”。
 - HTML 的搜索/筛选/点击已接 JSON；但布局还没有自动主轴列、自动分支车道、自动端口分配和自动正交避障。
+
+#### 2026-11-28 晚新增两条（语音字幕线的下一步，按可交付速度排序）
+
+**T1（先做，半天可出东西）：阅读器加「声音库台词」面板**
+说话人 bark 库里的台词**文本是有的**（`redj_woman1.yldb` 157 条带中英），只是键算不出来。
+现在就能按 bank 聚合展示，并挂上"事件码 → beat"的近似归属：
+
+| 库 | 类型 | 键数 | 能被 `joaat(对话名)` 解释 |
+|---|---|---:|---:|
+| `redjaud.yldb` | 任务字幕库 | 22 | 22 / 22 = **100%** |
+| `redj_woman1.yldb` | 说话人 bark 库 | 157 | 0 / 157 = **0%** |
+
+全量口径：任务库 `*aud.yldb` **50,676 / 50,692 = 100%**；其他库 **20,845 / 108,112 = 19.3%**（全是 `HELP`/`STOP` 短词噪声）。
+做法：阅读器加一栏「这个事件的声音库台词」，按 bank 前缀（`REDJ` 等）关联到 beat
+（例：`beat_dead_john.c:12644` 有 `return "REDJ";`，`:5367` 有 `strcpy_s(..., "REDJ_WOMAN1")`）。
+产出：`export/story/bark_bank_lines.csv`（bank / key / en / zh / 事件码 / 关联 beat）。
+
+**T2（一次打通，但要啃格式）：解 `speech2.dat14.rel`**
+这是唯一没读的 speech 元数据容器。若里面有 `(context, line) → key`，**7 万条 bark 键一次全通**。
+已排除的假设（全部负结果，别重复试）：joaat(脚本 speech name) / joaat(对话 speech name, 71,522) /
+joaat(对话行 id+context, 135,052) / joaat(beat 脚本全部字符串字面量, 17,915) /
+joaat(音频 wave+包名, 35,541) / 台词文本反查对话表 —— 对 `redj_woman1.yldb` 的 157 个键全是 **0 命中**。
+现状：前 0x0C 之后是 7 字节周期结构（`01 ee 29 14 33 xx 00`），无字符串表，无公开 v14 文档。
+
+> 证据与脚本：`_scratch/speech_20261128/bark_key_test.py`、`bark_link_try.py`、`redj_banks.py`。
+> 一句话：**文本找得到，桥还没搭上；桥材是 `.dat`，不是 yldb。**
 
 ### 新对话先读顺序
 

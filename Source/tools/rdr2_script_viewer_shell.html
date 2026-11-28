@@ -2,6 +2,28 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RDR2 随机事件脚本阅读器</title>
+<script>
+/* 2026-11-28 统一工作台嵌入模式：?embed=1 时去掉自己的大标题，只保留工具栏，
+   并把事件切换同步给父窗口（rdr2_event_studio）。单独打开时这段不生效。 */
+(function(){
+  try{
+    if(new URLSearchParams(location.search).get('embed')==='1') document.documentElement.classList.add('embed');
+  }catch(e){}
+})();
+</script>
+<style>
+html.embed #title{display:none}
+html.embed header{height:40px;padding:4px 10px;background:#0f141a;border-bottom-color:#202833}
+html.embed #chips{height:28px;padding-top:2px;padding-bottom:2px}
+html.embed #scroll{height:calc(100% - 68px)}
+html.embed #side{top:40px}
+html.embed #hint{display:none}
+html.embed #pickwrap{max-width:430px}
+/* 工作台顶栏已经有事件选择/上一个/下一个，嵌入时不再重复一套 */
+html.embed #pickwrap,html.embed #prev,html.embed #next{display:none}
+html.embed #back{margin-left:0}
+html.embed header>#q{margin-left:4px}
+</style>
 <style>
 :root{--bg:#0c0f13;--line:#252c35;--ink:#dfe5ec;--dim:#7f8a97;
 --gold:#d9a441;--green:#6fb383;--blue:#79a8d6;--purple:#b892d0;--orange:#d68a5a;--cyan:#5fb3b3;--rh:22px}
@@ -277,6 +299,13 @@ function apply(name,d){
   if(_pb) setTimeout(()=>probeTip(_pb),120);
   setPick(name);
   renderChips();
+  /* 统一工作台：把当前事件同步给父窗口（embed 与否都发，独立打开时无人接收） */
+  try{
+    if(window.parent&&window.parent!==window){
+      const m=byId(name);
+      parent.postMessage({type:'rdr2-studio:beat',beat:name,no:(m&&m.no)||0},'*');
+    }
+  }catch(e){}
   const first=firstInteresting();
   const exact=/[?&]exact=1/.test(location.search);
   if(!exact && first>60 && goto(first)) $('#stat').textContent+=' · 已跳到第 '+first+' 行（第一处有内容的位置）';
@@ -569,6 +598,13 @@ document.addEventListener('keydown',e=>{
   if(e.key==='['){e.preventDefault();stepEvent(-1);}
   if(e.key===']'){e.preventDefault();stepEvent(1);}
   if(e.key==='g'){const v=prompt('跳到行号');if(v)gotoSmart(parseInt(v,10));}
+});
+/* ---------- 统一工作台指令 ---------- */
+window.addEventListener('message',e=>{
+  const d=e.data||{};
+  if(d.type==='rdr2-studio:goto'&&d.beat) loadBeat(d.beat);
+  if(d.type==='rdr2-studio:prev') stepEvent(-1);
+  if(d.type==='rdr2-studio:next') stepEvent(1);
 });
 /* ---------- 启动 ---------- */
 (function init(){

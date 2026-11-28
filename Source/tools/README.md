@@ -665,3 +665,80 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   - 由来：监督 agent 在 r4 抓到 5 处事实错误（把马写成"路人"、把"玩家走远"写成"到地方了"…），
     其中 4 处能被这三条规则挡住
 
+## 统一工作台（2026-11-28 新增，6 个文件 + 1 个体检）
+
+> 把「台词检索 / 脚本解读 / 状态机」三个入口合成一个本地 HTML 工作台，一个端口、三个 tab。
+> 入口：`python -X utf8 tools\rdr2_event_studio.py --open` → `http://127.0.0.1:8792/`。
+> 说明：[`docs/任务与剧情/RDR2_随机事件工作台.md`](../docs/任务与剧情/RDR2_随机事件工作台.md)。
+
+- `rdr2_event_studio.py`  **统一工作台服务端**（单入口、三 tab）。
+  - 输入：`export/script_viewer/`（阅读器数据）、`export/story/`（台词索引/OCR/音频）、
+    `_scratch/state_graphs_20261127/state_graph.json`（050 状态机；启动时同步一份到 `export/story/state_graph_050.json`）、
+    `export/story/state_graph_023.json`（023 状态机；`rdr2_state_graph_023.py` 生成）、
+    `大镖客2随机事件分析/03_成品/状态图/sm_001..116.png`
+  - 输出/接口：`/` 外壳；`/api/health`、`/api/events`、`/api/graph?beat=`、
+    `/api/dialogue/search`、`/api/dialogue/stats`、`/api/dialogue/audio`；
+    `/script/*` 阅读器静态；`/graph/png/sm_NNN.png` 静态图
+  - 只绑 `127.0.0.1`；`--port` 默认 8792；`--skip-dialogue-index` 只用于调 UI
+  - 类别：本地服务（启动加载索引约 10 s；页面真身 = `rdr2_event_studio_shell.html`）
+
+- `rdr2_event_studio_shell.html`  **统一工作台外壳**（单文件 CSS/JS，无外链）。
+  - 三 tab：台词检索（真实 yldb/OCR 搜索 + 筛选 + 音频块）/ 脚本解读（iframe 嵌入阅读器，
+    `?embed=1` 隐藏第二套标题与事件选择器）/ 状态机（050 + 023 交互 JSON；其余 114 个事件静态 PNG 兜底；
+    工具栏 `JSON | 静态图` 可切换）
+  - 统一：一个 appbar、一套 `:root` token、侧栏/工具栏同宽同色；脚本 iframe 通过 `postMessage`
+    把 `[` `]` 切换同步回父窗口；状态机支持 `?node=` / `?q=` / `?fit=1` 深链
+  - 类别：页面真身（改完不需要重建，服务直接读；建议同步跑体检）
+
+- `rdr2_state_graph.py`  **状态机 JSON 校验 + 规则布局渲染**（无 Graphviz / 无 Node）。
+  - 数据源：`state_graph.json`（唯一语义真身，不写坐标）；`--check` 只校验引用/枚举/计数；
+    `--theme dark|paper` 输出规则 SVG（默认 `fig_6_10_rules_<theme>.svg`）
+  - 口径：17 状态 / 25 边 / 3 监视器；渲染时收起 3 条 5/6/18→19 的边、另加 4 条善后汇合边 = 26 条路径；
+    布局仍是 050 实例的固定主轴/车道（换事件要重排，已知边界）
+  - 类别：只读渲染（秒级）
+
+- `_check_event_studio.py`  **统一工作台体检**（静态 + 可选连服务实测）。
+  - 静态：三 tab/pane/API/iframe 标记；阅读器 shell 与 `index.html` 同哈希；embed 去重；manifest 116+3；
+    状态机 JSON PASS + 耐久副本同哈希；116 张 PNG 齐全；README 登记
+  - 联机：health 数字、events 116+3、050 JSON 17/25/3、023 JSON 12/13/0、116 PNG 模式、台词 3 条命中/0 命中、
+    静态 MIME、`sm_999` 404、`../` 403
+  - 用法：`python -X utf8 tools\_check_event_studio.py --url http://127.0.0.1:8792`
+  - 类别：只读断言（秒级；退出码 1 = 有硬错误）
+
+- `rdr2_state_diagram_023.py`  **重绘 023 瓦伦丁女杀手静态状态图**（修正旧批过滤外部目标的问题）。
+  - 根因：`enhance_transitions.py` 把 `iLocal_647` 指向 8/9/10/11/13/14 的边全部过滤，
+    旧 `sm_023.png` 只剩 5 状态 / 3 边 + 孤立 7；源码实际 **24 次写入**
+    （主 switch 19 + 外部 5；外部含 L6475=12）。
+  - 输入：`export/story/beats_dossier_enhanced.json` 的 `iLocal_647` transitions +
+    `大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_dark_alley_stabber.c`（回扫 1-based 行号）
+  - 输出：`03_成品/状态图/sm_023.png` + `02_解析过程/状态图/sm_023.png` +
+    `export/book_all/状态图/sm_023.png` + `_scratch/book_all/figures/sm_023.png` + 恢复包 figures
+    （12 状态 / 13 条不同边 / 24 次写入，含 `EXT` 外部写入节点）；同时同步三份
+    `状态图索引.csv` 第 23 行为 `12,13,0→1→3→4→14`。
+  - 用法：`python -X utf8 tools\rdr2_state_diagram_023.py --check`（只校验）/ 不带参数（重绘并改索引）
+  - 类别：数据修正（秒级；生成 PNG 约 2 秒）
+
+- `rdr2_state_graph_023.py`  **从源码生成 023 的 JSON 状态机**（工作台的正规数据源）。
+  - 输入：`rdr2_state_diagram_023.load_source_writes()` 的 24 次写入（主 switch 19 + 外部 5）
+  - 输出：`export/story/state_graph_023.json`（schema `rdr2-state-graph/v1`；12 状态 / 13 边 / 0 监视器；
+    13 节点含 EXT；行号 1-based；节点/边写成玩法话术，`meta.notes` 标注人工解读非源码）
+  - 用法：`python -X utf8 tools\rdr2_state_graph_023.py --check` / 不带参数（写 JSON）
+  - 类别：数据生成（秒级；被 `rdr2_event_studio.py` 的 graph_index 自动发现）
+
+
+## 多状态机 JSON（2026-11-28 晚，023 专用）
+
+- `rdr2_state_graph_multism_023.py`  **生成 023 的多状态机 JSON**（`rdr2-state-graph-multism/v1`）：
+  - 7 个 State Machine：M1 `iLocal_648`、M2 `iLocal_431`、M3 `iLocal_816`、M4 `iLocal_647`、
+    M5 `iLocal_646`、M6 `iLocal_649`、M7 `iLocal_820`
+  - M4 用 `parent=M1 / parent_state=4` 嵌在 M1.4 内；`cross_edges[]` 单独存跨状态机写入
+  - 输出：`export/story/state_graph_023_multism.json`（35 节点 / 28 边 / 7 跨机边）
+  - 用法：`python -X utf8 tools\rdr2_state_graph_multism_023.py` / `--check`
+- `rdr2_state_graph_multism.py`  **渲染多状态机 JSON**（深色 SVG）：
+  - 读 `layout` 的框/节点坐标；不写死事件
+  - 实线=机内，金虚线=跨状态机写入，紫点线=推断，自环单独画
+  - 用法：`python -X utf8 tools\rdr2_state_graph_multism.py --json <json> --out <svg>`
+  - 校验：`--check`
+  - 工作台：状态机 → 023 → `嵌套`；根视图 7 机总览，双击 `4 事件开始`（M1.4）进入 M4，`← 返回外层`/ESC。
+  - JSON 在 `D:\BrainMaker\大镖客2解包分析\export\story\state_graph_023_multism.json`，
+    **不在 git 工作树**；HTML/生成器/渲染器在 `Source\tools\`，当前未跟踪，等用户提交。

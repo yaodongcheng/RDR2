@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RDR2 随机事件工坊 · Random Event Studio</title>
+<link rel="icon" href="data:,">
+<!-- 真身 = Source/tools/rdr2_event_studio_shell.html（进 git）。改页面请改这份。 -->
+<style>
+:root{
+  --bg:#0c0f13; --panel:#11151a; --panel2:#151b22; --panel3:#0e1217;
+  --line:#252c35; --line2:#1b222b;
+  --ink:#dfe5ec; --dim:#7f8a97; --faint:#5f6b78;
+  --gold:#d9a441; --green:#6fb383; --blue:#79a8d6; --purple:#b892d0;
+  --orange:#d68a5a; --cyan:#5fb3b3; --red:#c46a5a;
+  --mono:"Cascadia Code","Consolas","SFMono-Regular",monospace;
+  --rh:22px;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.55 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:var(--blue);text-decoration:none}
+a:hover{color:var(--gold)}
+
+/* ---------- 顶栏：全工作台共用 ---------- */
+.appbar{height:50px;flex:0 0 auto;display:flex;align-items:center;gap:22px;padding:0 16px;
+  background:linear-gradient(180deg,#181d24,#11151a);border-bottom:1px solid var(--line);white-space:nowrap}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--gold);box-shadow:0 0 12px #d9a44188;flex:0 0 auto}
+.brand b{display:block;color:var(--gold);font-size:15px;font-weight:650;letter-spacing:.8px;line-height:1.2}
+.brand span{display:block;color:var(--faint);font:9.5px/1.2 var(--mono);letter-spacing:1.6px}
+.tabs{display:flex;align-self:stretch;gap:2px}
+.tabs button{appearance:none;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--dim);
+  padding:0 17px;display:flex;align-items:center;gap:7px;font-size:13.5px;letter-spacing:.3px}
+.tabs button i{font-style:normal;font-size:14px;color:var(--faint)}
+.tabs button:hover{color:var(--ink);background:#1a2028}
+.tabs button.on{color:var(--gold);border-bottom-color:var(--gold);background:#171c23}
+.tabs button.on i{color:var(--gold)}
+.appstat{margin-left:auto;display:flex;align-items:center;gap:16px;color:var(--dim);font-size:11.5px;overflow:hidden}
+.appstat b{color:var(--ink);font-weight:600}
+.appstat .sep{width:1px;height:14px;background:var(--line)}
+.appstat .live{display:inline-flex;align-items:center;gap:5px;color:var(--green)}
+.appstat .live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 8px #6fb38388}
+
+/* ---------- 通用 pane / toolbar / body ---------- */
+main{height:calc(100% - 50px);min-height:0}
+.pane{display:none;height:100%;min-height:0;flex-direction:column}
+.pane.on{display:flex}
+.toolbar{height:48px;flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:0 13px;
+  background:#10151b;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.tb-label{color:var(--gold);font-weight:650;font-size:13px;letter-spacing:.6px;margin-right:3px}
+.hint{color:var(--faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.hint kbd{background:#1b222b;border:1px solid #333d48;border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:10px}
+.pane-body{flex:1 1 auto;min-height:0;display:flex}
+.sidebar{flex:0 0 300px;background:var(--panel3);border-right:1px solid var(--line);overflow:auto;padding:14px 14px 30px}
+.sidebar h3{font-size:10.5px;letter-spacing:1.6px;color:var(--gold);font-weight:600;margin:19px 0 8px;text-transform:uppercase}
+.sidebar h3:first-child{margin-top:0}
+.content{flex:1 1 auto;min-width:0;min-height:0;overflow:auto;padding:18px 22px 70px}
+.note{color:var(--dim);font-size:11.5px;line-height:1.8;margin:6px 0 0}
+.note code{font-family:var(--mono);font-size:10.5px;color:#aeb8c3;background:#0b0e12;padding:1px 5px;border-radius:3px}
+.empty{color:var(--dim);background:var(--panel);border:1px dashed #303844;border-radius:8px;padding:26px;text-align:center;font-size:13px}
+.error{color:#e0a097;background:#2a1b18;border:1px solid #5a302a;border-radius:8px;padding:12px 16px;font-size:12.5px}
+
+/* ---------- 按钮 / 输入 ---------- */
+.btn{appearance:none;border:1px solid #333d48;border-radius:6px;background:#0a0d11;color:var(--ink);
+  padding:5px 10px;font-size:12px;line-height:1.3;display:inline-flex;align-items:center;gap:5px;text-decoration:none}
+.btn:hover{border-color:var(--gold);color:var(--gold)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#17130b;font-weight:700}
+.btn.primary:hover{filter:brightness(1.08);color:#17130b}
+.btn.ghost{background:#141a21}
+.btn:disabled{opacity:.4;cursor:default;border-color:#333d48;color:var(--dim)}
+.toolbar input,.toolbar select,.sidebar input,.sidebar select{background:#0a0d11;border:1px solid #333d48;border-radius:6px;
+  color:var(--ink);padding:6px 9px;font-size:12.5px;outline:none}
+.toolbar input:focus,.toolbar select:focus,.sidebar input:focus,.sidebar select:focus{border-color:var(--gold)}
+.toolbar input::placeholder,.sidebar input::placeholder{color:#5f6b78}
+.search{flex:1 1 auto;min-width:120px;font-size:14px !important;padding:7px 12px !important}
+#gr-search{flex:0 1 240px}
+.pickbtn{appearance:none;border:1px solid #333d48;border-radius:6px;background:#0a0d11;color:var(--ink);
+  padding:5px 10px;font-size:12.5px;display:inline-flex;align-items:center;gap:7px;max-width:360px;white-space:nowrap;overflow:hidden}
+.pickbtn:hover{border-color:var(--gold)}
+.pickbtn .no{color:var(--gold);font:700 11.5px var(--mono)}
+.pickbtn .type{color:#b9c4d0;font-size:11px;background:#1b222b;border-radius:4px;padding:0 5px}
+.pickbtn .cn{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.pickbtn .en{color:var(--faint);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.pickbtn .caret{color:var(--dim);margin-left:auto}
+
+/* ---------- 台词 tab ---------- */
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.statbox{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:8px 9px}
+.statbox b{display:block;font-size:17px;line-height:1.2;color:var(--ink)}
+.statbox span{display:block;color:var(--faint);font-size:10.5px;margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{appearance:none;background:#171b21;border:1px solid #323a45;color:#b9c2cc;border-radius:999px;
+  padding:3px 10px;font-size:11.5px;white-space:nowrap}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.field{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:11.5px;margin:7px 0}
+.field select,.field input{flex:1 1 auto;min-width:0}
+.check{display:flex;align-items:center;gap:6px;color:var(--dim);font-size:11.5px;margin:8px 0;cursor:pointer}
+.check input{accent-color:var(--gold)}
+.meta{color:var(--dim);font-size:12px;min-height:20px;margin:0 0 10px}
+.meta b{color:var(--ink)}
+.sectionTitle{font-size:11px;letter-spacing:2px;color:var(--gold);margin:20px 0 8px;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-left:3px solid #3b4653;border-radius:8px;
+  padding:12px 15px;margin:9px 0}
+.card:hover{border-left-color:var(--gold)}
+.card .text{font-size:15px;color:#edf0f3;line-height:1.7;word-break:break-word}
+.card .text.en{font-size:12.5px;color:#9fb4c7;margin-top:2px;font-family:var(--mono);line-height:1.55}
+.card .text mark{background:#d9a44133;color:#f3d89c;border-radius:2px;padding:0 1px}
+.metaRow{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:7px;font-size:11.5px;color:var(--dim)}
+.metaRow code{font-family:var(--mono);font-size:10.5px;color:#aeb8c3;background:#0b0d10;padding:1px 5px;border-radius:3px}
+.badge{display:inline-block;font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid #3a4450;color:#aeb8c3;white-space:nowrap}
+.badge.task{border-color:#31533c;color:var(--green)}
+.badge.event{border-color:#5a3b2e;color:#d08a6a}
+.badge.exact{border-color:#6b5428;color:var(--gold)}
+.badge.json{border-color:#31533c;color:var(--green)}
+.badge.png{border-color:#5a3b2e;color:#d08a6a}
+.seg{display:inline-flex;border:1px solid #333d48;border-radius:6px;overflow:hidden;background:#0a0d11}
+.seg button{appearance:none;border:0;border-right:1px solid #333d48;background:transparent;color:var(--dim);
+  padding:4px 9px;font-size:11.5px;line-height:1.3}
+.seg button:last-child{border-right:0}
+.seg button:hover:not(:disabled){color:var(--gold)}
+.seg button.on{background:#1b2430;color:var(--gold);font-weight:600}
+.seg button:disabled{opacity:.35;cursor:default}
+.copy{background:#171b21;border:1px solid #38414d;color:#9aa5b1;border-radius:5px;font:11px inherit;padding:2px 8px}
+.copy:hover{color:var(--gold);border-color:var(--gold)}
+.ocrCard{border-left-color:#3e5a6d}
+.audioBox{flex-direction:column;gap:6px;align-items:flex-start;margin-top:9px;border-left:2px solid #2f6b4a;padding:7px 0 4px 10px}
+.audioTitle{color:var(--green);font-weight:600;font-size:11px}
+
+/* ---------- 脚本 tab ---------- */
+#script-frame{width:100%;height:100%;border:0;background:#0c0f13;display:block}
+
+/* ---------- 状态机 tab ---------- */
+.statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.statrow .statbox b{font-size:20px}
+.kindlist{display:flex;flex-direction:column;gap:5px}
+.kindlist label{display:flex;align-items:center;gap:7px;font-size:12px;color:#b9c4d0;cursor:pointer}
+.kindlist input{accent-color:var(--gold)}
+.kindlist .swatch{width:9px;height:9px;border-radius:2px;display:inline-block;border:1px solid #555}
+.legend{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:9px}
+.legend span{display:inline-flex;align-items:center;gap:4px;color:var(--dim);font-size:10.5px}
+.sw{width:16px;height:0;border-top:2px solid #aab6c4;display:inline-block}
+.sw.dash{border-top-style:dashed;border-color:var(--red)}
+.sw.red{border-color:var(--red)}
+.sw.green{border-color:var(--green)}
+.sw.blue{border-color:var(--blue)}
+.detail-card{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:10px 11px;font-size:12px;line-height:1.7}
+.detail-card h4{margin:0 0 4px;font-size:13px;color:var(--ink)}
+.detail-card .sub{color:var(--faint);font-size:10.5px;margin-bottom:5px}
+.detail-card ul{margin:6px 0 0 15px;padding:0}
+.detail-card li{margin:2px 0}
+.detail-card .src{color:var(--dim);font-size:11px;margin-top:7px;border-top:1px dashed var(--line2);padding-top:6px}
+.detail-card .warn{color:#e0b08a;background:#2a1d14;border:1px solid #5a3a1e;border-radius:5px;padding:6px 8px;margin-top:7px;font-size:11.5px}
+.detail-card .ok{color:var(--green);background:#122018;border:1px solid #2c4a33;border-radius:5px;padding:6px 8px;margin-top:7px;font-size:11.5px}
+.graph-stage{position:relative;overflow:hidden;padding:0;background:#0b0e12;
+  background-image:radial-gradient(#1b2430 1px,transparent 1px);background-size:22px 22px;cursor:grab}
+.graph-stage.dragging{cursor:grabbing}
+#graph-host{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#graph-host svg{display:block;overflow:visible}
+#graph-host .gv-node{cursor:pointer}
+#graph-host .gv-node:hover rect{filter:brightness(1.15)}
+#graph-host .gv-node.sel rect{stroke:#f0c674 !important;stroke-width:2.6 !important;filter:drop-shadow(0 0 5px #d9a44199)}
+#graph-host .gv-edge{cursor:pointer}
+#graph-host .gv-edge.sel path{stroke:#f0c674 !important;stroke-width:2.6 !important}
+#graph-host .gv-edge:hover path{filter:brightness(1.4)}
+#graph-host .gv-dim{opacity:.12}
+.paper-sheet{background:#faf8f2;padding:0;box-shadow:0 10px 40px #000a;border-radius:2px;overflow:hidden}
+.paper-sheet img{display:block;max-width:none}
+.stage-foot{position:absolute;left:13px;bottom:13px;background:#0c0f13dd;border:1px solid var(--line);border-radius:6px;
+  padding:5px 9px;color:var(--faint);font-size:11px;pointer-events:none}
+.stage-status{position:absolute;right:13px;bottom:13px;background:#0c0f13dd;border:1px solid var(--line);border-radius:6px;
+  padding:5px 9px;color:var(--dim);font-size:11px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.graph-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+
+/* ---------- 事件清单弹层 ---------- */
+.modal{position:fixed;inset:0;background:#000a;z-index:80;display:none;align-items:flex-start;justify-content:center;padding-top:64px}
+.modal.on{display:flex}
+.modal-box{width:min(820px,calc(100vw - 36px));max-height:calc(100vh - 96px);background:#10141a;border:1px solid #3a4552;
+  border-radius:9px;box-shadow:0 22px 60px #000c;display:flex;flex-direction:column;overflow:hidden}
+.modal-head{display:flex;gap:9px;align-items:center;padding:9px 11px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.modal-head b{color:var(--gold);font-size:13px;white-space:nowrap}
+#modal-sum{color:var(--dim);font-size:11px;white-space:nowrap}
+#modal-q{flex:1 1 auto;min-width:80px;background:#0a0d11;border:1px solid #333d48;border-radius:6px;color:var(--ink);padding:6px 9px;font-size:12.5px;outline:none}
+#modal-q:focus{border-color:var(--gold)}
+.modal-chips{display:flex;flex-wrap:wrap;gap:5px;padding:7px 11px;border-bottom:1px solid var(--line2);flex:0 0 auto}
+.modal-chips .pkc{display:inline-flex;gap:4px;align-items:center;border:1px solid #2a333d;border-radius:11px;padding:1px 8px;
+  font-size:11px;color:#b9c4d0;cursor:pointer;background:#121820;white-space:nowrap}
+.modal-chips .pkc:hover{border-color:var(--gold);color:var(--gold)}
+.modal-chips .pkc.on{border-color:var(--gold);color:#0c0f13;background:var(--gold);font-weight:700}
+.modal-chips .pkc em{font-style:normal;font-size:10px;color:#7f8a97}
+.modal-chips .pkc.on em{color:#3d2f0c}
+.modal-list{overflow:auto;padding:3px 0;flex:1 1 auto;min-height:0}
+.mrow{display:flex;gap:8px;align-items:center;padding:4px 11px;font-size:12.5px;cursor:pointer;border-left:2px solid transparent}
+.mrow:hover{background:#182029}
+.mrow.cur{border-left-color:var(--gold);background:#1a1a12}
+.mrow .no{flex:0 0 40px;color:var(--gold);font:11.5px var(--mono)}
+.mrow .type{flex:0 0 42px;color:#b9c4d0;font-size:11px;background:#1b222b;border-radius:4px;text-align:center;padding:0 2px}
+.mrow .cn{flex:1 1 auto;min-width:0;color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .en{flex:1 1 34%;min-width:0;color:var(--dim);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .ln{flex:0 0 70px;color:#7f8a97;font:11.5px var(--mono);text-align:right;white-space:nowrap}
+.mrow .st{flex:0 0 64px;font-size:10.5px;text-align:right;white-space:nowrap}
+.mrow .st.man{color:var(--green)}
+.mrow .st.auto{color:var(--faint)}
+.mrow .gm{flex:0 0 48px;text-align:right}
+.modal-sep{padding:8px 11px 3px;color:var(--faint);font-size:10.5px;letter-spacing:1px;border-top:1px solid var(--line2);margin-top:3px}
+.modal-foot{padding:6px 11px;border-top:1px solid var(--line2);color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#242a31;border:1px solid var(--gold);
+  color:#f0e6d2;padding:6px 15px;border-radius:5px;font-size:12px;z-index:99;display:none}
+
+/* ---------- 滚动条 ---------- */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#0a0d11}
+::-webkit-scrollbar-thumb{background:#2a333d;border-radius:5px;border:2px solid #0a0d11}
+::-webkit-scrollbar-thumb:hover{background:#3a4552}
+
+@media(max-width:1100px){.appstat{display:none}.sidebar{flex-basis:270px}}
+@media(max-width:850px){.sidebar{display:none}.tabs button{padding:0 10px}.search{font-size:12px !important}}
+</style>
+</head>
+<body>
+
+<header class="appbar">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <div><b>RDR2 随机事件工坊</b><span>RANDOM EVENT STUDIO</span></div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="dialogue" class="on"><i>⌕</i>台词检索</button>
+    <button data-tab="script"><i>▤</i>脚本解读</button>
+    <button data-tab="graph"><i>◈</i>状态机</button>
+  </nav>
+  <div class="appstat" id="appstat"><span>正在连接工作台…</span></div>
+</header>
+
+<main>
+  <!-- ================= 台词检索 ================= -->
+  <section class="pane on" id="pane-dialogue">
+    <div class="toolbar">
+      <span class="tb-label">台词检索</span>
+      <input id="dlg-q" class="search" autocomplete="off" spellcheck="false"
+             placeholder="输入你在游戏 / 视频里看到的中文台词，例如：求你帮我">
+      <button id="dlg-go" class="btn primary">查询</button>
+      <span class="hint"><kbd>Enter</kbd> 查询 · <kbd>/</kbd> 聚焦 · 支持字幕库与视频 OCR</span>
+    </div>
+    <div class="pane-body">
+      <aside class="sidebar">
+        <h3>索引</h3>
+        <div class="statgrid" id="dlg-stats"><div class="statbox"><b>…</b><span>加载中</span></div></div>
+        <h3>示例</h3>
+        <div class="chips" id="dlg-examples"></div>
+        <h3>筛选</h3>
+        <label class="field">范围
+          <select id="dlg-source">
+            <option value="all">全部</option>
+            <option value="yldb">仅字幕库</option>
+            <option value="ocr">仅视频 OCR</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="dlg-exact"> 只显示同文</label>
+        <label class="field">bank <input id="dlg-bank" type="text" placeholder="reir_rider.yldb（可空）"></label>
+        <label class="field">上限
+          <select id="dlg-limit"><option>30</option><option selected>60</option><option>100</option><option>200</option></select>
+        </label>
+        <h3>数据源</h3>
+        <p class="note">字幕库 = 游戏自带本地化 <code>.yldb</code>；OCR = B 站参考视频画面识别。
+          命中只回答“文本在哪个 bank”，人物/事件 bank 通常没有任务映射。</p>
+      </aside>
+      <div class="content" id="dlg-content">
+        <div id="dlg-meta" class="meta"></div>
+        <div id="dlg-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 脚本解读 ================= -->
+  <section class="pane" id="pane-script">
+    <div class="toolbar">
+      <span class="tb-label">脚本解读</span>
+      <button id="st-pick" class="pickbtn" title="打开 116 事件清单">
+        <span class="no">—</span><span class="type"></span><span class="cn">加载中…</span><span class="caret">▾</span>
+      </button>
+      <button id="st-prev" class="btn" title="上一个事件（[）">‹</button>
+      <button id="st-next" class="btn" title="下一个事件（]）">›</button>
+      <button id="st-graph" class="btn ghost">在状态机查看</button>
+      <a id="st-open" class="btn ghost" target="_blank" rel="noopener">新窗口打开</a>
+      <span class="hint">阅读器内按 <kbd>[</kbd><kbd>]</kbd> 换事件 · 悬浮变量/函数看解释 · 双击行看整行</span>
+    </div>
+    <div class="pane-body">
+      <iframe id="script-frame" title="RDR2 随机事件脚本阅读器" src="about:blank"></iframe>
+    </div>
+  </section>
+
+  <!-- ================= 状态机 ================= -->
+  <section class="pane" id="pane-graph">
+    <div class="toolbar">
+      <span class="tb-label">状态机</span>
+      <button id="gr-pick" class="pickbtn" title="打开 116 事件清单">
+        <span class="no">—</span><span class="type"></span><span class="cn">加载中…</span><span class="caret">▾</span>
+      </button>
+      <button id="gr-prev" class="btn" title="上一个事件">‹</button>
+      <button id="gr-next" class="btn" title="下一个事件">›</button>
+      <input id="gr-search" type="search" placeholder="搜索状态 / 边 / 源码行">
+      <button id="gr-fit" class="btn ghost">适应窗口</button>
+      <button id="gr-zin" class="btn" title="放大">＋</button>
+      <button id="gr-zout" class="btn" title="缩小">－</button>
+      <button id="gr-reset" class="btn ghost">100%</button>
+      <span class="seg" id="gr-render" title="切换 JSON 绘制 / 静态成品图">
+        <button data-mode="json" title="从 JSON 绘制单状态机">JSON</button>
+        <button data-mode="png" title="显示静态成品 PNG">静态图</button>
+        <button data-mode="multism" title="多状态机 / 嵌套 Machine">嵌套</button>
+      </span>
+      <button id="gr-back" class="btn ghost" style="display:none" title="返回外层状态机">← 返回外层</button>
+      <span id="gr-mode" class="badge">…</span>
+      <button id="gr-script" class="btn ghost">在脚本中查看</button>
+    </div>
+    <div class="pane-body">
+      <aside class="sidebar" id="gr-side">
+        <h3>计数</h3>
+        <div class="statrow">
+          <div class="statbox"><b id="gr-n-states">—</b><span id="gr-l-states">状态</span></div>
+          <div class="statbox"><b id="gr-n-edges">—</b><span id="gr-l-edges">边</span></div>
+          <div class="statbox"><b id="gr-n-monitors">—</b><span id="gr-l-monitors">监视器</span></div>
+        </div>
+        <div id="gr-json-only">
+          <h3>节点类型</h3>
+          <div id="gr-node-kinds" class="kindlist"></div>
+          <h3>边类型</h3>
+          <div id="gr-edge-kinds" class="kindlist"></div>
+        </div>
+        <div class="legend">
+          <span><i class="sw"></i>实线=状态迁移</span>
+          <span><i class="sw dash"></i>虚线=外部/监视器写入</span>
+          <span><i class="sw green"></i>结束</span>
+          <span><i class="sw red"></i>失败/异常</span>
+        </div>
+        <h3>详情</h3>
+        <div id="gr-details" class="detail-card empty" style="padding:16px 10px">点击节点或边查看详情。<br>拖动画布平移，滚轮缩放。</div>
+        <p class="note" id="gr-note"></p>
+      </aside>
+      <div class="content graph-stage" id="gr-stage">
+        <div id="graph-host"></div>
+        <div class="stage-foot">拖动画布 · 滚轮缩放 · 点节点/边看详情</div>
+        <div class="stage-status" id="gr-status">加载中…</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= 116 事件清单弹层（脚本/状态机共用） ================= -->
+<div id="modal" class="modal" aria-hidden="true">
+  <div class="modal-box" role="dialog" aria-modal="true" aria-label="事件清单">
+    <div class="modal-head">
+      <b>事件清单</b><span id="modal-sum"></span>
+      <input id="modal-q" placeholder="序号 / 中文 / 英文 / beat_…">
+      <button id="modal-x" class="btn" title="关闭（Esc）">×</button>
+    </div>
+    <div class="modal-chips" id="modal-chips"></div>
+    <div class="modal-list" id="modal-list"></div>
+    <div class="modal-foot">中文名为<b>工作译名</b>，不是官方名；编号按脚本名字母序。
+      <span class="badge json">JSON</span> = 可交互状态机；<span class="badge png">静态</span> = 成品 PNG。</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+const pad3 = (n) => String(n || 0).padStart(3, "0");
+const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const state = {
+  tab: "dialogue",
+  events: [],
+  tools: [],
+  byBeat: {},
+  beat: "beat_injured_rider",
+  scriptLine: 0,
+  graphBeat: null,
+  graphMode: null,
+  graphRenderMode: "json",
+  graphData: null,
+  multismData: null,
+  multismFocus: null,
+  graphNatural: { w: 1900, h: 2400 },
+  graphView: { x: 0, y: 0, k: 1 },
+  graphNodes: new Map(),
+  graphEdges: new Map(),
+  nodeKinds: new Set(),
+  edgeKinds: new Set(),
+  searchText: "",
+  selected: null,
+  modalTarget: null,
+  modalType: "",
+  modalSel: 0,
+  stats: null,
+  scriptLoaded: false,
+  drag: null,
+  moved: false,
+};
+
+const EXAMPLES = ["求你帮我", "我......得看医生", "你还好吧，伙计", "发生了什么事", "别抛下我", "我的胳膊"];
+const NODE_KINDS = { state: "主状态", exception: "异常/失败", cleanup: "收尾", terminal: "结束", external: "外部写入", monitor: "监视器" };
+const EDGE_KINDS = { switch: "状态迁移", failure: "失败/异常", cleanup: "善后", terminal: "结束", external: "外部写入", monitor_write: "监视器写入" };
+const NODE_COLORS = { state: "#d9a441", exception: "#d97a68", cleanup: "#9a8b7a", terminal: "#6fb383", external: "#8a94a0", monitor: "#79a8d6" };
+/* 渲染器加的“善后汇合”逻辑点，不在 JSON 里；详情/筛选要把它当成 external/cleanup。 */
+const RENDER_ONLY_NODES = {
+  J: { id: "J", title: "善后汇合", kind: "external",
+       details: ["5/6/18 的善后边在此汇合", "逻辑连接点，不是状态"], source: "—" },
+};
+const RENDER_ONLY_EDGES = {
+  j5: { id: "j5", from: "5", to: "J", kind: "cleanup", label: "系统清理完场景", style: "solid", source: "—" },
+  j6: { id: "j6", from: "6", to: "J", kind: "cleanup", label: "医生逃走", style: "solid", source: "—" },
+  j18: { id: "j18", from: "18", to: "J", kind: "cleanup", label: "18 放下伤者后系统善后", style: "solid", source: "—" },
+  j19: { id: "j19", from: "J", to: "19", kind: "cleanup", label: "系统善后", style: "solid", source: "—" },
+};
+
+/* ------------------------------------------------------------------ 通用 */
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.style.display = "block";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.style.display = "none"; }, 1600);
+}
+function copyText(s) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(() => toast("已复制")).catch(() => fallbackCopy(s));
+  } else fallbackCopy(s);
+}
+function fallbackCopy(s) {
+  const t = document.createElement("textarea");
+  t.value = s; document.body.appendChild(t); t.select();
+  try { document.execCommand("copy"); toast("已复制"); } catch (e) { toast("复制失败"); }
+  t.remove();
+}
+function eventByBeat(beat) { return state.byBeat[beat] || null; }
+function currentEvent() { return eventByBeat(state.beat) || state.events[0] || null; }
+function eventLabelHTML(e) {
+  if (!e) return '<span class="no">—</span><span class="cn">未知事件</span>';
+  const no = e.no ? pad3(e.no) : (e.type === "工具" ? "工具" : "—");
+  return '<span class="no">' + no + '</span><span class="type">' + esc(e.type) + '</span>' +
+    '<span class="cn">' + esc(e.cn) + '</span>' + (e.en ? '<span class="en">' + esc(e.en) + "</span>" : "");
+}
+function updatePickers() {
+  const e = currentEvent();
+  if (e) {
+    $("#st-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
+    $("#gr-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
+    $("#st-open").href = "/script/index.html?beat=" + encodeURIComponent(e.beat);
+  }
+  applyGraphModeButtons();
+}
+function applyGraphModeButtons() {
+  const e = currentEvent() || {};
+  const jb = $('#gr-render button[data-mode="json"]');
+  const pb = $('#gr-render button[data-mode="png"]');
+  const mb = $('#gr-render button[data-mode="multism"]');
+  if (!jb || !pb || !mb) return;
+  jb.disabled = !e.has_json;
+  pb.disabled = !e.has_png;
+  mb.disabled = !e.has_multism;
+  jb.classList.toggle("on", state.graphRenderMode === "json");
+  pb.classList.toggle("on", state.graphRenderMode === "png");
+  mb.classList.toggle("on", state.graphRenderMode === "multism");
+  jb.title = e.has_json ? "从 JSON 绘制交互流程图" : "该事件暂无 JSON 状态机";
+  pb.title = e.has_png ? "显示静态成品 PNG" : "该事件没有静态成品图";
+  mb.title = e.has_multism ? "多状态机 / 双击外层 4 打开内层" : "该事件暂无多状态机 JSON";
+}
+function switchGraphMode(mode) {
+  const e = currentEvent();
+  if (!e) return;
+  if (mode === "json" && !e.has_json) return;
+  if (mode === "png" && !e.has_png) return;
+  if (mode === "multism" && !e.has_multism) return;
+  state.graphRenderMode = mode;
+  applyGraphModeButtons();
+  ensureGraph(state.beat, true, { mode, force: true });
+  writeHash();
+}
+function setTab(tab, updateHash, skipLoad) {
+  if (!["dialogue", "script", "graph"].includes(tab)) tab = "dialogue";
+  state.tab = tab;
+  $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "pane-" + tab));
+  $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
+  if (updateHash !== false) writeHash();
+  if (skipLoad) return;
+  if (tab === "script") ensureScript();
+  if (tab === "graph") ensureGraph();
+}
+function writeHash(extra) {
+  const params = new URLSearchParams();
+  if (state.tab !== "dialogue" && state.beat) params.set("beat", state.beat);
+  if (state.tab === "graph" && state.graphRenderMode) params.set("mode", state.graphRenderMode);
+  if (state.tab === "dialogue" && $("#dlg-q") && $("#dlg-q").value.trim()) params.set("q", $("#dlg-q").value.trim());
+  const qs = params.toString();
+  const hash = "#" + state.tab + (qs ? "?" + qs : "") + (extra || "");
+  try { history.replaceState(null, "", location.pathname + hash); } catch (e) { location.hash = hash; }
+}
+function parseRoute() {
+  const qs = new URLSearchParams(location.search);
+  const raw = (location.hash || "").replace(/^#/, "");
+  const [hashTab, hashQs] = raw.split("?");
+  const params = new URLSearchParams(hashQs || "");
+  qs.forEach((v, k) => { if (!params.has(k)) params.set(k, v); });
+  const tab = ["dialogue", "script", "graph"].includes(hashTab) ? hashTab
+    : (["dialogue", "script", "graph"].includes(qs.get("tab")) ? qs.get("tab") : "dialogue");
+  return { tab, params };
+}
+
+/* ------------------------------------------------------------------ 启动 */
+async function boot() {
+  $("#dlg-examples").innerHTML = EXAMPLES.map((x) => '<button class="chip">' + esc(x) + "</button>").join("");
+  $$("#dlg-examples .chip").forEach((b) => b.addEventListener("click", () => { $("#dlg-q").value = b.textContent; doSearch(); }));
+  bindDialogue();
+  bindScript();
+  bindGraph();
+  bindModal();
+  $$("#tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+  window.addEventListener("message", onIframeMessage);
+  window.addEventListener("hashchange", applyRoute);
+
+  const route = parseRoute();
+  const wantBeat = route.params.get("beat");
+  if (wantBeat && eventByBeat(wantBeat)) state.beat = wantBeat;
+  updatePickers();
+
+  await Promise.all([loadStats(), loadEvents()]);
+  applyRoute();
+
+  if (route.tab === "dialogue") {
+    const q0 = route.params.get("q");
+    if (q0) { $("#dlg-q").value = q0; doSearch(q0); }
+    else { $("#dlg-q").value = "求你帮我"; doSearch("求你帮我"); }
+  }
+}
+async function loadStats() {
+  try {
+    const s = await (await fetch("/api/dialogue/stats", { cache: "no-store" })).json();
+    state.stats = s;
+    $("#appstat").innerHTML =
+      '<span class="live">本地服务</span><span class="sep"></span>' +
+      '<span><b>' + (s.events || 0) + '</b> 事件</span>' +
+      '<span><b>' + (s.yldb_rows || 0).toLocaleString() + '</b> 台词</span>' +
+      '<span><b>' + (s.graph_json || 0) + '</b> JSON 图</span>' +
+      '<span><b>' + (s.graph_png || 0) + '</b> 静态图</span>';
+    const boxes = [
+      [s.yldb_rows, "yldb 行"], [s.ocr_rows, "OCR 行"],
+      [s.banks, "bank"], [s.task_banks, "任务 bank"],
+      [s.events, "随机事件"], [s.audio_lines, "有音频定位"],
+    ];
+    $("#dlg-stats").innerHTML = boxes.map(([v, k]) =>
+      '<div class="statbox"><b>' + (typeof v === "number" ? v.toLocaleString() : v) + '</b><span>' + esc(k) + "</span></div>").join("");
+  } catch (e) {
+    $("#appstat").innerHTML = '<span style="color:var(--red)">服务未连接</span>';
+    $("#dlg-stats").innerHTML = '<div class="statbox"><b>—</b><span>索引未加载</span></div>';
+  }
+}
+async function loadEvents() {
+  try {
+    const data = await (await fetch("/api/events", { cache: "no-store" })).json();
+    state.events = data.events || [];
+    state.tools = data.tools || [];
+    state.byBeat = {};
+    state.events.forEach((e) => { state.byBeat[e.beat] = e; });
+    state.tools.forEach((e) => { state.byBeat[e.beat] = e; });
+    if (!state.byBeat[state.beat] && state.events.length) state.beat = state.events[0].beat;
+    updatePickers();
+  } catch (e) {
+    state.events = []; state.tools = []; state.byBeat = {};
+    toast("事件清单加载失败");
+  }
+}
+function applyRoute() {
+  const route = parseRoute();
+  const beat = route.params.get("beat");
+  if (beat && eventByBeat(beat)) state.beat = beat;
+  updatePickers();
+  setTab(route.tab, false, true);
+  if (route.tab === "script") {
+    const line = parseInt(route.params.get("line") || "0", 10);
+    state.scriptLine = line > 0 ? line : 0;
+    ensureScript(true);
+  }
+  if (route.tab === "graph") {
+    ensureGraph(state.beat, route.params.get("fit") === "1", {
+      q: route.params.get("q") || "",
+      node: route.params.get("node") || "",
+      mode: route.params.get("mode") || "",
+    });
+  }
+  if (route.params.get("modal") === "1") {
+    setTimeout(() => openModal(route.tab === "graph" ? "graph" : "script"), 350);
+  }
+}
+
+/* ------------------------------------------------------------------ 台词 */
+let dlgTimer = null, dlgLast = "";
+function bindDialogue() {
+  $("#dlg-go").addEventListener("click", () => doSearch());
+  $("#dlg-q").addEventListener("input", () => {
+    clearTimeout(dlgTimer);
+    dlgTimer = setTimeout(() => { if ($("#dlg-q").value.trim() !== dlgLast) doSearch(); }, 320);
+  });
+  $("#dlg-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doSearch(); } });
+  ["dlg-source", "dlg-exact", "dlg-limit"].forEach((id) => $("#" + id).addEventListener("change", () => doSearch()));
+  $("#dlg-bank").addEventListener("input", () => { clearTimeout(dlgTimer); dlgTimer = setTimeout(() => doSearch(), 380); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "/" && e.target.tagName !== "INPUT" && e.target.tagName !== "SELECT" && e.target.tagName !== "TEXTAREA") {
+      if (state.tab === "dialogue") { e.preventDefault(); $("#dlg-q").focus(); }
+    }
+  });
+  $("#dlg-q").value = "求你帮我";
+}
+function highlight(text, q) {
+  const frag = document.createDocumentFragment();
+  if (!q) { frag.appendChild(document.createTextNode(text)); return frag; }
+  const lower = text.toLowerCase(), ql = q.toLowerCase();
+  let i = 0;
+  while (true) {
+    const p = lower.indexOf(ql, i);
+    if (p < 0) { frag.appendChild(document.createTextNode(text.slice(i))); break; }
+    if (p > i) frag.appendChild(document.createTextNode(text.slice(i, p)));
+    const m = document.createElement("mark");
+    m.textContent = text.slice(p, p + q.length);
+    frag.appendChild(m);
+    i = p + q.length;
+  }
+  return frag;
+}
+async function doSearch(q0) {
+  const q = (q0 != null ? q0 : $("#dlg-q").value).trim();
+  dlgLast = q;
+  if (!q) { $("#dlg-meta").textContent = ""; $("#dlg-results").innerHTML = '<div class="empty">输入一句中文台词开始查询。</div>'; return; }
+  const params = new URLSearchParams({
+    q,
+    source: $("#dlg-source").value,
+    exact: $("#dlg-exact").checked ? "1" : "0",
+    bank: $("#dlg-bank").value.trim(),
+    limit: $("#dlg-limit").value,
+  });
+  $("#dlg-meta").textContent = "查询中…";
+  $("#dlg-results").textContent = "";
+  try {
+    const r = await fetch("/api/dialogue/search?" + params.toString(), { cache: "no-store" });
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    renderDialogue(data);
+    if (state.tab === "dialogue") writeHash();
+  } catch (e) {
+    $("#dlg-meta").textContent = "";
+    $("#dlg-results").innerHTML = '<div class="error">查询失败：' + esc(e.message) + '。请确认工作台服务仍在运行。</div>';
+  }
+}
+function badge(text, kind) { return '<span class="badge ' + (kind || "") + '">' + esc(text) + "</span>"; }
+function renderDialogue(data) {
+  const res = $("#dlg-results"); res.textContent = "";
+  const meta = $("#dlg-meta"); meta.textContent = "";
+  const q = data.query || "", n = data.total || 0, on = data.ocr_total || 0;
+  if (!q) { res.appendChild(Object.assign(document.createElement("div"), { className: "empty", textContent: "输入一句中文台词开始查询。" })); return; }
+  meta.appendChild(document.createTextNode("查询 “"));
+  const bq = document.createElement("b"); bq.textContent = q; meta.appendChild(bq);
+  meta.appendChild(document.createTextNode("” · 字幕库 " + n + " 条" + (on ? " · OCR " + on + " 条" : "")));
+  if (data.truncated) meta.appendChild(document.createTextNode(" · 仅显示前 " + (data.yldb || []).length + " 条"));
+  if (!n && !on) { res.innerHTML = '<div class="empty">没有命中。试试去掉标点，或只输入关键词，例如“求你帮我”。</div>'; return; }
+
+  if ((data.yldb || []).length) {
+    res.insertAdjacentHTML("beforeend", '<div class="sectionTitle">游戏本地化文本（yldb）命中 (' + data.total + ")</div>");
+    data.yldb.forEach((h) => {
+      const card = document.createElement("div"); card.className = "card";
+      const text = document.createElement("div"); text.className = "text"; text.appendChild(highlight(h.text, q)); card.appendChild(text);
+      if (h.en) {
+        const en = document.createElement("div"); en.className = "text en";
+        en.appendChild(document.createTextNode("EN  ")); en.appendChild(highlight(h.en, q)); card.appendChild(en);
+      }
+      const row = document.createElement("div"); row.className = "metaRow";
+      row.insertAdjacentHTML("beforeend", badge(h.tasks && h.tasks.length ? "任务字幕" : "游戏本地化 · 无任务映射"));
+      if (h.key) row.insertAdjacentHTML("beforeend", "<span>key <code>" + esc(h.key) + "</code></span>");
+      if (h.offset) row.insertAdjacentHTML("beforeend", "<span>offset <code>" + esc(h.offset) + "</code></span>");
+      row.insertAdjacentHTML("beforeend", "<span>bank <code>" + esc(h.bank) + "</code></span>");
+      card.appendChild(row);
+      renderAudio(card, h);
+      if (h.tasks && h.tasks.length) {
+        h.tasks.slice(0, 4).forEach((t) => {
+          const tr = document.createElement("div"); tr.className = "metaRow";
+          tr.insertAdjacentHTML("beforeend", badge(t.id || "任务", "task") + "<span>" + esc(t.title || "") + "</span>");
+          if (t.script) tr.insertAdjacentHTML("beforeend", "<span>脚本 <code>" + esc(t.script) + "</code></span>");
+          card.appendChild(tr);
+        });
+      } else {
+        const r2 = document.createElement("div"); r2.className = "metaRow";
+        r2.insertAdjacentHTML("beforeend", badge("无任务映射，不是文本缺失", "event") + "<span>该 bank 是游戏本地化文本，只是没进任务表 / OCR 表</span>");
+        card.appendChild(r2);
+      }
+      const path = document.createElement("div"); path.className = "metaRow";
+      const copy = document.createElement("button"); copy.className = "copy"; copy.textContent = "复制文件路径";
+      copy.onclick = () => copyText(h.path || h.bank);
+      path.appendChild(copy); card.appendChild(path);
+      res.appendChild(card);
+    });
+  }
+
+  if ((data.ocr || []).length) {
+    res.insertAdjacentHTML("beforeend", '<div class="sectionTitle">视频 OCR 命中 (' + data.ocr_total + ")</div>");
+    data.ocr.forEach((o) => {
+      const card = document.createElement("div"); card.className = "card ocrCard";
+      const text = document.createElement("div"); text.className = "text"; text.appendChild(highlight(o.text, q)); card.appendChild(text);
+      const row = document.createElement("div"); row.className = "metaRow";
+      row.insertAdjacentHTML("beforeend", badge("P" + o.page) + "<span>" + esc(o.page_title || "") + "</span><span>" + esc(String(o.time ?? 0)) + "s</span>");
+      if (o.script) row.insertAdjacentHTML("beforeend", "<span>脚本 <code>" + esc(o.script) + "</code></span>");
+      card.appendChild(row); res.appendChild(card);
+    });
+  }
+}
+function renderAudio(card, h) {
+  const a = h.audio;
+  if (!a) return;
+  const box = document.createElement("div"); box.className = "metaRow audioBox";
+  box.insertAdjacentHTML("beforeend", '<div class="audioTitle">音频</div>');
+  const row = document.createElement("div"); row.className = "metaRow"; row.style.marginTop = "1px";
+  if (a.wave) {
+    const w = document.createElement("span"); w.appendChild(document.createTextNode("wave "));
+    a.wave.split(";").filter(Boolean).forEach((x) => {
+      const c = document.createElement("code"); c.textContent = x; c.title = "点击复制 wave 名"; c.style.cursor = "pointer";
+      c.onclick = () => copyText(x); w.appendChild(c); w.appendChild(document.createTextNode(" "));
+    });
+    row.appendChild(w);
+  }
+  if (a.actor) row.insertAdjacentHTML("beforeend", "<span>说话人 <code>" + esc(a.actor) + "</code></span>");
+  if (a.bank) {
+    const s = document.createElement("span"); s.appendChild(document.createTextNode("语音包 "));
+    a.bank.split(";").filter(Boolean).forEach((b) => {
+      const c = document.createElement("code"); c.textContent = b; c.style.cursor = "pointer";
+      c.title = "点击复制提取命令";
+      c.onclick = () => copyText('tools\\rdr2rpf\\bin\\Release\\net9.0\\rdr2rpf.exe extract "H:\\EPICGAMES\\RedDeadRedemption2\\x64\\audio\\sfx\\' + ((a.pack || "S_RE").split(";")[0]) + '.rpf" "export\\story\\audio_banks" "' + ((a.entry || "").split(";")[0] || b) + '"');
+      s.appendChild(c); s.appendChild(document.createTextNode(" "));
+    });
+    row.appendChild(s);
+  }
+  if (a.pack) row.insertAdjacentHTML("beforeend", "<span>包 <code>" + esc(a.pack) + "</code></span>");
+  if (a.entry) row.insertAdjacentHTML("beforeend", "<span>条目 <code>" + esc(a.entry) + "</code></span>");
+  box.appendChild(row);
+  if (a.src) {
+    const au = document.createElement("audio"); au.controls = true; au.preload = "none"; au.src = a.src;
+    au.style.cssText = "height:30px;width:100%;max-width:420px"; box.appendChild(au);
+  } else {
+    const note = document.createElement("div"); note.style.cssText = "color:#8b949f;font-size:10.5px";
+    note.textContent = "波形未导出：语音包已定位，包内 stream↔文本映射仍需 speech2.dat14.rel";
+    box.appendChild(note);
+  }
+  card.appendChild(box);
+}
+
+/* ------------------------------------------------------------------ 脚本 */
+function ensureScript(force) {
+  const frame = $("#script-frame");
+  let src = "/script/index.html?embed=1&beat=" + encodeURIComponent(state.beat);
+  if (state.scriptLine > 0) src += "&line=" + state.scriptLine;
+  if (force || !state.scriptLoaded || frame.dataset.beat !== state.beat) {
+    frame.dataset.beat = state.beat;
+    frame.src = src;
+    state.scriptLoaded = true;
+  }
+  updatePickers();
+}
+function bindScript() {
+  $("#st-pick").addEventListener("click", () => openModal("script"));
+  $("#st-prev").addEventListener("click", () => stepEvent(-1, "script"));
+  $("#st-next").addEventListener("click", () => stepEvent(1, "script"));
+  $("#st-graph").addEventListener("click", () => { setTab("graph"); ensureGraph(state.beat, true); });
+  $("#script-frame").addEventListener("load", () => { state.scriptLine = 0; });
+}
+function stepEvent(delta, target) {
+  if (!state.events.length) return;
+  let i = state.events.findIndex((e) => e.beat === state.beat);
+  if (i < 0) i = 0;
+  const j = Math.max(0, Math.min(state.events.length - 1, i + delta));
+  const beat = state.events[j].beat;
+  state.beat = beat;
+  state.scriptLine = 0;
+  updatePickers();
+  if (target === "script") ensureScript(true);
+  else if (target === "graph") { setTab("graph"); ensureGraph(beat, true); }
+  writeHash();
+}
+function onIframeMessage(ev) {
+  const d = ev.data || {};
+  if (state.tab !== "script") return;
+  if (d.type === "rdr2-studio:beat" && d.beat && state.byBeat[d.beat]) {
+    state.beat = d.beat;
+    updatePickers();
+    writeHash();
+  }
+}
+
+/* ------------------------------------------------------------------ 状态机 */
+function bindGraph() {
+  $("#gr-pick").addEventListener("click", () => openModal("graph"));
+  $("#gr-prev").addEventListener("click", () => stepEvent(-1, "graph"));
+  $("#gr-next").addEventListener("click", () => stepEvent(1, "graph"));
+  $("#gr-script").addEventListener("click", () => { setTab("script"); ensureScript(true); });
+  $("#gr-fit").addEventListener("click", fitGraph);
+  $("#gr-zin").addEventListener("click", () => zoomAt(1.18));
+  $("#gr-zout").addEventListener("click", () => zoomAt(1 / 1.18));
+  $("#gr-reset").addEventListener("click", resetGraphView);
+  $("#gr-back").addEventListener("click", () => openMultism(null));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.graphMode === "multism" && state.multismFocus) {
+      openMultism(null);
+    }
+  });
+  $$("#gr-render button").forEach((b) => b.addEventListener("click", () => switchGraphMode(b.dataset.mode)));
+  $("#gr-search").addEventListener("input", (e) => { state.searchText = e.target.value; applyGraphFilters(); });
+
+  const stage = $("#gr-stage");
+  stage.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest(".stage-foot,.stage-status")) return;
+    // 点节点/边时不要抢 pointer capture，否则 click 会落到 stage 上，选不中节点。
+    if (e.target.closest("g[data-node],g[data-edge]")) return;
+    state.drag = { x: e.clientX, y: e.clientY, vx: state.graphView.x, vy: state.graphView.y };
+    state.moved = false;
+    stage.classList.add("dragging");
+    stage.setPointerCapture(e.pointerId);
+  });
+  stage.addEventListener("pointermove", (e) => {
+    if (!state.drag) return;
+    const dx = e.clientX - state.drag.x, dy = e.clientY - state.drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) state.moved = true;
+    state.graphView.x = state.drag.vx + dx;
+    state.graphView.y = state.drag.vy + dy;
+    applyGraphView();
+  });
+  stage.addEventListener("pointerup", () => { state.drag = null; stage.classList.remove("dragging"); });
+  stage.addEventListener("pointercancel", () => { state.drag = null; stage.classList.remove("dragging"); });
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+  stage.addEventListener("click", (e) => {
+    if (state.moved) { state.moved = false; return; }
+    if (!e.target.closest("g[data-node],g[data-edge]")) clearGraphSelection();
+  });
+}
+async function ensureGraph(beat, fit, opts) {
+  beat = beat || state.beat;
+  const ev = state.byBeat[beat] || {};
+  let mode = (opts && opts.mode) || "";
+  if (!mode) {
+    mode = (state.graphBeat === beat && state.graphRenderMode)
+      ? state.graphRenderMode
+      : (ev.has_json ? "json" : (ev.has_png ? "png" : "none"));
+  }
+  if (mode === "json" && !ev.has_json) mode = ev.has_png ? "png" : "none";
+  if (mode === "png" && !ev.has_png) mode = ev.has_json ? "json" : "none";
+  const prevMode = state.graphRenderMode;
+  if (state.graphBeat === beat && prevMode === mode && state.graphMode && !fit
+      && !(opts && opts.force)) {
+    applyGraphOpts(opts);
+    return;
+  }
+  state.graphRenderMode = mode;
+  applyGraphModeButtons();
+  $("#gr-status").textContent = "加载 " + beat + " · " + mode + " …";
+  try {
+    const r = await fetch("/api/graph?beat=" + encodeURIComponent(beat) + "&mode=" + encodeURIComponent(mode), { cache: "no-store" });
+    const data = await r.json();
+    if (!data.ok) throw new Error(data.error || "加载失败");
+    state.graphBeat = beat;
+    state.beat = beat;
+    updatePickers();
+    applyGraphModeButtons();
+    if (data.mode === "json") renderGraphJSON(data, fit);
+    else if (data.mode === "multism") renderGraphMultism(data, fit);
+    else renderGraphPNG(data, fit);
+    applyGraphOpts(opts);
+  } catch (e) {
+    $("#gr-status").textContent = "加载失败";
+    $("#graph-host").innerHTML = '<div class="graph-empty" style="position:absolute;inset:0">状态机加载失败：' + esc(e.message) + "</div>";
+    $("#gr-mode").textContent = "ERROR"; $("#gr-mode").className = "badge";
+  }
+}
+function applyGraphOpts(opts) {
+  if (!opts) return;
+  if (opts.q) {
+    $("#gr-search").value = opts.q;
+    state.searchText = opts.q;
+    applyGraphFilters();
+  }
+  if (opts.node && state.graphMode === "json") selectGraph("node", opts.node);
+}
+function setGraphLabels(a, b, c) {
+  const x = $("#gr-l-states"), y = $("#gr-l-edges"), z = $("#gr-l-monitors");
+  if (x) x.textContent = a;
+  if (y) y.textContent = b;
+  if (z) z.textContent = c;
+}
+function setGraphStats(states, edges, monitors) {
+  $("#gr-n-states").textContent = states;
+  $("#gr-n-edges").textContent = edges;
+  $("#gr-n-monitors").textContent = monitors;
+}
+function renderGraphJSON(payload, doFit) {
+  state.graphMode = "json";
+  state.multismFocus = null;
+  $("#gr-back").style.display = "none";
+  $("#gr-json-only").style.display = "";
+  state.graphData = payload.data;
+  state.graphNatural = { w: 1900, h: 2400 };
+  state.graphNodes = new Map();
+  state.graphEdges = new Map();
+  state.selected = null;
+  state.searchText = $("#gr-search").value;
+  const c = payload.counts || {};
+  setGraphLabels("状态", "边", "监视器");
+  setGraphStats(c.states || 0, c.edges || 0, c.monitors || 0);
+  $("#gr-mode").textContent = "JSON 交互图";
+  $("#gr-mode").className = "badge json";
+  $("#gr-json-only").style.display = "";
+  const notes = (payload.meta && payload.meta.notes) || [];
+  let extra = "";
+  if ((payload.meta && payload.meta.event) === "beat_injured_rider") {
+    extra = "渲染时收起 3 条 5/6/18→19 的边，另加 4 条善后汇合边，共 26 条。";
+  }
+  $("#gr-note").innerHTML = "数据源：<code>" + esc(payload.json_path || "state_graph.json") + "</code>" +
+    (notes.length ? "<br>" + notes.map(esc).join("<br>") : "") +
+    (extra ? "<br>" + extra : "");
+  const host = $("#graph-host");
+  host.innerHTML = payload.svg;
+  const svg = host.querySelector("svg");
+  if (!svg) throw new Error("SVG 未返回");
+  const vb = (svg.getAttribute("viewBox") || "0 0 1900 2400").split(/\s+/).map(Number);
+  state.graphNatural = { w: vb[2] || 1900, h: vb[3] || 2400 };
+  svg.removeAttribute("width"); svg.removeAttribute("height");
+  svg.setAttribute("width", state.graphNatural.w);
+  svg.setAttribute("height", state.graphNatural.h);
+  svg.style.maxWidth = "none";
+  const nodes = payload.data.nodes || [], edges = payload.data.edges || [];
+  svg.querySelectorAll("g[data-node]").forEach((g) => {
+    const id = g.getAttribute("data-node");
+    g.classList.add("gv-node");
+    state.graphNodes.set(id, g);
+    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectGraph("node", id); });
+  });
+  svg.querySelectorAll("g[data-edge]").forEach((g) => {
+    const id = g.getAttribute("data-edge");
+    g.classList.add("gv-edge");
+    state.graphEdges.set(id, g);
+    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectGraph("edge", id); });
+  });
+  buildGraphFilters(nodes, edges);
+  applyGraphFilters();
+  $("#gr-details").className = "detail-card empty";
+  $("#gr-details").style.padding = "16px 10px";
+  $("#gr-details").innerHTML = "点击节点或边查看详情。<br>拖动画布平移，滚轮缩放。";
+  $("#gr-status").textContent = (payload.data.nodes || []).length + " 节点 / " + edges.length +
+    " 边（渲染 " + state.graphEdges.size + "） · 可点 " + state.graphNodes.size + "/" + state.graphEdges.size;
+  requestAnimationFrame(() => { if (doFit || payload.default_fit) fitGraph(); else resetGraphView(); });
+}
+
+function renderGraphMultism(payload, doFit) {
+  state.graphMode = "multism";
+  state.multismData = payload.data;
+  state.multismFocus = null;
+  state.graphData = null;
+  state.graphNodes = new Map();
+  state.graphEdges = new Map();
+  state.selected = null;
+  const c = payload.counts || {};
+  setGraphLabels("状态机", "节点", "跨机边");
+  setGraphStats(c.machines || 0, c.nodes || 0, c.cross_edges || 0);
+  $("#gr-mode").textContent = "多状态机";
+  $("#gr-mode").className = "badge json";
+  $("#gr-json-only").style.display = "none";
+  $("#gr-back").style.display = "none";
+  $("#gr-note").innerHTML = "数据源：<code>" + esc(payload.json_path || "state_graph_023_multism.json") + "</code>" +
+    "<br>总览显示 7 个状态机；双击 <b>4 事件开始</b>（M1.4）进入内层 <b>M4 主事件</b>；ESC/← 返回总览。" +
+    "<br>机器 " + (c.machines || 0) + " · 节点 " + (c.nodes || 0) + " · 机内边 " + (c.edges || 0) +
+    " · 跨机边 " + (c.cross_edges || 0) +
+    ((payload.note) ? "<br>" + esc(payload.note).replace(/\n/g, "<br>") : "");
+  const host = $("#graph-host");
+  host.innerHTML = payload.svg;
+  const svg = host.querySelector("svg");
+  if (!svg) throw new Error("多状态机 SVG 未返回");
+  const vb = (svg.getAttribute("viewBox") || "0 0 2800 1900").split(/\s+/).map(Number);
+  state.graphNatural = { w: vb[2] || 2800, h: vb[3] || 1900 };
+  svg.removeAttribute("width"); svg.removeAttribute("height");
+  svg.setAttribute("width", state.graphNatural.w);
+  svg.setAttribute("height", state.graphNatural.h);
+  svg.style.maxWidth = "none";
+  svg.querySelectorAll("[data-open]").forEach((g) => {
+    g.style.cursor = "zoom-in";
+    g.addEventListener("dblclick", (ev) => { ev.stopPropagation(); openMultism(g.getAttribute("data-open")); });
+  });
+  svg.querySelectorAll("g[data-node]").forEach((g) => state.graphNodes.set(g.getAttribute("data-node"), g));
+  svg.querySelectorAll("g[data-edge]").forEach((g) => state.graphEdges.set(g.getAttribute("data-edge"), g));
+  $("#gr-details").className = "detail-card empty";
+  $("#gr-details").style.padding = "16px 10px";
+  $("#gr-details").innerHTML = "多状态机视图。<br>双击 M1 的 <b>4 事件开始</b> 打开内层 M4；<br>M4 是完整的子状态机，不是普通节点。";
+  $("#gr-status").textContent = (c.machines || 0) + " 个状态机 · " + (c.nodes || 0) + " 节点 · " +
+    (c.edges || 0) + " 机内边 · " + (c.cross_edges || 0) + " 跨机边";
+  requestAnimationFrame(setMultismRoot);
+}
+function fitMultismCanvas(w, h) {
+  const stage = $("#gr-stage");
+  const rect = stage.getBoundingClientRect();
+  const k = Math.min(rect.width / Math.max(1, w), rect.height / Math.max(1, h)) * 0.94;
+  state.graphView.k = Math.max(0.08, Math.min(3, k));
+  state.graphView.x = rect.width / 2 - (w / 2) * state.graphView.k;
+  state.graphView.y = rect.height / 2 - (h / 2) * state.graphView.k;
+  applyGraphView();
+}
+function setMultismRoot() {
+  const svg = $("#graph-host svg");
+  if (!svg) return;
+  const n = state.graphNatural || { w: 2800, h: 1900 };
+  state.multismRootView = { x: 0, y: 0, w: n.w, h: n.h };
+  state.multismFocus = null;
+  svg.setAttribute("viewBox", "0 0 " + n.w + " " + n.h);
+  svg.setAttribute("width", n.w);
+  svg.setAttribute("height", n.h);
+  $("#gr-back").style.display = "none";
+  $("#gr-status").textContent = "总览：7 个状态机 · 双击 4 事件开始进入 M4";
+  $("#gr-details").className = "detail-card empty";
+  $("#gr-details").style.padding = "16px 10px";
+  $("#gr-details").innerHTML = "总览：7 个状态机都在这里；<br>双击 <b>4 事件开始</b>（M1.4）进入内层 M4。<br>可用滚轮/适应窗口缩放。";
+  requestAnimationFrame(() => fitMultismCanvas(n.w, n.h));
+}
+function openMultism(machine) {
+  const svg = $("#graph-host svg");
+  if (!svg || !state.multismData) return;
+  if (!machine) {
+    setMultismRoot();
+    return;
+  }
+  const fr = (state.multismData.layout && state.multismData.layout.frames || {})[machine];
+  if (!fr) return;
+  const pad = 24;
+  svg.setAttribute("viewBox", (fr.x - pad) + " " + (fr.y - pad) + " " + (fr.w + pad * 2) + " " + (fr.h + pad * 2));
+  svg.setAttribute("width", fr.w + pad * 2);
+  svg.setAttribute("height", fr.h + pad * 2);
+  state.multismFocus = machine;
+  $("#gr-back").style.display = "";
+  requestAnimationFrame(() => fitMultismCanvas(fr.w + pad * 2, fr.h + pad * 2));
+  $("#gr-status").textContent = "内层：" + machine + " · 父 M1.4 · 双击/ESC 返回";
+  $("#gr-details").className = "detail-card";
+  $("#gr-details").innerHTML = "<h4>M4 主事件（内层）</h4><div>父状态机 M1 · 容器状态 4</div>" +
+    "<div>这里是完整的 iLocal_647 状态机；M1.4 只是它的父容器。</div>";
+}
+
+function renderGraphPNG(payload, doFit) {
+  const noPng = payload.mode === "none" || !payload.png;
+  state.graphMode = noPng ? "none" : "png";
+  state.graphData = null;
+  state.graphNodes = new Map();
+  state.graphEdges = new Map();
+  state.selected = null;
+  setGraphLabels("状态", "边", "监视器");
+  setGraphStats("—", "—", "—");
+  $("#gr-mode").textContent = noPng ? "无状态图" : (payload.corrected ? "静态 PNG · 已修正" : "静态 PNG");
+  $("#gr-mode").className = "badge " + (noPng ? "" : "png");
+  $("#gr-json-only").style.display = "none";
+  $("#gr-note").innerHTML = esc(payload.note || "该事件暂无 JSON 状态机，显示成品静态图。") +
+    (noPng ? "" : "<br>成品目录：<code>大镖客2随机事件分析/03_成品/状态图/</code>");
+  const host = $("#graph-host");
+  if (noPng) {
+    host.innerHTML = '<div class="graph-empty">' + esc(payload.note || "没有可用的状态图。") + "</div>";
+    $("#gr-status").textContent = "无状态图";
+    $("#gr-details").className = "detail-card";
+    $("#gr-details").style.padding = "10px 11px";
+    $("#gr-details").innerHTML = "<h4>" + esc(payload.cn || payload.beat) + "</h4>" +
+      '<div class="sub">' + esc(payload.en || "工具脚本") + " · 无状态图</div>" +
+      "<div>" + esc(payload.note || "该脚本没有随机事件状态机。") + "</div>" +
+      '<div class="src">beat：<code>' + esc(payload.beat) + "</code></div>";
+    return;
+  }
+  host.innerHTML = '<div class="paper-sheet"><img id="gr-png" alt="' + esc(payload.cn) + ' 状态图" src="' + esc(payload.png) + '"></div>';
+  const img = $("#gr-png");
+  img.onload = () => {
+    state.graphNatural = { w: img.naturalWidth || 2556, h: img.naturalHeight || 1565 };
+    img.style.width = state.graphNatural.w + "px";
+    img.style.height = state.graphNatural.h + "px";
+    $("#gr-status").textContent = "静态图 " + payload.png.replace("/graph/png/", "") + " · " + state.graphNatural.w + "×" + state.graphNatural.h;
+    fitGraph();
+  };
+  img.onerror = () => { $("#gr-status").textContent = "静态图加载失败"; };
+  $("#gr-details").className = "detail-card";
+  $("#gr-details").style.padding = "10px 11px";
+  const src = payload.source || {};
+  const alt = payload.has_json
+    ? "当前显示静态成品图；该事件也有 JSON 交互图，可用上方「JSON」切换。"
+    : "该事件还没有 JSON 状态机，先显示成品状态图；交互筛选、节点详情和源码行在 JSON 版可用。";
+  let quality = "";
+  if (payload.corrected) {
+    quality = '<div class="ok">已按源码重绘：' + (src.states || "—") + " 状态 / " +
+      (src.edges || "—") + " 条不同边（" + (src.assignments || "—") + " 次赋值，含外部目标）。</div>";
+  } else if (src.base_edge_count > src.edge_count && src.edge_count > 0) {
+    quality = '<div class="warn">数据完整性：源码主状态机有 ' + src.base_edge_count +
+      " 条赋值，旧批静态图只画了 " + src.edge_count + " 条；差额多指向外部目标/重复边。" +
+      " 完整口径以源文件或章节图为准。</div>";
+  }
+  $("#gr-details").innerHTML = "<h4>" + pad3(payload.no) + " " + esc(payload.cn) + "</h4>" +
+    '<div class="sub">' + esc(payload.en) + " · 静态 PNG" + (payload.corrected ? " · 已修正" : "") + "</div>" +
+    "<div>" + alt + "</div>" +
+    quality +
+    '<div class="src">beat：<code>' + esc(payload.beat) + "</code></div>";
+}
+function buildGraphFilters(nodes, edges) {
+  const nk = new Set(nodes.map((n) => n.kind));
+  const ek = new Set(edges.map((e) => e.kind));
+  state.nodeKinds = new Set(nk);
+  state.edgeKinds = new Set(ek);
+  const nodeBox = $("#gr-node-kinds"), edgeBox = $("#gr-edge-kinds");
+  nodeBox.innerHTML = ""; edgeBox.innerHTML = "";
+  Array.from(nk).forEach((k) => {
+    const label = document.createElement("label");
+    label.innerHTML = '<input type="checkbox" checked data-kind="' + esc(k) + '"><i class="swatch" style="background:' +
+      (NODE_COLORS[k] || "#888") + '"></i>' + esc(NODE_KINDS[k] || k);
+    label.querySelector("input").addEventListener("change", (e) => {
+      if (e.target.checked) state.nodeKinds.add(k); else state.nodeKinds.delete(k);
+      applyGraphFilters();
+    });
+    nodeBox.appendChild(label);
+  });
+  Array.from(ek).forEach((k) => {
+    const label = document.createElement("label");
+    label.innerHTML = '<input type="checkbox" checked data-kind="' + esc(k) + '">' + esc(EDGE_KINDS[k] || k);
+    label.querySelector("input").addEventListener("change", (e) => {
+      if (e.target.checked) state.edgeKinds.add(k); else state.edgeKinds.delete(k);
+      applyGraphFilters();
+    });
+    edgeBox.appendChild(label);
+  });
+}
+function applyGraphFilters() {
+  if (state.graphMode !== "json" || !state.graphData) return;
+  const nodeById = {}; state.graphData.nodes.forEach((n) => { nodeById[n.id] = n; });
+  const edgeById = {}; state.graphData.edges.forEach((e) => { edgeById[e.id] = e; });
+  const q = (state.searchText || "").trim().toLowerCase();
+  state.graphNodes.forEach((g, id) => {
+    const n = nodeById[id] || RENDER_ONLY_NODES[id];
+    let show = n && state.nodeKinds.has(n.kind);
+    g.style.display = show ? "" : "none";
+    if (!show) return;
+    g.classList.toggle("gv-dim", !!q && !(g.textContent || "").toLowerCase().includes(q));
+  });
+  state.graphEdges.forEach((g, id) => {
+    const e = edgeById[id] || RENDER_ONLY_EDGES[id];
+    let show = e && state.edgeKinds.has(e.kind);
+    g.style.display = show ? "" : "none";
+    if (!show) return;
+    const text = (g.textContent || "") + " " + ((e && e.source) || "");
+    g.classList.toggle("gv-dim", !!q && !text.toLowerCase().includes(q));
+  });
+}
+function selectGraph(kind, id) {
+  $$("#graph-host .sel").forEach((el) => el.classList.remove("sel"));
+  state.selected = { kind, id };
+  const g = kind === "node" ? state.graphNodes.get(id) : state.graphEdges.get(id);
+  if (g) g.classList.add("sel");
+  renderGraphDetails();
+}
+function clearGraphSelection() {
+  state.selected = null;
+  $$("#graph-host .sel").forEach((el) => el.classList.remove("sel"));
+  $("#gr-details").className = "detail-card empty";
+  $("#gr-details").style.padding = "16px 10px";
+  $("#gr-details").innerHTML = "点击节点或边查看详情。<br>拖动画布平移，滚轮缩放。";
+}
+function renderGraphDetails() {
+  const box = $("#gr-details");
+  box.className = "detail-card"; box.style.padding = "10px 11px";
+  const data = state.graphData;
+  if (!data || !state.selected) return;
+  if (state.selected.kind === "node") {
+    const n = data.nodes.find((x) => x.id === state.selected.id) || RENDER_ONLY_NODES[state.selected.id];
+    if (!n) return;
+    box.innerHTML = "<h4>" + esc(n.title) + "</h4>" +
+      '<div class="sub">' + esc(n.id) + " · " + esc(NODE_KINDS[n.kind] || n.kind) + "</div>" +
+      "<ul>" + (n.details || []).map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" +
+      '<div class="src">源码：<code>' + esc(n.source || "—") + "</code></div>";
+  } else {
+    const e = data.edges.find((x) => x.id === state.selected.id) || RENDER_ONLY_EDGES[state.selected.id];
+    if (!e) return;
+    const from = data.nodes.find((n) => n.id === e.from) || RENDER_ONLY_NODES[e.from];
+    const to = data.nodes.find((n) => n.id === e.to) || RENDER_ONLY_NODES[e.to];
+    box.innerHTML = "<h4>" + esc(e.label || e.kind) + "</h4>" +
+      '<div class="sub">' + esc(from && from.title || e.from) + " → " + esc(to && to.title || e.to) + "</div>" +
+      "<ul><li>类型：" + esc(EDGE_KINDS[e.kind] || e.kind) + "</li>" +
+      "<li>优先级：" + esc(e.priority == null ? "—" : e.priority) + "</li></ul>" +
+      '<div class="src">源码：<code>' + esc(e.source || "—") + "</code></div>";
+  }
+}
+function graphBox() {
+  if (state.graphMode === "png") return { minX: 0, minY: 0, width: state.graphNatural.w, height: state.graphNatural.h };
+  if (!state.graphNodes.size) return { minX: 0, minY: 0, width: state.graphNatural.w, height: state.graphNatural.h };
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  state.graphNodes.forEach((g) => {
+    const r = g.querySelector("rect");
+    if (!r) return;
+    const x = +r.getAttribute("x") || 0, y = +r.getAttribute("y") || 0;
+    const w = +r.getAttribute("width") || 0, h = +r.getAttribute("height") || 0;
+    minX = Math.min(minX, x); minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x + w); maxY = Math.max(maxY, y + h);
+  });
+  if (!isFinite(minX)) return { minX: 0, minY: 0, width: state.graphNatural.w, height: state.graphNatural.h };
+  return { minX, minY, width: maxX - minX, height: maxY - minY };
+}
+function applyGraphView() {
+  const host = $("#graph-host");
+  host.style.transform = "translate(" + state.graphView.x + "px," + state.graphView.y + "px) scale(" + state.graphView.k + ")";
+}
+function resetGraphView() {
+  const stage = $("#gr-stage");
+  const box = graphBox();
+  const rect = stage.getBoundingClientRect();
+  state.graphView.k = 1;
+  state.graphView.x = rect.width / 2 - (box.minX + box.width / 2);
+  state.graphView.y = 18 - box.minY;
+  applyGraphView();
+}
+function fitGraph() {
+  const stage = $("#gr-stage");
+  const box = graphBox();
+  const rect = stage.getBoundingClientRect();
+  const k = Math.min(rect.width / Math.max(1, box.width), rect.height / Math.max(1, box.height)) * 0.94;
+  state.graphView.k = Math.max(0.08, Math.min(3, k));
+  state.graphView.x = rect.width / 2 - (box.minX + box.width / 2) * state.graphView.k;
+  state.graphView.y = rect.height / 2 - (box.minY + box.height / 2) * state.graphView.k;
+  applyGraphView();
+}
+function zoomAt(factor, cx, cy) {
+  const stage = $("#gr-stage");
+  const rect = stage.getBoundingClientRect();
+  const mx = cx == null ? rect.width / 2 : cx;
+  const my = cy == null ? rect.height / 2 : cy;
+  const wx = (mx - state.graphView.x) / state.graphView.k;
+  const wy = (my - state.graphView.y) / state.graphView.k;
+  state.graphView.k = Math.max(0.08, Math.min(4, state.graphView.k * factor));
+  state.graphView.x = mx - wx * state.graphView.k;
+  state.graphView.y = my - wy * state.graphView.k;
+  applyGraphView();
+}
+window.addEventListener("resize", () => { if (state.tab === "graph" && state.graphMode) applyGraphView(); });
+
+/* ------------------------------------------------------------------ 事件清单弹层 */
+function bindModal() {
+  $("#modal-x").addEventListener("click", closeModal);
+  $("#modal").addEventListener("click", (e) => { if (e.target === $("#modal")) closeModal(); });
+  $("#modal-q").addEventListener("input", () => { state.modalSel = 0; renderModal(); });
+  $("#modal-q").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeModal();
+    if (e.key === "Enter") {
+      const rows = $$("#modal-list .mrow");
+      if (rows[state.modalSel]) rows[state.modalSel].click();
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#modal").classList.contains("on")) closeModal();
+  });
+}
+function openModal(target) {
+  state.modalTarget = target;
+  state.modalType = "";
+  state.modalSel = 0;
+  $("#modal-q").value = "";
+  $("#modal").classList.add("on");
+  $("#modal").setAttribute("aria-hidden", "false");
+  renderModal();
+  setTimeout(() => $("#modal-q").focus(), 20);
+}
+function closeModal() {
+  $("#modal").classList.remove("on");
+  $("#modal").setAttribute("aria-hidden", "true");
+}
+function renderModal() {
+  const evs = state.events || [];
+  const counts = {};
+  evs.forEach((e) => { counts[e.type] = (counts[e.type] || 0) + 1; });
+  const order = ["动物", "遭遇", "救援", "犯罪", "抢劫", "伏击", "处刑", "决斗", "追逐", "城镇", "营地", "袭击", "运输"];
+  const types = Object.keys(counts).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+  $("#modal-chips").innerHTML =
+    '<span class="pkc' + (state.modalType ? "" : " on") + '" data-t="">全部 <em>' + evs.length + "</em></span>" +
+    types.map((t) => '<span class="pkc' + (state.modalType === t ? " on" : "") + '" data-t="' + esc(t) + '">' + esc(t) + " <em>" + counts[t] + "</em></span>").join("");
+  $$("#modal-chips .pkc").forEach((c) => c.addEventListener("click", () => { state.modalType = c.dataset.t; state.modalSel = 0; renderModal(); }));
+  const q = ($("#modal-q").value || "").trim().toLowerCase();
+  const match = (e) => !q || (pad3(e.no) + " " + e.cn + " " + (e.en || "") + " " + e.beat + " " + (e.type || "") + " " + (e.alias || "")).toLowerCase().includes(q);
+  const pool = evs.filter((e) => (!state.modalType || e.type === state.modalType) && match(e));
+  const toolPool = state.modalType ? [] : (state.tools || []).filter(match);
+  const row = (e) =>
+    '<div class="mrow' + (e.beat === state.beat ? " cur" : "") + '" data-beat="' + esc(e.beat) + '">' +
+    '<span class="no">' + (e.no ? pad3(e.no) : "工具") + "</span>" +
+    '<span class="type">' + esc(e.type) + "</span>" +
+    '<span class="cn">' + esc(e.cn) + "</span>" +
+    '<span class="en">' + esc(e.en || "") + "</span>" +
+    '<span class="ln">' + (e.lines ? e.lines.toLocaleString() + " 行" : "") + "</span>" +
+    '<span class="st ' + (e.cur ? "man" : "auto") + '">' + (e.cur ? "人工 " + e.cur : (e.no ? "自动" : "—")) + "</span>" +
+    '<span class="gm">' + (e.has_json ? '<span class="badge json">JSON</span>' : (e.has_png ? '<span class="badge png">静态</span>' : "")) + "</span>" +
+    "</div>";
+  let html = pool.map(row).join("");
+  if (toolPool.length) html += '<div class="modal-sep">非事件脚本（3 个，阅读器仍可打开）</div>' + toolPool.map(row).join("");
+  $("#modal-list").innerHTML = html || '<div class="empty" style="margin:14px">没有匹配的事件</div>';
+  $$("#modal-list .mrow").forEach((r) => r.addEventListener("click", () => chooseEvent(r.dataset.beat)));
+  const man = evs.filter((e) => e.cur).length;
+  $("#modal-sum").textContent = "共 " + evs.length + " 个 · 已人工 " + man + " · 待分析 " + (evs.length - man);
+  state.modalSel = Math.max(0, Math.min(state.modalSel, pool.length + toolPool.length - 1));
+}
+function chooseEvent(beat) {
+  if (!state.byBeat[beat]) return;
+  state.beat = beat;
+  state.scriptLine = 0;
+  updatePickers();
+  closeModal();
+  if (state.modalTarget === "script") ensureScript(true);
+  else if (state.modalTarget === "graph") { setTab("graph"); ensureGraph(beat, true); }
+  writeHash();
+}
+
+boot();
+</script>
+</body>
+</html>

@@ -22,8 +22,32 @@
 > 最新 round9 全量复审剩 **335 条 score≤3**（25 事实错误 / 60 太泛 / 250 信息不足），
 > 这 335 条的修正已落地但 **round10 复审未跑**。
 > 接手先读：[`docs/任务与剧情/RDR2_随机事件_注释整改交接_20261128.md`](docs/任务与剧情/RDR2_随机事件_注释整改交接_20261128.md)。
-> 本文是**内容入口**：有什么、在哪、怎么用。
-> 最后更新：**2026-11-08**（**57/57 子场景**（含瓜玛）+ **大地图两版 LOD**（未刻 / 刻过河床）+ **完整大陆 v25**；
+>
+> 🟢 **2026-11-28 晚：三个工具已合成统一工作台**（台词检索 / 脚本解读 / 状态机三 tab）：
+> 启动 `python -X utf8 tools\rdr2_event_studio.py --open` → `http://127.0.0.1:8792/`；
+> 说明 [`docs/任务与剧情/RDR2_随机事件工作台.md`](docs/任务与剧情/RDR2_随机事件工作台.md)；
+> 体检 `python -X utf8 tools\_check_event_studio.py --url http://127.0.0.1:8792`（116 项）。
+>
+> 🟢 **2026-11-28 晚（续）：023 多状态机 / 嵌套 HTML / 多状态机 JSON**
+> - **单状态机 JSON**：`D:\BrainMaker\大镖客2解包分析\export\story\state_graph_023.json`
+>   （12 状态 / 13 边 / 24 次写入；只覆盖 `iLocal_647`）。
+> - **多状态机 JSON**：`...\export\story\state_graph_023_multism.json`
+>   （schema `rdr2-state-graph-multism/v1`；**7 machines / 35 nodes / 28 edges / 7 cross_edges**）。
+>   **M1 = `iLocal_648` 外层阶段机，M4 = `iLocal_647` 内层主事件机**；
+>   `M1.contains=[{machine:"M4",at_state:"4"}]`、`M4.parent="M1"`、`parent_state="4"`。
+> - **HTML**：`Source\tools\rdr2_event_studio_shell.html`（D 盘同路径 `D:\BrainMaker\大镖客2解包分析\tools\...`）。
+>   状态机 tab 新增 **`嵌套`** 按钮：根视图=7 机总览；**双击 `4 事件开始`（M1.4）进入 M4**；
+>   `← 返回外层` / ESC 返回。`JSON` / `静态图` / `嵌套` 三模式并存。
+> - **工具**：`tools\rdr2_state_graph_multism_023.py`（生成多状态机 JSON）、
+>   `tools\rdr2_state_graph_multism.py`（渲染 SVG）、`tools\rdr2_event_studio.py`（`mode=multism` API）。
+> - **050 未回归**：单状态机 JSON/SVG 仍是 17 状态 / 25 边 / 3 监视器。
+> - **git 状态**：HTML/脚本都是**未跟踪**（`??`），等用户用 `git_gui.py` 提交；
+>   `export/story/*.json` 在 D 盘 `export/` 下，**不在 git 工作树**（可重建，不提交）。
+> - **体检 116 项 PASS**；多状态机截图：
+>   `_scratch/studio_20261128/final/graph_023_nested_outer_full.png`（总览）、
+>   `graph_023_nested_inner.png`（双击 4 后的 M4）。
+> - 本文是**内容入口**：有什么、在哪、怎么用。
+> 最后更新：**2026-11-28**（随机事件工作台 / 多状态机；全大陆/场景部分上次 2026-11-08，**57/57 子场景**（含瓜玛）+ **大地图两版 LOD**（未刻 / 刻过河床）+ **完整大陆 v25**；
 > 高度口径：子场景 = 原生 H4、大地图 = 01 自然过渡 / 02 再刻河床；旧的挖水系高度图已挪到 `archive/`。
 > 细节见 [`docs/TODO.md`](docs/TODO.md) 顶部「2026-11-08 会话总结」与 [`docs/README_骑砍2交接.md`](docs/README_骑砍2交接.md)）。
 > **2026-11-05 追加**：① **UV 的 V 约定**（RDR2 左上原点 → Blender 要翻 V）与 ② **贴图 alpha** 两项全局修复已落地，
