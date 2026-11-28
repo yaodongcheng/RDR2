@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RDR2 beat 脚本阅读器</title>
+<style>
+:root{--bg:#0c0f13;--line:#252c35;--ink:#dfe5ec;--dim:#7f8a97;
+--gold:#d9a441;--green:#6fb383;--blue:#79a8d6;--purple:#b892d0;--orange:#d68a5a;--cyan:#5fb3b3;--rh:22px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.5 "Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+header{display:flex;gap:8px;align-items:center;padding:6px 12px;background:linear-gradient(180deg,#181d24,#11151a);border-bottom:1px solid var(--line);height:44px;white-space:nowrap}
+#title{color:var(--gold);font-weight:650;letter-spacing:.5px}
+select,input,button{background:#0a0d11;color:var(--ink);border:1px solid #333d48;border-radius:6px;padding:4px 8px;font:12.5px inherit;outline:none}
+select{max-width:250px}
+select:focus,input:focus{border-color:var(--gold)}
+button{cursor:pointer}button:hover{border-color:var(--gold);color:var(--gold)}
+#q{width:200px}
+#hint{color:var(--dim);font-size:11.5px}
+#stat{color:var(--dim);font-size:12px;margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+#scroll{height:calc(100% - 74px);overflow:auto;background:#0b0e12;contain:layout paint}
+#rows{font-size:12.5px}
+/* 一行 = 一个固定高度栅格；行高恒定 ⇒ 可以虚拟滚动，左右永远同高 */
+.line{display:grid;grid-template-columns:62px minmax(0,1fr) 42%;height:var(--rh);line-height:var(--rh);overflow:hidden;border-bottom:1px solid #10151b}
+.line:hover{background:#151b23}
+.ln{color:#46515d;text-align:right;padding-right:8px;font:12px/var(--rh) "Cascadia Code",Consolas,monospace;user-select:none;background:#0a0d11;position:sticky;left:0;z-index:2}
+.code{padding:0 12px 0 8px;font:1em/var(--rh) "Cascadia Code",Consolas,monospace;white-space:pre;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #1e242c}
+.note{padding:0 12px;font-size:.95em;white-space:pre;overflow:hidden;text-overflow:ellipsis;border-left:2px solid transparent;color:#9aa7b4}
+.note.S{color:var(--gold);background:#1a1710;font-weight:600;border-left-color:var(--gold)}
+.note.A{color:var(--cyan);background:#0d1618;border-left-color:#2c4a4a}
+.note.T{color:var(--blue);border-left-color:#28405a}
+.note.V{color:var(--purple);background:#14101a;border-left-color:#453054}
+.note.F{color:var(--green);border-left-color:#2c4a33}
+.note.M{color:#c9a06a;border-left-color:#4a3f28}
+.note.X{color:var(--orange);font-weight:600;border-left-color:var(--orange)}
+.note.C{color:#8fb3c9;border-left-color:#2f4350}
+.note.N{color:#9aa7b4;border-left-color:#2a323c}
+.note.D{color:#7f8d9b;border-left-color:#222a33}
+.note.SECT{color:#0c0f13;background:var(--gold);font-weight:700;border-left-color:#8a6a1e;letter-spacing:.3px}
+#chips{display:flex;gap:6px;align-items:center;padding:3px 10px;height:30px;overflow-x:auto;background:#0d1116;border-bottom:1px solid #1b222b}
+#chips::-webkit-scrollbar{height:6px}
+.chip{display:inline-flex;gap:5px;align-items:center;border:1px solid #2a333d;border-radius:12px;padding:1px 9px;font-size:11.5px;color:#b9c4d0;cursor:pointer;white-space:nowrap;background:#121820;flex:0 0 auto}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.chip.core{border-color:#5a3a2a;background:#1e1512}
+.chip.show{border-color:#4a3a1e;background:#1c1810}
+.chip.skip{opacity:.62}
+.chip em{color:#7f8a97;font-style:normal;font-size:10.5px}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#546e7a;font-style:italic}
+.nat{color:var(--blue)}
+a.fl{color:#f78c6c;text-decoration:none;border-bottom:1px dotted #7a4a33;cursor:pointer}
+span.vr{color:#8ec7ff;border-bottom:1px dotted #3a5a78;cursor:pointer}
+span.vr:hover,span.nat:hover,a.fl:hover{background:#1b2a3a}
+#tip{position:fixed;z-index:99;max-width:520px;padding:8px 10px;border:1px solid #2b3a4a;
+  border-radius:6px;background:#0e1620;color:#dfe5ec;font:12.5px/1.6 "Segoe UI",sans-serif;
+  box-shadow:0 6px 24px rgba(0,0,0,.5);pointer-events:none}
+#tip b{color:#f0c674;font-weight:600}
+#tip .d{color:#8a97a6;font-size:12px}
+#tip .h{color:#b8c4d0;margin-top:2px}
+.hit{background:#3a2f12!important}
+#side{position:fixed;right:0;top:44px;bottom:0;width:340px;background:#10141a;border-left:1px solid var(--line);overflow:auto;display:none;z-index:9;box-shadow:-8px 0 24px #0008}
+#side.on{display:block}
+#side h4{margin:10px 12px 4px;color:var(--dim);font-size:11px;letter-spacing:1px;position:sticky;top:0;background:#10141a;padding:4px 0}
+#side a{display:block;padding:2px 12px;color:#b9c4d0;font:12px/18px monospace;cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side a:hover{background:#1b222b;color:var(--gold)}
+#insp{position:fixed;left:0;right:0;bottom:0;max-height:38%;background:#12171e;border-top:1px solid var(--gold);padding:10px 14px;overflow:auto;display:none;z-index:8;box-shadow:0 -8px 24px #0009}
+#insp.on{display:block}
+#insp .t{color:var(--dim);font-size:11px;margin-bottom:4px}
+#insp .code{white-space:pre-wrap;word-break:break-word;font:12.5px/1.6 "Cascadia Code",Consolas,monospace;border:0;padding:0;height:auto}
+#insp .note{white-space:pre-wrap;word-break:break-word;border:0;padding:0;height:auto;margin-top:6px;font-size:12.5px;line-height:1.7}
+kbd{background:#1c232c;border:1px solid #333d48;border-radius:4px;padding:0 4px;font-size:11px}
+</style></head><body>
+<header>
+  <span id="title">RDR2 脚本阅读器</span>
+  <select id="pick"></select>
+  <input id="q" placeholder="搜索 / 正则，Enter 下一个">
+  <button id="only">只看有注释</button>
+  <button id="funcs">函数/状态</button>
+  <button id="dec">A−</button><button id="inc">A+</button>
+  <span id="hint"><kbd>/</kbd>搜索 <kbd>n</kbd>下一个 <kbd>g</kbd>跳行 <kbd>i</kbd>看整行</span>
+  <span id="stat"></span>
+</header>
+<div id="chips"></div>
+<div id="scroll"><div id="rows"></div></div>
+<div id="side"></div>
+<div id="insp"></div>
+<script>
+const $=s=>document.querySelector(s);
+let DATA=null,ROWS=[],NOTES={},FUNC={};
+let VIEW=[];                 // 过滤后要显示的行号（升序）
+let ROW_H=22, FONTSZ=12.5, onlyAnnotated=false;
+let hits=[],hitIdx=-1,cur=-1,seqNo=0;
+const CACHE=new Map();       // 名称 → data（最多留 4 个）
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+function hi(code){
+  let s=esc(code);
+  s=s.replace(/(\/\/[^\n]*)/g,'<span class="c">$1</span>');
+  s=s.replace(/("(?:[^"\\]|\\.)*")/g,'<span class="s">$1</span>');
+  s=s.replace(/\b(if|else|for|while|switch|case|default|break|return|void|int|float|bool|char|var|Vector3|struct|true|false)\b/g,'<span class="k">$1</span>');
+  s=s.replace(/\b([A-Z][A-Z0-9_]*::[A-Z0-9_]+)/g,'<span class="nat">$1</span>');
+  s=s.replace(/\b(func_\d+)\b/g,'<a class="fl" data-f="$1">$1</a>');
+  s=s.replace(/\b((?:[iufbsv]Local_\d+)(?:\[\d+\])?)\b/g,function(m0,g1){
+    const v=g1.replace(/\[\d+\]$/,'');
+    return '<span class="vr" data-v="'+v+'">'+g1+'</span>';});
+  s=s.replace(/\b(Global_\d+)\b/g,'<span class="vr" data-v="$1">$1</span>');
+  s=s.replace(/\b(joaat)\b/g,'<span class="k">$1</span>');
+  return s;
+}
+function rowHtml(ln){
+  const n=NOTES[ln], code=ROWS[ln-1];
+  // 不用原生 title（会和自定义悬浮层同时弹出）；说明已在右侧常显
+  return '<div class="line" id="r'+ln+'" data-ln="'+ln+'">'
+    +'<span class="ln">'+ln+'</span>'
+    +'<span class="code">'+hi(code)+'</span>'
+    +'<span class="note '+(n?n[0]:'')+'">'+(n?esc(n[1]):'')+'</span></div>';
+}
+
+/* ---------- 悬浮解释：变量 / 本地函数 / 原生函数 ---------- */
+const TIP=document.createElement('div');TIP.id='tip';TIP.hidden=true;
+if(document.body) document.body.appendChild(TIP);
+function metaOf(){return (DATA&&DATA.meta)||{};}
+function tipHtml(el){
+  const M=metaOf();
+  const f=el.dataset.f, v=el.dataset.v;
+  const nat=(el.textContent||'').trim();
+  if(f){
+    const d=(M.funcs||{})[f];
+    if(!d) return '<b>'+f+'</b><div class="d">本地函数（没有现成说明）</div>';
+    let h='<b>'+f+'</b> · '+esc(d.v||'');
+    const bits=[];
+    if(d.n) bits.push('定义在第 '+d.n+' 行');
+    if(d.a) bits.push(d.a+' 个参数'+(d.p&&d.p.length?'（'+d.p.join('、')+'）':''));
+    if(d.c) bits.push('全文用到 '+d.c+' 处');
+    bits.push('点一下跳到定义');
+    h+='<div class="d">'+bits.join(' · ')+'</div>';
+    return h;
+  }
+  if(v){
+    const d=(M.vars||{})[v];
+    if(!d) return '<b>'+v+'</b><div class="d">变量（没有现成说明）</div>';
+    let h='<b>'+v+'</b> · '+esc(d.l||'');
+    const bits=['第 '+(d.n||'?')+' 行声明'];
+    if(d.c) bits.push('全文出现 '+d.c+' 处');
+    bits.push('点一下跳到声明');
+    h+='<div class="d">'+bits.join(' · ')+'</div>';
+    return h;
+  }
+  if(/^[A-Z][A-Z0-9_]*::[A-Z0-9_]+$/.test(nat)){
+    const nm=nat.split('::')[1], ns=nat.split('::')[0];
+    const say=(M.nat||{})[nm]||(M.ns||{})[ns];
+    return '<b>'+nat+'</b>'+(say?' · '+esc(say):'')+'<div class="d">RDR2 原生函数</div>';
+  }
+  return null;
+}
+function showTip(e,el){
+  if(!TIP.isConnected) return;
+  const h=tipHtml(el);
+  if(!h){hideTip();return;}
+  TIP.innerHTML=h;TIP.hidden=false;
+  const r=TIP.getBoundingClientRect();
+  let x=e.clientX+14, y=e.clientY+16;
+  if(x+r.width>innerWidth-8) x=e.clientX-r.width-12;
+  if(y+r.height>innerHeight-8) y=e.clientY-r.height-12;
+  TIP.style.left=x+'px';TIP.style.top=y+'px';
+}
+function hideTip(){TIP.hidden=true;}
+if(document.body) document.addEventListener('mousemove',e=>{
+  const el=e.target.closest&&e.target.closest('span.vr,a.fl,span.nat');
+  if(el) showTip(e,el); else hideTip();
+},true);
+document.addEventListener('scroll',hideTip,true);
+/* 调试：?probe=func_21 会自动弹出该标记的提示（用于截图/自测） */
+function probeTip(name){
+  const el=document.querySelector('span.vr[data-v="'+name+'"],a.fl[data-f="'+name+'"]');
+  if(!el) return false;
+  showTip({clientX:Math.min(760,innerWidth-260),clientY:280},el);
+  return true;
+}
+
+
+/* ---------- 虚拟滚动：任何脚本切换/拖动都是常数级渲染 ---------- */
+function renderWindow(){
+  if(!VIEW.length){$('#rows').innerHTML='';return;}
+  const sc=$('#scroll'), vh=sc.clientHeight||600, st=sc.scrollTop;
+  const per=Math.ceil(vh/ROW_H);
+  const start=Math.max(0,Math.min(VIEW.length-per, Math.floor(st/ROW_H)-4));
+  const end=Math.min(VIEW.length,start+per+10);
+  let h='<div style="height:'+(start*ROW_H)+'px"></div>';
+  for(let k=start;k<end;k++) h+=rowHtml(VIEW[k]);
+  h+='<div style="height:'+((VIEW.length-end)*ROW_H)+'px"></div>';
+  $('#rows').innerHTML=h;
+  $('#stat').textContent=DATA.beat+' · '+ROWS.length+' 行 · '+Object.keys(NOTES).length+' 行有注释'
+    +(onlyAnnotated?'（已过滤）':'')+' · 显示 '+start+'–'+end;
+}
+function buildView(){
+  VIEW=[];
+  for(let i=1;i<=ROWS.length;i++) if(!onlyAnnotated||NOTES[i]) VIEW.push(i);
+}
+function apply(name,d){
+  DATA=d; ROWS=d.rows; NOTES=d.notes||{}; FUNC=d.funcs||{};
+  FONTSZ=12.5; setRowH();
+  buildView();
+  $('#scroll').scrollTop=0;
+  renderWindow(); buildSide();
+  const _pb=new URLSearchParams(location.search).get('probe');
+  if(_pb) setTimeout(()=>probeTip(_pb),120);
+  $('#pick').value=name;
+  renderChips();
+  const first=firstInteresting();
+  const exact=/[?&]exact=1/.test(location.search);
+  if(!exact && first>60 && goto(first)) $('#stat').textContent+=' · 已跳到第 '+first+' 行（第一处有内容的位置）';
+}
+function renderChips(){
+  const bs=(DATA.buckets||[]).filter(b=>b.lines);
+  $('#chips').innerHTML=bs.map(b=>'<span class="chip '+(b.weight||'')+'" data-line="'+(b.first_line||1)+'" title="'+(b.what||'').replace(/"/g,'&quot;')+'">'
+    +b.dot+' '+b.name+' <em>'+b.lines+' 行</em></span>').join('');
+  $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>gotoSmart(+c.dataset.line));
+}
+function firstInteresting(){
+  // 第一个"有实质注释"的行（跳过开头的全局声明区）
+  const want={A:1,T:1,V:1,X:1,F:1,M:1,C:1};
+  for(let i=1;i<=ROWS.length;i++){
+    const n=NOTES[i];
+    if(n&&want[n[0]]) return i;
+    if(n&&n[0]==='S'&&/^函数 func_/.test(n[1])&&i>60) return i;
+  }
+  return 1;
+}
+function setRowH(){ROW_H=Math.round(FONTSZ*1.75);document.documentElement.style.setProperty('--rh',ROW_H+'px');
+  $('#rows').style.fontSize=FONTSZ+'px';}
+/* ---------- 载入：序号防串台 + 缓存 ---------- */
+function loadBeat(name){
+  const seq=++seqNo;
+  if(CACHE.has(name)){const d=CACHE.get(name);CACHE.delete(name);CACHE.set(name,d);apply(name,d);return;}
+  $('#stat').textContent='正在加载 '+name+' …';
+  const s=document.createElement('script');
+  s.src='data/'+name+'.js';
+  s.onload=()=>{
+    s.remove();
+    if(seq!==seqNo) return;                 // 期间又切了别的 → 丢弃
+    const d=window.__SCRIPT__;
+    if(!d||!d.rows){$('#stat').textContent='数据异常：'+name;return;}
+    CACHE.set(name,d);
+    while(CACHE.size>4) CACHE.delete(CACHE.keys().next().value);
+    apply(name,d);
+  };
+  s.onerror=()=>{s.remove();if(seq===seqNo)$('#stat').textContent='加载失败：'+name+'（data/'+name+'.js 存在吗）';};
+  document.head.appendChild(s);
+}
+/* ---------- 跳转 / 搜索 / 检视 ---------- */
+function goto(ln){
+  const k=VIEW.indexOf(ln);
+  if(k<0) return false;
+  const sc=$('#scroll');
+  sc.scrollTop=Math.max(0,k*ROW_H-Math.floor(sc.clientHeight/2));
+  renderWindow();
+  const el=document.getElementById('r'+ln);
+  if(el){el.classList.add('hit');setTimeout(()=>el&&el.classList.remove('hit'),1400);}
+  cur=ln;
+  return true;
+}
+function skipDecls(ln){
+  // 跳进函数后常先撞"函数签名 + 一堆局部变量声明"，往后挪到第一行有动作/有注释的代码
+  const isDecl=c=>/^(var|int|float|bool|char\*?|char|Vector3|struct<)/.test(c)&&c.indexOf('(')<0;
+  const isSig=c=>/^(?:[\w\*]+\s+)+func_\d+\s*\(/.test(c);
+  for(let k=0;k<220;k++){
+    const c=(ROWS[ln-1]||'').trim();
+    if(!c){ln++;continue;}
+    if(isDecl(c)||isSig(c)||c==='{'||c==='}'||c==='};'){ln++;continue;}
+    const n=NOTES[ln];
+    if(n&&n[0]!=='S'&&n[0]!=='SECT') return ln;
+    if(c.indexOf('(')>=0) return ln;
+    ln++;
+  }
+  return ln;
+}
+function gotoSmart(ln){
+  ln=skipDecls(ln);
+  if(goto(ln))return;
+  if(onlyAnnotated){onlyAnnotated=false;$('#only').style.color='';buildView();if(goto(ln))return;}
+  $('#stat').textContent='第 '+ln+' 行没有注释（关掉"只看有注释"再看）';
+}
+function find(q,next){
+  hits=[];if(!q)return;let re=null;
+  try{re=new RegExp(q,'i')}catch(e){re=null}
+  for(let i=0;i<ROWS.length;i++){const ok=re?re.test(ROWS[i]):ROWS[i].toLowerCase().includes(q.toLowerCase());if(ok)hits.push(i+1);}
+  if(!hits.length){$('#stat').textContent='没有命中：'+q;return;}
+  hitIdx=next?((hitIdx+1)%hits.length):0;
+  gotoSmart(hits[hitIdx]);
+  $('#stat').textContent='命中 '+hits.length+' 行 · 第 '+(hitIdx+1)+' 个 · 第 '+hits[hitIdx]+' 行';
+}
+function inspect(ln){
+  const n=NOTES[ln];
+  $('#insp').innerHTML='<div class="t">第 '+ln+' 行｜'+(n?('类型 '+n[0]):'无注释')+'｜Esc 关闭</div>'
+    +'<div class="code">'+esc(ROWS[ln-1])+'</div>'
+    +'<div class="note '+(n?n[0]:'')+'">'+(n?esc(n[1]):'（这一行没有注释）')+'</div>';
+  $('#insp').classList.add('on');
+}
+function buildSide(){
+  const side=$('#side');let h='<h4>函数（点一下跳）</h4>';
+  const fns=[];
+  for(const k in NOTES){const n=NOTES[k];if(n[0]==='S'&&/^函数 func_\d+ 定义/.test(n[1]))fns.push([+k,n[1]]);}
+  fns.sort((a,b)=>a[0]-b[0]);
+  h+=fns.map(([l,t])=>'<a data-line="'+l+'">'+l+'　'+esc(t.replace(/^函数 /,'').replace(/ 定义.*/,''))+'</a>').join('');
+  const st=[];
+  for(const k in NOTES){if(NOTES[k][0]==='X')st.push([+k,NOTES[k][1]]);}
+  st.sort((a,b)=>a[0]-b[0]);
+  h+='<h4>状态迁移（'+st.length+'）</h4>'+st.map(([l,t])=>'<a data-line="'+l+'">'+l+'　'+esc(t)+'</a>').join('');
+  side.innerHTML=h;
+  side.querySelectorAll('a').forEach(a=>a.onclick=()=>gotoSmart(+a.dataset.line));
+}
+/* ---------- 事件 ---------- */
+$('#pick').onchange=e=>loadBeat(e.target.value);
+$('#q').oninput=e=>{if(e.target.value.length>=2)find(e.target.value,false);};
+$('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(e.target.value,true);}};
+$('#only').onclick=()=>{onlyAnnotated=!onlyAnnotated;$('#only').style.color=onlyAnnotated?'#d9a441':'';
+  buildView();$('#scroll').scrollTop=0;renderWindow();};
+$('#funcs').onclick=()=>$('#side').classList.toggle('on');
+$('#inc').onclick=()=>{FONTSZ=Math.min(22,FONTSZ+1);setRowH();renderWindow();};
+$('#dec').onclick=()=>{FONTSZ=Math.max(9,FONTSZ-1);setRowH();renderWindow();};
+let raf=0;
+$('#scroll').addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderWindow();});});
+$('#rows').addEventListener('click',e=>{
+  const vr=e.target.closest('span.vr');
+  if(vr&&DATA.meta&&DATA.meta.vars&&DATA.meta.vars[vr.dataset.v]){
+    const d=DATA.meta.vars[vr.dataset.v];
+    if(d.n){goto(d.n);hideTip();return;}
+  }
+  const a=e.target.closest('a.fl');
+  if(a){const ln=FUNC[a.dataset.f];if(ln)gotoSmart(ln);else $('#stat').textContent='找不到 '+a.dataset.f+'（可能不在本文件）';return;}
+  const row=e.target.closest('.line');if(row)inspect(+row.dataset.ln);
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){$('#insp').classList.remove('on');$('#side').classList.remove('on');return;}
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.key==='/'){e.preventDefault();$('#q').focus();}
+  if(e.key==='n'&&hits.length)find($('#q').value,true);
+  if(e.key==='i'&&cur>0)inspect(cur);
+  if(e.key==='g'){const v=prompt('跳到行号');if(v)gotoSmart(parseInt(v,10));}
+});
+/* ---------- 启动 ---------- */
+(function init(){
+  const s=document.createElement('script');s.src='manifest.js';
+  s.onload=()=>{
+    const m=window.__MANIFEST__||[];
+    $('#pick').innerHTML=m.map(x=>'<option value="'+x.id+'">'+x.id+'　'+x.lines+' 行</option>').join('');
+    if(!m.length) return;
+    // 支持深链：index.html?beat=xxx&line=2331
+    const qs=new URLSearchParams(location.search);
+    const want=qs.get('beat'), line=parseInt(qs.get('line')||'0',10);
+    const pickId=(want&&m.some(x=>x.id===want))?want:m[0].id;
+    loadBeat(pickId);
+    if(line>0){
+      const exact=/[?&]exact=1/.test(location.search);
+      const t=setInterval(()=>{
+        if(DATA&&DATA.beat===pickId){clearInterval(t); exact?goto(line):gotoSmart(line);}
+      },120);
+    }
+  };
+  s.onerror=()=>{$('#stat').textContent='manifest.js 缺失：先跑 tools/rdr2_script_viewer.py --all';};
+  document.head.appendChild(s);
+})();
+</script></body></html>

@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RDR2 中文台词反查器</title>
+<!-- 真身 = Source/tools/dialogue_search_shell.html（进 git）；D 盘 export/dialogue_search/index.html 是同一份副本，dialogue_server.py 优先用 tools 那份 —— 改页面请改 tools 那份。 -->
+<style>
+:root{
+  --bg:#0d0f12; --panel:#15181d; --panel2:#1b1f25; --line:#2a3038;
+  --ink:#e6e9ed; --dim:#8b949f; --gold:#d9a441; --green:#63a878;
+  --red:#c46a5a; --blue:#6d9bc3; --mono:"Cascadia Code","Consolas",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:radial-gradient(1200px 600px at 20% -10%,#1c2026 0,var(--bg) 55%);
+  color:var(--ink);font:14px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+}
+header{padding:26px 5vw 16px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#181c22,#111419)}
+h1{margin:0;font-size:24px;letter-spacing:1.5px;color:var(--gold);font-weight:650}
+.sub{color:var(--dim);font-size:12px;margin-top:4px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;color:var(--dim);font-size:11.5px}
+.stats b{color:var(--ink);font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:22px 5vw 70px}
+.searchbox{position:relative;display:flex;gap:10px;align-items:stretch}
+#q{flex:1;background:#0a0c0f;border:1px solid #3a424d;border-radius:8px;color:var(--ink);
+   font:18px/1.4 inherit;padding:14px 16px;outline:none;transition:.15s}
+#q:focus{border-color:var(--gold);box-shadow:0 0 0 3px #d9a4411f}
+#go{background:var(--gold);color:#17130b;border:0;border-radius:8px;padding:0 22px;font-weight:700;
+    font-size:15px;cursor:pointer}
+#go:hover{filter:brightness(1.08)}
+.examples{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 18px}
+.chip{background:#171b21;border:1px solid #323a45;color:#b9c2cc;border-radius:999px;
+      padding:4px 12px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--gold);color:var(--gold)}
+.filters{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:var(--panel);
+         border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--dim)}
+.filters select,.filters input[type=text]{background:#0b0d10;border:1px solid #343c47;color:var(--ink);
+  border-radius:6px;padding:6px 9px;font:12px inherit;outline:none}
+.filters select:focus,.filters input[type=text]:focus{border-color:var(--gold)}
+.filters label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.filters input[type=checkbox]{accent-color:var(--gold)}
+#meta{margin:18px 0 10px;color:var(--dim);font-size:12px;min-height:20px}
+#meta b{color:var(--ink)}
+.sectionTitle{font-size:12px;letter-spacing:2px;color:var(--gold);margin:22px 0 8px;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-left:3px solid #3b4653;
+      border-radius:8px;padding:13px 15px;margin:9px 0}
+.card:hover{border-left-color:var(--gold)}
+.card .text{font-size:15.5px;color:#edf0f3;line-height:1.7;word-break:break-word}
+.card .text.en{font-size:13px;color:#9fb4c7;margin-top:2px;font-family:var(--mono);line-height:1.55}
+.card .text mark{background:#d9a44133;color:#f3d89c;border-radius:2px;padding:0 1px}
+.metaRow{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:11.5px;color:var(--dim)}
+.metaRow code{font-family:var(--mono);font-size:11px;color:#aeb8c3;background:#0b0d10;padding:1px 5px;border-radius:3px}
+.badge{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:10px;border:1px solid #3a4450;color:#aeb8c3}
+.badge.task{border-color:#31533c;color:var(--green)}
+.badge.event{border-color:#5a3b2e;color:#d08a6a}
+.badge.exact{border-color:#6b5428;color:var(--gold)}
+.copy{background:#171b21;border:1px solid #38414d;color:#9aa5b1;border-radius:5px;
+      font:11px inherit;padding:2px 8px;cursor:pointer}
+.copy:hover{color:var(--gold);border-color:var(--gold)}
+.ocrCard{border-left-color:#3e5a6d}
+.ocrCard .text{font-size:14px}
+.empty{color:var(--dim);background:var(--panel);border:1px dashed #303844;border-radius:8px;
+       padding:28px;text-align:center;font-size:13px}
+.error{color:#e0a097;background:#2a1b18;border:1px solid #5a302a;border-radius:8px;padding:12px 16px}
+.loading{color:var(--dim);padding:12px 2px}
+.note{color:var(--dim);font-size:11.5px;border-top:1px dashed var(--line);margin-top:30px;padding-top:14px;line-height:1.9}
+.note code{font-family:var(--mono);color:#aeb8c3}
+kbd{background:#1b1f25;border:1px solid #3a424d;border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:11px}
+@media(max-width:700px){
+  header{padding:20px 5vw 12px}h1{font-size:20px}
+  #q{font-size:16px;padding:12px}
+  #go{padding:0 14px}
+  .filters{gap:9px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>RDR2 中文台词反查器</h1>
+  <div class="sub">输入你在游戏/视频里看到的中文台词，查它在哪个 <b>.yldb</b>、哪个偏移，以及任务/脚本/OCR 来源。</div>
+  <div class="stats" id="stats"><span>正在加载索引…</span></div>
+</header>
+<main>
+  <div class="searchbox">
+    <input id="q" autocomplete="off" spellcheck="false" placeholder="例如：求你帮我 / 我......得看医生 / 你还好吧，伙计">
+    <button id="go">查询</button>
+  </div>
+  <div class="examples" id="examples"></div>
+
+  <div class="filters">
+    <label>范围
+      <select id="source">
+        <option value="all">全部</option>
+        <option value="yldb">仅字幕库</option>
+        <option value="ocr">仅视频 OCR</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="exact"> 只显示同文</label>
+    <label>bank
+      <input type="text" id="bank" placeholder="reir_rider.yldb（可空）" size="24">
+    </label>
+    <label>上限
+      <select id="limit">
+        <option>30</option><option selected>60</option><option>100</option><option>200</option>
+      </select>
+    </label>
+  </div>
+
+  <div id="meta"></div>
+  <div id="results"></div>
+
+  <div class="note">
+    <b>数据源：</b><code>export/story/dialogue_chinesesimp.txt</code>（全部 yldb 汇总）、
+    <code>export/book_all/reference_subtitles.json</code>（B 站 140 段 OCR）、
+    <code>export/levels/world/missions_story.csv</code>（任务 bank / 脚本映射）。
+    <br>
+    <b>名词说明：</b>“字幕库”就是游戏自带本地化文本 <code>.yldb</code>，不是外挂字幕；
+    “OCR”才是 B 站视频画面识别出来的字幕。
+    <br>
+    <b>边界：</b>“游戏本地化文本命中”回答的是<strong>文本在哪个 yldb</strong>；
+    “任务/脚本”只在该 bank 有任务映射时给出。
+    人物/事件 bank 通常没有任务映射，要看下面的 OCR 命中，才能关联到 <code>beat_*.c</code>。
+    <br>
+    <b>为什么有些 bank 找不到 .c：</b>脚本通常写的是 speech label（如 <code>func_44(... "REFLECT")</code>），
+    不是 yldb 文件名；<code>redj_woman1.yldb</code> 这类人物语音库不会在 <code>.c</code> 里直接出现。
+    本工具不把 <code>CRY_OUT</code> 这类 speech key 强行绑到某一行。
+    <br>
+    <b>快捷键：</b><kbd>/</kbd> 聚焦搜索框，<kbd>Enter</kbd> 查询。
+  </div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const EXAMPLES = ["求你帮我", "我......得看医生", "你还好吧，伙计", "发生了什么事", "别抛下我", "我的胳膊"];
+let timer = null, lastQuery = "";
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function highlight(text, q){
+  // 安全地用 DOM 片段做高亮，不把数据拼进 innerHTML
+  const frag = document.createDocumentFragment();
+  if (!q) { frag.appendChild(document.createTextNode(text)); return frag; }
+  const lower = text.toLowerCase(), ql = q.toLowerCase();
+  let i = 0;
+  while (true) {
+    const p = lower.indexOf(ql, i);
+    if (p < 0) { frag.appendChild(document.createTextNode(text.slice(i))); break; }
+    if (p > i) frag.appendChild(document.createTextNode(text.slice(i, p)));
+    const m = document.createElement("mark");
+    m.textContent = text.slice(p, p + q.length);
+    frag.appendChild(m);
+    i = p + q.length;
+  }
+  return frag;
+}
+function copyText(s){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(s).then(()=>toast("已复制")).catch(()=>fallbackCopy(s));
+  } else fallbackCopy(s);
+}
+function fallbackCopy(s){
+  const t = document.createElement("textarea");
+  t.value = s; document.body.appendChild(t); t.select();
+  try { document.execCommand("copy"); toast("已复制"); } catch(e) { toast("复制失败"); }
+  t.remove();
+}
+let toastTimer = null;
+function toast(msg){
+  let t = $("#toast");
+  if (!t) { t = el("div"); t.id = "toast"; document.body.appendChild(t); }
+  t.textContent = msg;
+  t.style.cssText = "position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#242a31;border:1px solid #d9a441;color:#f0e6d2;padding:7px 16px;border-radius:5px;font-size:12px;z-index:9";
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.remove(), 1500);
+}
+
+function renderAudio(card, h){
+  const a = h.audio;
+  if (!a) return;
+  const box = el("div","metaRow");
+  box.style.cssText = "flex-direction:column;gap:6px;align-items:flex-start;margin-top:10px;" +
+                      "border-left:2px solid #2f6b4a;padding:8px 0 4px 10px";
+  const title = el("div","", "音频");
+  title.style.cssText = "color:#63a878;font-weight:600;font-size:11.5px";
+  box.appendChild(title);
+
+  const row1 = el("div","metaRow");
+  row1.style.cssText = "margin-top:2px;gap:6px 14px";
+  if (a.wave) {
+    const w = el("span"); w.appendChild(document.createTextNode("wave "));
+    a.wave.split(";").filter(Boolean).forEach(x=>{
+      const c = el("code","",x); c.title = "点击复制 wave 名";
+      c.style.cursor = "pointer"; c.onclick = ()=>copyText(x);
+      w.appendChild(c); w.appendChild(document.createTextNode(" "));
+    });
+    row1.appendChild(w);
+  }
+  if (a.actor) {
+    const s = el("span"); s.appendChild(document.createTextNode("说话人 "));
+    s.appendChild(el("code","",a.actor)); row1.appendChild(s);
+  }
+  if (a.bank) {
+    const s = el("span"); s.appendChild(document.createTextNode("语音包 "));
+    a.bank.split(";").filter(Boolean).forEach(b=>{
+      const c = el("code","",b); c.style.cursor="pointer";
+      c.title = "点击复制提取命令";
+      c.onclick = ()=>copyText(`tools\\rdr2rpf\\bin\\Release\\net9.0\\rdr2rpf.exe extract "H:\\EPICGAMES\\RedDeadRedemption2\\x64\\audio\\sfx\\${(a.pack||"S_RE").split(";")[0]}.rpf" "export\\story\\audio_banks" "${(a.entry||"").split(";")[0]||b}"`);
+      s.appendChild(c); s.appendChild(document.createTextNode(" "));
+    });
+    row1.appendChild(s);
+  }
+  if (a.pack) {
+    const s = el("span"); s.appendChild(document.createTextNode("包 "));
+    s.appendChild(el("code","",a.pack)); row1.appendChild(s);
+  }
+  if (a.entry) {
+    const s = el("span"); s.appendChild(document.createTextNode("条目 "));
+    s.appendChild(el("code","",a.entry)); row1.appendChild(s);
+  }
+  box.appendChild(row1);
+
+  if (a.src) {
+    const au = document.createElement("audio");
+    au.controls = true; au.preload = "none"; au.src = a.src;
+    au.style.cssText = "height:32px;width:100%;max-width:420px";
+    box.appendChild(au);
+  } else {
+    const note = el("div","");
+    note.style.cssText = "color:#8b949f;font-size:11px";
+    note.textContent = "波形未导出：语音包已定位，包内 stream↔文本映射仍需 speech2.dat14.rel（见 docs/格式与资产/RDR2_语音音频定位.md）";
+    box.appendChild(note);
+  }
+  card.appendChild(box);
+}
+
+function render(data){
+  const res = $("#results"); res.textContent = "";
+  $("#meta").textContent = "";
+  const q = data.query || "";
+  const n = data.total || 0, on = data.ocr_total || 0;
+
+  if (!q) {
+    res.appendChild(el("div","empty","输入一句中文台词开始查询。"));
+    return;
+  }
+  const meta = $("#meta");
+  meta.appendChild(document.createTextNode("查询 “"));
+  const bq = el("b", "", q); meta.appendChild(bq);
+  meta.appendChild(document.createTextNode(`” · 字幕库 ${n} 条` + (on ? ` · OCR ${on} 条` : "")));
+  if (data.truncated) meta.appendChild(document.createTextNode(" · 仅显示前 " + (data.yldb||[]).length + " 条"));
+
+  if (!n && !on) {
+    res.appendChild(el("div","empty","没有命中。试试去掉标点，或只输入关键词，例如“求你帮我”。"));
+    return;
+  }
+
+  if ((data.yldb||[]).length) {
+    res.appendChild(el("div","sectionTitle",`游戏本地化文本（yldb）命中 (${data.total})`));
+    data.yldb.forEach((h)=>{
+      const card = el("div","card");
+      const text = el("div","text"); text.appendChild(highlight(h.text, q)); card.appendChild(text);
+      if (h.en) {
+        const en = el("div","text en");
+        en.appendChild(document.createTextNode("EN  "));
+        en.appendChild(highlight(h.en, q));
+        card.appendChild(en);
+      }
+
+      const row = el("div","metaRow");
+      row.appendChild(el("span","badge", h.tasks && h.tasks.length ? "任务字幕" : "游戏本地化 · 无任务映射"));
+      if (h.key) {
+        const k = el("span"); k.appendChild(document.createTextNode("key "));
+        k.appendChild(el("code","",h.key)); row.appendChild(k);
+      }
+      if (h.offset) {
+        const off = el("span"); off.appendChild(document.createTextNode("offset "));
+        off.appendChild(el("code","",h.offset)); row.appendChild(off);
+      }
+      const bank = el("span"); bank.appendChild(document.createTextNode("bank "));
+      bank.appendChild(el("code","",h.bank)); row.appendChild(bank);
+      card.appendChild(row);
+      renderAudio(card, h);
+
+      if (h.tasks && h.tasks.length) {
+        h.tasks.slice(0,4).forEach(t=>{
+          const tr = el("div","metaRow");
+          tr.appendChild(el("span","badge task", t.id || "任务"));
+          tr.appendChild(el("span","", t.title || ""));
+          if (t.script) {
+            const s = el("span"); s.appendChild(document.createTextNode("脚本 "));
+            s.appendChild(el("code","",t.script)); tr.appendChild(s);
+          }
+          card.appendChild(tr);
+        });
+      } else {
+        const r = el("div","metaRow");
+        r.appendChild(el("span","badge event","无任务映射，不是文本缺失"));
+        r.appendChild(el("span","","该 bank 是游戏本地化文本；只是没进任务表/OCR 表"));
+        card.appendChild(r);
+      }
+
+      const path = el("div","metaRow");
+      const copy = el("button","copy","复制文件路径");
+      copy.onclick = ()=>copyText(h.path || h.bank);
+      path.appendChild(copy);
+      card.appendChild(path);
+      res.appendChild(card);
+    });
+  }
+
+  if ((data.ocr||[]).length) {
+    res.appendChild(el("div","sectionTitle",`视频 OCR 命中 (${data.ocr_total})`));
+    data.ocr.forEach((o)=>{
+      const card = el("div","card ocrCard");
+      const text = el("div","text"); text.appendChild(highlight(o.text, q)); card.appendChild(text);
+      const row = el("div","metaRow");
+      row.appendChild(el("span","badge", `P${o.page}`));
+      row.appendChild(el("span","", o.page_title || ""));
+      row.appendChild(el("span","", `${o.time ?? 0}s`));
+      if (o.script) {
+        const s = el("span"); s.appendChild(document.createTextNode("脚本 "));
+        s.appendChild(el("code","",o.script)); row.appendChild(s);
+      }
+      card.appendChild(row);
+      res.appendChild(card);
+    });
+  }
+}
+
+async function search(){
+  const q = $("#q").value.trim();
+  lastQuery = q;
+  if (!q) { render({query:"", total:0, ocr_total:0, yldb:[], ocr:[]}); return; }
+  const source = $("#source").value;
+  const exact = $("#exact").checked ? "1" : "0";
+  const bank = $("#bank").value.trim();
+  const limit = $("#limit").value;
+  const params = new URLSearchParams({q, source, exact, bank, limit});
+  history.replaceState(null, "", "?" + params.toString());
+  $("#meta").textContent = "查询中…";
+  $("#results").textContent = "";
+  try {
+    const r = await fetch("/api/search?" + params.toString(), {cache:"no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const data = await r.json();
+    if (data.error) throw new Error(data.error);
+    render(data);
+  } catch(e) {
+    $("#meta").textContent = "";
+    const box = el("div","error","查询失败：" + e.message + "。请确认服务仍在运行，然后重试。");
+    $("#results").appendChild(box);
+  }
+}
+
+function debounceSearch(){
+  clearTimeout(timer);
+  timer = setTimeout(()=>{ if ($("#q").value.trim() !== lastQuery) search(); }, 280);
+}
+
+async function boot(){
+  const ex = $("#examples");
+  EXAMPLES.forEach(x=>{
+    const c = el("button","chip",x);
+    c.onclick = ()=>{ $("#q").value = x; search(); };
+    ex.appendChild(c);
+  });
+  try {
+    const s = await (await fetch("/api/stats",{cache:"no-store"})).json();
+    $("#stats").textContent = "";
+    const add = (k,v)=>{ const b=el("span"); b.appendChild(el("b","",v)); b.appendChild(document.createTextNode(" "+k)); $("#stats").appendChild(b); };
+    add("yldb 行", (s.yldb_rows||0).toLocaleString());
+    add("OCR 行", (s.ocr_rows||0).toLocaleString());
+    add("bank", (s.banks||0).toLocaleString());
+    add("有任务映射的 bank", (s.task_banks||0).toLocaleString());
+  } catch(e) {
+    $("#stats").textContent = "统计加载失败（服务未启动？）";
+  }
+  const q0 = new URLSearchParams(location.search).get("q");
+  if (q0) { $("#q").value = q0; search(); }
+  else { $("#q").value = "求你帮我"; search(); }
+}
+
+$("#q").addEventListener("input", debounceSearch);
+$("#q").addEventListener("keydown", e=>{ if (e.key === "Enter") search(); });
+$("#go").addEventListener("click", search);
+["source","exact","limit"].forEach(id=>$("#"+id).addEventListener("change", search));
+$("#bank").addEventListener("input", debounceSearch);
+document.addEventListener("keydown", e=>{
+  if (e.key === "/" && document.activeElement !== $("#q")) { e.preventDefault(); $("#q").focus(); }
+});
+boot();
+</script>
+</body>
+</html>

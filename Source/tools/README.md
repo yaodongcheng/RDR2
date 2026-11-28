@@ -291,7 +291,7 @@
 - `blender_bake_city.py`          `.blend` → join → COLLAPSE 导出（材质 5 076 个，不可用）
 - `export_city_instances.py`      导出单城实例清单（给 Blender 高模用）
 
-## 任务 / 剧情 / 对白（16 个）
+## 任务 / 剧情 / 对白（17 个）
 
 - `build_cutscene_cast.py`
 - `build_dialogue_export.py`
@@ -309,6 +309,11 @@
 - `render_mission_schedule_md.py`
 - `render_mission_scripts_md.py`
 - `render_story_md.py`
+- `parse_beats.py`                **beat 全量骨架解析**（2026-11-26）：扫 `raw/script_full/<ver>/beat_*.c`，
+  抽 116 个环境事件的模型/道具/PBL/目标/荣誉、外层+内层状态机、case 转移、清理出口、API 统计；
+  输出 `export/story/beats_ambient.{json,csv,md}`。说明见
+  [`docs/任务与剧情/RDR2_beat系统与状态机.md`](../docs/任务与剧情/RDR2_beat系统与状态机.md)。
+  用法：`python -X utf8 tools/parse_beats.py [--only beat_injured_rider] [--out-dir export/story]`
 
 
 ## 载具 / UI / 兵种（2026-10-24 新增，7 个）
@@ -462,6 +467,9 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
 - `extract_building_textures.py`
 - `extract_gtxd_pool.py`
 - `find_pose_array.py`
+- `find_dialogue.py`            中文台词反查：yldb 文件/偏移/任务脚本/OCR P 号
+- `dialogue_server.py`          中文台词反查的本地 HTML 服务（127.0.0.1:8790）；页面真身 = 同目录 `dialogue_search_shell.html`（D 盘 `export/dialogue_search/index.html` 只是副本，改了不生效）
+- `dialogue_gui.py`             中文台词反查的 Tkinter 桌面版（无需浏览器/服务）
 - `fix_decal_materials.py`
 - `make_generic_peds.py`
 - `make_inventory.py`
@@ -496,3 +504,124 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
 - `yldb_keys.py`
 - `ytyp_archetypes.py`
 - `zone_stream.py`
+
+## 说话函数 / 本地化字幕对应 + beat 调用速查（2026-11-28 新增，2 个）
+
+- `rdr2_speech_link.py`  **RDR2 说话函数 → 本地化字幕** 的求解器。
+  公式：`yldb_key = joaat(speech_name)`；speech name 的明文来自 `x64/audio/conversations*.rpf`（25,519 个 `.ymt`）。
+  - 输入：`raw/story/lang/{american,chinesesimp}/*.yldb`、`raw/story/conversations/**/*.ymt`、
+    `大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c`
+  - 输出（`export/story/`）：`yldb_index.csv`（158,804 行）、`conversation_lines.csv`（71,522 行）、
+    `beat_speech_calls.csv`（5,484 个调用点）、`re_event_conversation_dialogue.csv`（5 个随机事件 66 行）、
+    三个 `*_stats.json`
+  - 类别：管线（`index` / `beats` / `link` / `all` 四子命令，可重跑）
+  - 结论与负面证据：[`docs/格式与资产/RDR2_说话函数与字幕对应关系.md`](../docs/格式与资产/RDR2_说话函数与字幕对应关系.md)
+
+- `rdr2_beat_call_catalog.py`  **116 个 beat 的原生调用目录**（复刻学习用）。
+  扫 `beat_*.c` 里所有 `NS::FUNC` 与 `func_NNN`，按 48 个命名空间归类（移动/演出/UI/输入…）。
+  - 输入：`大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c`
+  - 输出（`export/story/`）：`beat_native_calls.csv`（逐 beat 逐函数，含 `first_line`）、
+    `beat_native_summary.csv`（48 类汇总）
+  - 类别：管线（只读扫描，1~2 秒）
+  - 速查文档：[`docs/任务与剧情/RDR2_beat脚本调用速查.md`](../docs/任务与剧情/RDR2_beat脚本调用速查.md)
+
+- `rdr2_beat_show_spec.py`  **演出清单（分镜表）**：把 beat 里的 TASK 序列、ANIMSCENE 分段/槽位、
+  动画字典+片段、场景点、道具坐标、人物生成、镜头抽成一张表（数组项会还原成字面量）。
+  - 输入：`大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c`
+  - 输出（`export/story/`）：`beat_show_spec.csv`（14,155 行）、`beat_show_spec.json`（逐 beat 分镜）
+  - 用法：`--beat beat_injured_rider` 打单个事件；`--summary` 只打覆盖统计
+  - 类别：管线（只读扫描，2~3 秒）
+  - 指南：[`docs/任务与剧情/RDR2_事件复刻指南.md`](../docs/任务与剧情/RDR2_事件复刻指南.md)
+
+- `rdr2_dialogue_audio.py`  **台词 → 音频定位**：给每句台词算出 wave 名、说话人、语音包 `.awc`、
+  包内条目哈希，并落到检查器/GUI 的「音频」块里。
+  - 依据：`conversation_index.csv`（actor）、`conversation_assets.json`（精确 wave 名）、
+    社区 wave 名表（验证 `<行ID>_01` 是否真实存在）、`names.txt`（语音包名字，861/861 可读）
+  - 输出（`export/story/`）：`dialogue_audio.csv`（58,975 行）、`dialogue_audio.json`（按 yldb key）
+  - 用法：`index` 建索引 / `show <说话人>` 看语音包 / `cmd <条目哈希> <包>` 打印提取命令
+  - 类别：管线（只读 TOC，约 20 秒）
+  - 结论与卡点：[`docs/格式与资产/RDR2_语音音频定位.md`](../docs/格式与资产/RDR2_语音音频定位.md)
+
+- `dialogue_server.py` / `dialogue_gui.py`（改）  **台词检查器**新增「音频」块：
+  `wave` / 说话人 / 语音包 / 包 / 条目哈希 + 一条可复制的 `rdr2rpf extract` 命令；
+  若 `export/dialogue_search/audio/<wave>.ogg|wav|mp3` 存在则直接出播放器。
+
+## beat 脚本逐行解析（2026-11-28 新增，2 个）
+
+- `rdr2_beat_annotate.py`  **结构骨架 / 单函数原文**：函数表（起止行 + 规模 + 原语计数）、
+  `switch` 状态机与 `case` 行号、字符串常量表、全局区变量。
+  - 用法：`python -X utf8 tools/rdr2_beat_annotate.py beat_injured_rider`
+    / `--func func_42`
+  - 类别：只读探针（秒级）
+- `rdr2_beat_line_annotate.py`  **逐行注释生成器**：把一段代码渲染成「行号 + 代码 + 中文注释」，
+  注释来自规则表（原语→人话）+ 位标志 / 计时器 / 演出段（`PBL_*`）/ 语音标签（`func_30`）/ 状态迁移识别；
+  **认不出的调用留空**，不编注释。
+  - 用法：`--range 2278:3530 --out export/story/beat_injured_rider_annotated.md`
+  - 产物示例：[`export/story/beat_injured_rider_annotated.md`](../export/story/beat_injured_rider_annotated.md)（1,232 行逐行）
+  - 文档：[`docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md`](../docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md)
+
+- `rdr2_script_viewer.py`  **脚本阅读器（HTML）**：左源码 / 右同行高度中文注释，可加载**任意** beat 脚本。
+  - 用法：`--all`（生成 119 个）/ `--beat <名>`（单个，会合并进 manifest）/ `--open`
+  - 产物：`export/script_viewer/index.html`（8 KB 外壳，无外链、无服务器，双击即用）
+    + `manifest.js` + `data/<beat>.js`（源码 + 稀疏注释 + 函数行号表），合计约 129 MB
+  - 交互：下拉切换脚本 / 正则搜索 / 只看有注释 / 函数与状态迁移抽屉 / `func_NNN` 可点跳转 / `/ n g` 快捷键
+  - 类别：只读查看器（生成 119 个约 3 分钟）
+  - 说明：[`docs/格式与资产/RDR2_脚本阅读器.md`](../docs/格式与资产/RDR2_脚本阅读器.md)
+
+- `rdr2_beat_gameplay_map.py`  **玩法分块分析**：把每个 beat 切成固定 8 个语义桶
+  （全局区 / 装载 / 生成 / 主驱动 / 判定 / 结算 / 表现 / 辅助），标出 🔴 玩法核心 / 🟡 表现层 / ⚪ 可跳过，
+  并输出主驱动的状态卡片、必看函数清单、可跳过的大函数清单。
+  - 用法：`--all` / `--beat <名> --md`
+  - 产物：`export/story/beat_gameplay_map.{json,csv}`（119 beat / 906 桶行）、`beat_gameplay_<beat>.md`
+  - 判据：状态变量=被 `switch` 且赋值最多的 `iLocal_*`；主驱动=含该 switch 的最大函数；
+    结算=写主数据结构 `.f_4x` / 荣誉 / 钱；表现=ANIMSCENE/AUDIO/HUD/BLIP/CAMERA/TASK 原语
+  - 类别：只读分析（全量约 40 s）
+  - 导读：[`docs/任务与剧情/RDR2_beat脚本玩法分块导读.md`](../docs/任务与剧情/RDR2_beat脚本玩法分块导读.md)
+
+- `rdr2_beat_gvar_gloss.py`  **变量用途推测**：给脚本里每个 `i/u/f/b/sLocal_*` 猜一句话——
+  ped 句柄 / 计时器 / 旗标位域 / 状态变量 / 演出句柄 / 播放段名数组 / 生成参数表 / beat 主数据结构 …
+  判据是"它在哪些原语/helper 的参数位上出现"，不是符号表；命中不了的退化为"作 X 的参数"或"未使用"。
+  - 用法：`--beat <名> --show 40`（直接看）；被 `rdr2_script_viewer.py` import，写进声明行的右侧注释
+  - 自检：EVID 每条模式的每个 `|` 分支都必须含 `%s`（否则会整份文件命中，曾在测试里抓到两处）
+  - 类别：只读分析（单 beat <1 s）
+
+- 
+- `rdr2_beat_storyteller.py`  **把脚本翻成人话**（给玩法策划看）：每行只回答「在判断/触发什么、玩家会看到什么、改玩法该改哪」。
+  - 两张表：ASK（条件类原语 → 问句，如 DOES_ENTITY_EXIST → 他还在场吗）、ACT（动作类 → 动宾，如 SET_PLAYER_CONTROL → 接管/交还玩家操作）
+  - 上下文推导：状态名（每个 case 在等/做什么）、开关含义（按置位行最近的那句动作）、语音标签/提示文本的中文说法、本地函数动词（递归看它调了什么）
+  - 术语黑名单：置位/判标志/原语/句柄/参数/构造/投射 —— 一律不输出；**认不出就留空，宁可空不写术语**
+  - 用法：--beat <名> --from 2331 --to 2445 / --stats
+  - 被 
+dr2_script_viewer.py 调用（逐行注释的主来源）
+
+
+- `rdr2_beat_coverage.py`  **解说覆盖率看板**：每个 beat 的行数 / 有注释行 / 覆盖率 / 人工校订行。
+  - 用法：`python -X utf8 tools/rdr2_beat_coverage.py [--md 输出.md] [--top 20]`
+  - 现状（全量）：119 beat / 3,040,585 行 / 686,515 行有注释（22.6%）/ 人工 477 行
+  - 用途：判断"哪个事件还只有自动解说、值得先写人工层"
+
+- `rdr2_beat_funcs.py`  **每个本地函数一句话 + 参数含义**（解决"func_187() 为什么没解释"）：
+  - 动词来自函数体里调用了哪类原语（演出/标记/声音/镜头/任务/玩家操作…），共 40 条规则；
+    没命中的按形态兜底（只做判断 / 更新数值 / 按状态分情况），void 函数不写"检查…"避免说错
+  - 参数含义看它被传给了谁：房间编号 / 位置 / 对象 / 台词 / 进度位 / 名字哈希
+  - 覆盖率：`beat_injured_rider` 580/878 个函数能说清楚（**宁缺勿错**：兜底只认真身，不猜）；调用点会连参数一起写，
+    例如 `func_187(0)` → 「设置室内灯光（房间编号 0）」
+  - 用法：`python -X utf8 tools/rdr2_beat_funcs.py --beat <名> --show 20`
+  - 两个已修的坑（监督员 r11 全量体检发现，影响 116/119 个 beat）：
+    ① 兜底曾用 start+40 行窗口，短函数会吃到下一个函数的 `return true`，被误判成"判断条件" → 改用函数真实范围；
+    ② 动词曾按规则表顺序取第一个命中，一句顺带调用会盖过主行为（func_237 血迹贴花写成"让某人说一句话"）→ 改成按命中次数选。
+
+- `rdr2_beat_curated.py`  **人工校订层**：对已吃透的事件按行写策划语，优先级最高（覆盖自动层）。
+  - 只有一条规矩：**必须是真的**；写不出来就不放，自动层会给或留空
+  - 覆盖量：`beat_injured_rider` 231 条；状态机 2331–2900 共 213 行**全覆盖**（其余事件逐步补）
+  - 为什么要有它：纯启发式在"开关含义/正负"上会猜错，而**猜错比留空更糟**
+    （监督 agent r2 抓到 3 行说反话：2812 重复、2659 主语错、2690 正负反）
+
+- `rdr2_beat_curated_check.py`  **人工校订层的机械校验**（改完必跑）：
+  - 实体断言：写"马还在 / 医生还没生成 / 被牵着的马"时，相邻行必须有 `uLocal_860[1]` / `sLocal_740`
+  - 数字：条件行里写"N 秒 / N 米"，附近 ±6 行必须有同值常量
+  - 命名：禁止 `PBLn` 旧写法，统一 `DIA_0x` / `SURGERY_*`
+  - 用法：`python -X utf8 tools/rdr2_beat_curated_check.py --beat <名>`；退出码 1 = 有硬错误
+  - 由来：监督 agent 在 r4 抓到 5 处事实错误（把马写成"路人"、把"玩家走远"写成"到地方了"…），
+    其中 4 处能被这三条规则挡住
+
