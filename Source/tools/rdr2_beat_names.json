@@ -436,7 +436,10 @@
       "uLocal_849": "受惊台词计时",
       "uLocal_828": "交互冷却计时",
       "iLocal_859": "交互已结束",
-      "iLocal_813": "马匹检测区域"
+      "iLocal_813": "马匹检测区域",
+      "iLocal_821": "标记跟踪点",
+      "uLocal_809": "事件区域句柄3",
+      "uLocal_843": "追逐交互提示计时"
     },
     "funcs": {
       "func_195": "收尾逃跑",
@@ -487,7 +490,10 @@
       "uLocal_849": "受惊台词计时：func_185 起表，>3 秒且无语音时播受惊台词",
       "uLocal_828": "交互冷却计时：func_185 重置，func_35 >1 秒后允许下一步",
       "iLocal_859": "交互已结束：703/2567/2642 置 1；6337/6401 只在为 0 时禁用控制/建区域",
-      "iLocal_813": "马匹检测区域：2908 名 volHorseCheck；6413–6416 用 _GET_LAST_MOUNT(Global_35) 检查最后坐骑是否在 volume；玩家条件另在 6421"
+      "iLocal_813": "马匹检测区域：2908 名 volHorseCheck；6413–6416 用 _GET_LAST_MOUNT(Global_35) 检查最后坐骑是否在 volume；玩家条件另在 6421",
+      "iLocal_821": "标记跟踪点：CREATE_TRACKED_POINT 创建，SET_TRACKED_POINT_INFO 设坐标，DESTROY_TRACKED_POINT 销毁",
+      "uLocal_809": "事件区域句柄3：func_26 当 volume 指针，第三区域；func_31 清理",
+      "uLocal_843": "追逐交互提示计时：>1 秒且无语音后，iLocal_857=1、func_79 重置提示、func_115 开选项、func_172 重置计时；不播台词"
     },
     "func_notes": {
       "func_195": "被害者被打/套/绑后：被害者逃跑、清任务、撤导航阻挡、状态置 7（不是凶手逃跑）",
