@@ -67,7 +67,7 @@ VERB = [
     (r'TASK::TASK_ACHIEVE_HEADING', '让他面向某个方向'),
     (r'TASK::TASK_USE_MOBILE_PHONE', '用手机/望远镜这类道具'),
     (r'TASK::TASK_LOOK_AT', '让他看向某处'),
-    (r'TASK::', '给 NPC 下指令'),
+    (r'TASK::', '让角色做一个动作'),
     (r'SET_BLOCKING_OF_NON_TEMPORARY_EVENTS', '让人/动物是否理会周边事件'),
     (r'SET_ENTITY_HEALTH\([^;]*,\s*0(?:\.0f)?\s*,', '把人/动物弄死'),
     (r'SET_PED_RESET_FLAG|SET_PED_CONFIG_FLAG|SET_PED_CAN_PLAY|SET_BLOCKING_OF_NON_TEMPORARY', '改人物的行为开关'),

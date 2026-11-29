@@ -1,0 +1,604 @@
+{
+  "beat_injured_rider": {
+    "vars": {
+      "iLocal_886": "主事件阶段",
+      "iLocal_887": "外层阶段",
+      "iLocal_885": "开场资源加载",
+      "iLocal_659": "监测轮询位",
+      "iLocal_310": "首次遇到",
+      "uLocal_860": "伤者与坐骑",
+      "sLocal_423": "事件参数包",
+      "iLocal_654": "事件进度位",
+      "iLocal_1002": "对白步骤号",
+      "iLocal_889": "最近查询对象行为",
+      "sLocal_126": "演出场景句柄",
+      "sLocal_333": "玩家人物引用",
+      "iLocal_1001": "已播台词位",
+      "uLocal_957": "10秒闸门B",
+      "iLocal_867": "地图标记",
+      "iLocal_620": "任务序列句柄",
+      "iLocal_655": "剧情标志位组2",
+      "sLocal_1003": "交互状态数据",
+      "uLocal_903": "催话冷却计时",
+      "uLocal_951": "伤者落地提示计时",
+      "uLocal_966": "放下伤者等待计时",
+      "uLocal_0": "7.5秒冷却计时",
+      "sLocal_103": "动画字典与片段表",
+      "iLocal_892": "门A",
+      "iLocal_893": "门B",
+      "sLocal_358": "生成条件表",
+      "iLocal_870": "区域组",
+      "iLocal_986": "首次接近提醒",
+      "iLocal_863": "人物标记组",
+      "uLocal_915": "伤者呼救计时",
+      "iLocal_866": "医生目标标记",
+      "fLocal_679": "伤者距离基准",
+      "uLocal_306": "提示台词计时",
+      "iLocal_657": "台词提示步号",
+      "sLocal_621": "下马任务状态结构",
+      "iLocal_666": "场景台词步号",
+      "iLocal_891": "演出段变体号",
+      "iLocal_982": "玩家控制已恢复",
+      "iLocal_994": "诊所搜刮点已开",
+      "iLocal_881": "动物禁刷区域",
+      "iLocal_1116": "医生互动已触发",
+      "iLocal_1119": "诊所汇总区域",
+      "iLocal_661": "惊吓事件句柄",
+      "iLocal_664": "伤者呼救步号",
+      "iLocal_987": "玩家在医生附近",
+      "iLocal_990": "长椅场景已禁用",
+      "uLocal_14": "动画字典请求",
+      "iLocal_883": "马车检查区域",
+      "sLocal_684": "手术落点坐标",
+      "uLocal_711": "人物状态数据",
+      "vLocal_972": "伤者位置快照",
+      "bLocal_1000": "强制清理已发生",
+      "iLocal_985": "惊吓事件刷新标志",
+      "iLocal_978": "拾取按键已启用",
+      "bLocal_976": "开场已初始化",
+      "fLocal_680": "伤者动画阶段",
+      "iLocal_1117": "当前跟踪人物",
+      "iLocal_662": "血迹贴花序号",
+      "iLocal_739": "椅子场景点",
+      "iLocal_984": "搬运看护伤者标志",
+      "iLocal_996": "演出段已设置",
+      "iLocal_998": "13号道具已生成",
+      "uLocal_945": "3秒计时",
+      "vLocal_708": "最近地点坐标",
+      "iLocal_656": "交通动作步号",
+      "iLocal_658": "血迹贴花计数",
+      "fLocal_617": "提示间隔",
+      "fLocal_681": "贴花缩放下限",
+      "fLocal_682": "贴花缩放上限",
+      "iLocal_1118": "医生场景点",
+      "iLocal_859": "全局标记索引",
+      "iLocal_981": "医生IK看向开关",
+      "iLocal_989": "标记清理开始",
+      "iLocal_668": "血迹贴花句柄组"
+    },
+    "funcs": {
+      "func_42": "主事件机",
+      "func_10": "检查开场资源",
+      "func_9": "延迟回调",
+      "func_21": "检查进度位",
+      "func_589": "判断天气雾",
+      "func_155": "视线判断",
+      "func_302": "坐标表",
+      "func_700": "槽位编号表",
+      "func_13": "查朝向角",
+      "func_15": "取事件变体",
+      "func_17": "生成检查",
+      "func_18": "开场摆人",
+      "func_107": "记战利品金额",
+      "func_108": "开搜刮开关",
+      "func_112": "放开交互",
+      "func_101": "设置环境语音",
+      "func_110": "建事件区域",
+      "func_111": "合并荣誉压制位",
+      "func_14": "回调取朝向"
+    },
+    "notes": {
+      "iLocal_310": "1 = 第一次遇到（V2 台词、活人版奖励）；0 = 以前完成过（V1 台词、尸体版奖励）",
+      "iLocal_659": "监测轮询位：0 查马 / 1 查伤者 / 2 查医生（每帧轮换，不是阶段推进）",
+      "iLocal_887": "外层阶段：0 加载 / 1 初始化 / 3 布置 / 4 主事件",
+      "iLocal_1002": "对白步骤号：3390 置 8 后播医生台词；7838/7857 的 3/4 是回应，不是催话",
+      "iLocal_889": "func_25 返回的“最近一次被查询对象”的行为状态：马 / 伤者 / 医生共用这个 out 参数，不是医生专用",
+      "iLocal_885": "开场资源加载：0 发请求，1 等 clipset / soundset / 模型 / 可背起配置",
+      "uLocal_860": "[0] 伤者、[1] 坐骑（1282 SET_PED_ONTO_MOUNT；1287 偷马罪；4687 马模型）",
+      "iVar4": "仅主线程 352–626 行：本帧医生演出算不算被打断（战斗/倒地/着火/ func_37/38）",
+      "sLocal_126": "医生办公室那场演出的 ANIM SCENE 句柄（不是普通“演出标记”），全脚本 176 处都用它",
+      "sLocal_333": "struct<23>，f_3 存的是 Global_35（玩家 ped），不是 IK 目标；名字不要写 IK",
+      "iLocal_867": "医生点那个地图标记（BLIP）",
+      "iLocal_1001": "已播台词位：7632–8002 记录哪些对白已经播过",
+      "uLocal_957": "10 秒闸门B：附近有马/车时先压住，别立刻进下一阶段；与 uLocal_927 是两个不同闸门",
+      "iLocal_620": "任务序列句柄：2050 TASK::OPEN_SEQUENCE_TASK(&iLocal_620)",
+      "iLocal_655": "剧情标志位组2：台词/交互/放尸位（539/557/3035/3408/3424）",
+      "sLocal_1003": "交互状态数据：7617/7699 传给 func_420 的 int*，func_633 读 f_2/f_13",
+      "uLocal_903": "催话冷却计时：2612/2621 10 秒冷却，8060 超过 25 秒触发 TOO_SLOW",
+      "uLocal_951": "伤者落地提示计时：2454 伤者死亡/倒地起表，3232 2 秒后播 RIDER_FALLS",
+      "uLocal_966": "放下伤者等待计时：2535 阶段 18 起表，3014 <2 秒压住放下，3043 >1.5 秒才 ragdoll",
+      "uLocal_0": "7.5 秒冷却计时：只用于冷却，不是通用计时器",
+      "sLocal_103": "动画字典 + 片段名表：struct<2>[11]，16640 TASK_PLAY_ANIM 用它",
+      "iLocal_892": "door58x^0；只证是门道具，左右未证，故用门A",
+      "iLocal_893": "door58x；只证是门道具，左右未证，故用门B",
+      "sLocal_358": "生成条件表：模型/哈希/外观相关字段，坐标字段未全核",
+      "iLocal_870": "7 个区域句柄，索引 4/5/6 用于检查玩家/医生是否在区域内",
+      "iLocal_986": "阶段 11 / func_192 会置 1；玩家首次靠近时读它决定是否提醒并重置，不是“首次接近时置 1”",
+      "iLocal_863": "人物标记组：[0] 伤者 BLIP（BLIP_STYLE_FRIENDLY），脚本多处按存在性增删",
+      "uLocal_915": "伤者呼救计时：说话人是 uLocal_860[0] 伤者，阈值 3/5/8/10/12/6，分别播 DOCTOR / LOITER_B / LOITER_C 等",
+      "iLocal_866": "医生目标标记：RE_IR_OBJ_DOCTOR 的目标 BLIP",
+      "fLocal_679": "伤者距离基准：func_186(uLocal_860[0], vLocal_969, 1) 的结果，用于按比例分档",
+      "uLocal_306": "提示/台词计时：func_209 计时，到点播 EXERT_HIGH/声呐提示；台词推进时重置，不走镜头",
+      "iLocal_657": "台词/提示步号：0–7 按距离比例播 COUGH/RIDING_A 等台词并递增，不走镜头",
+      "sLocal_621": "下马任务状态结构：struct<24>，f_1 ped、f_8 坐标；func_235 用于玩家控制/下马/任务状态机",
+      "iLocal_666": "场景台词步号：0 玩家 RIDING_C/RIDING_C_ALT（可跳过），1 医生 DOC_BUSY，2 玩家 BROUGHT_RIDER，3 医生 DOC_GET_HIM",
+      "iLocal_891": "演出段变体号：0/1/2 对应 sLocal_311 的三个播放列表",
+      "iLocal_982": "玩家控制已恢复：1 = SET_PLAYER_CONTROL(true) 已执行；0 = 被锁",
+      "iLocal_994": "诊所搜刮点已开：1 = 四个 RANSACK 场景点 enabled；0 = disabled",
+      "iLocal_881": "40 米球形 volume（AnimalRestriction）；func_113 创建的是 SPHERE，不是圆柱",
+      "iLocal_1116": "func_420 返回 0 时置 1（医生互动可用）；func_178 只在它为 1 时继续",
+      "iLocal_1119": "诊所汇总区域：_CREATE_VOLUME_AGGREGATE(\"SHOP_AGGREGATE\")，加入 iLocal_870[5]/[6]",
+      "iLocal_661": "惊吓事件句柄：EVENT::ADD_SHOCKING_EVENT_FOR_ENTITY(EVENT_SHOCKING_BEAT_SURPRISING_NEW) 的返回值",
+      "iLocal_664": "伤者呼救步号：0–5 递增，阈值 3/5/8/10/12/6 秒；说话人是 uLocal_860[0] 伤者",
+      "iLocal_987": "玩家在医生附近：距离 <=7 米时置 1，>7 米清 0",
+      "iLocal_990": "长椅场景已禁用：1 = PROP_HUMAN_SEAT_BENCH 已关闭，0 = 已恢复",
+      "uLocal_14": "动画字典请求：func_300 逐条登记 sLocal_103 的动画字典，func_89 检查是否加载",
+      "iLocal_883": "马车检查区域：func_114 建 5×6.5×5 的 volWagonCheck，跟伤者走",
+      "sLocal_684": "手术落点坐标：GET_ANIM_SCENE_ENTITY_LOCATION_DATA(PBL_SURGERY_DROPOFF) 的位置/朝向",
+      "uLocal_711": "人物状态数据：func_4–7 初始化，func_25 填 iLocal_889（行为状态）",
+      "vLocal_972": "伤者位置快照：只在 2567 / 22403 两处赋值（送医起点/台词步推进），不是每帧；2507/2509 只读它算距离",
+      "bLocal_1000": "强制清理已发生：PLAYER::HAS_FORCE_CLEANUP_OCCURRED(523) 时置 true，主循环据此退出",
+      "iLocal_985": "惊吓事件刷新标志：1=已挂；0=刚被 func_53 移除并准备重挂，1/0 都可能有事件（8247–8251）",
+      "iLocal_978": "拾取按键已启用：1=func_52(1) 打开 DROP/PICKUP，0=func_52(0) 关闭",
+      "bLocal_976": "开场已初始化：初始化块置 true，后续分支据此走已初始化路径",
+      "fLocal_680": "伤者动画阶段：0–4，AUDIO 的 Game.Mission.InjuredPed.AnimStage 参数",
+      "iLocal_1117": "当前跟踪人物：先设伤者 uLocal_860[0]，后设医生 sLocal_740.f_101，用 7 米距离判断",
+      "iLocal_662": "血迹贴花序号：0–8，写 iLocal_668[iLocal_662] 的 ADD_DECAL",
+      "iLocal_739": "椅子场景点：CREATE_SCENARIO_POINT_HASH_ATTACHED_TO_ENTITY(PROP_HUMAN_SEAT_CHAIR) 的句柄",
+      "iLocal_984": "1=玩家在搬运/看护伤者（func_205 或 carriable state 7/8）；func_185 据此挂/重挂惊吓事件；0=不在该状态",
+      "iLocal_996": "演出段已设置：SET_ANIM_SCENE_PLAY_LIST 后置 1，9357 据此播 MY_ARM",
+      "iLocal_998": "13号道具已生成：sLocal_134[13].f_8 存在且已置 1",
+      "uLocal_945": "3 秒计时：func_33 >3.0 秒触发，func_35/36 重置",
+      "vLocal_708": "最近地点坐标：在 CHURCH SIDE/SHOP/ALLEY 三点中选最近，距离 <1m 不更新",
+      "iLocal_656": "交通动作步号：0 TASK_MOVE_IN_TRAFFIC_TO_DESTINATION，1 TASK_MOVE_IN_TRAFFIC",
+      "iLocal_658": "血迹贴花计数：0 起，每贴一块 ++，>=15 且离 45m 内归零",
+      "fLocal_617": "提示间隔：初始 10 秒，触发后随机 10–30 秒",
+      "fLocal_681": "贴花缩放下限：0.4 起，每次 +0.1",
+      "fLocal_682": "贴花缩放上限：0.5 起，每次 +0.1",
+      "iLocal_1118": "医生场景点：func_459(sLocal_740.f_101, 汇总区域, 20) 的结果；func_247 用它做收尾统计",
+      "iLocal_859": "全局标记索引：func_63/64/65 把 iLocal_859 当 Global_1914319.f_15614 的下标，按位读/清/重置；39 是本脚本用的槽位",
+      "iLocal_981": "医生 IK 看向开关：7435 为 1 时 _INVERSE_KINEMATICS_REQUEST_LOOK_AT；2939/3076 离开阶段清 0",
+      "iLocal_989": "标记清理开始：2438/3373 先置 1，再清 iLocal_863/866/867 的 blip；713 为 0 时才调 func_54",
+      "iLocal_668": "血迹贴花句柄组：int[9]，索引 0–8 存 GRAPHICS::ADD_DECAL 的返回值"
+    },
+    "func_notes": {
+      "func_111": "读 honor_block 后会把合并值写回（不是只读）",
+      "func_14": "用 Stack.Invoke 取回调返回的 z，写进 f_51.f_3",
+      "func_108": "只打开 7 号搜刮开关，不建“格”",
+      "func_15": "返回 Global_1897952.f_41（事件变体号），下游用它选模型 / 战利品 / 台词前缀"
+    },
+    "scopes": [
+      {
+        "from": 352,
+        "to": 626,
+        "vars": {
+          "iVar4": "本帧医生演出被打断"
+        }
+      },
+      {
+        "from": 859,
+        "to": 869,
+        "vars": {
+          "bParam0": "是否执行",
+          "iParam1": "回调函数",
+          "bParam2": "等淡出"
+        },
+        "notes": {
+          "bParam0": "是否执行（true 才调回调）",
+          "iParam1": "要调的回调函数",
+          "bParam2": "是否先等淡出"
+        }
+      },
+      {
+        "from": 1140,
+        "to": 1197,
+        "vars": {
+          "iParam0": "变体号",
+          "iParam1": "组内步号"
+        },
+        "notes": {
+          "iParam0": "变体号/演出组号（表结构推断，无调用点）",
+          "iParam1": "组内步号"
+        }
+      },
+      {
+        "from": 1198,
+        "to": 1206,
+        "vars": {
+          "uParam0": "事件数据",
+          "uParam1": "回调参数",
+          "iParam2": "回调函数"
+        },
+        "notes": {
+          "uParam0": "事件数据（结果写 f_51.f_3）",
+          "uParam1": "回调参数",
+          "iParam2": "回调函数"
+        }
+      },
+      {
+        "from": 1581,
+        "to": 1585,
+        "vars": {
+          "iParam0": "进度位掩码",
+          "iParam1": "位掩码"
+        },
+        "notes": {
+          "iParam0": "进度位掩码",
+          "iParam1": "要测试的位掩码（1<<N）"
+        }
+      },
+      {
+        "from": 2211,
+        "to": 2222,
+        "vars": {
+          "iParam0": "当前记录值"
+        },
+        "notes": {
+          "iParam0": "当前记录值，与 Global_1914319.f_16855 比较"
+        }
+      },
+      {
+        "from": 2223,
+        "to": 2242,
+        "vars": {
+          "iParam0": "事件数据",
+          "iParam1": "参数指针"
+        },
+        "notes": {
+          "iParam0": "事件数据指针（写 f_8/f_16 等）",
+          "iParam1": "参数指针（读 *iParam1）"
+        }
+      },
+      {
+        "from": 2243,
+        "to": 2248,
+        "vars": {
+          "iParam0": "人物"
+        },
+        "notes": {
+          "iParam0": "人物"
+        }
+      },
+      {
+        "from": 5137,
+        "to": 5145,
+        "vars": {
+          "iParam0": "人物",
+          "sParam1": "环境语音名",
+          "bParam2": "强制设置"
+        },
+        "notes": {
+          "iParam0": "要设环境语音的人物",
+          "sParam1": "环境语音名",
+          "bParam2": "是否强制设置"
+        }
+      },
+      {
+        "from": 5213,
+        "to": 5224,
+        "vars": {
+          "iParam0": "目标人物",
+          "iParam1": "金额"
+        },
+        "notes": {
+          "iParam0": "目标人物/尸体",
+          "iParam1": "金额"
+        }
+      },
+      {
+        "from": 5225,
+        "to": 5240,
+        "vars": {
+          "iParam0": "目标人物"
+        },
+        "notes": {
+          "iParam0": "目标人物"
+        }
+      },
+      {
+        "from": 5266,
+        "to": 5281,
+        "vars": {
+          "uParam0": "事件数据",
+          "iParam1": "实体"
+        },
+        "notes": {
+          "uParam0": "事件数据",
+          "iParam1": "实体（伤者 ped），不是点位序号"
+        }
+      },
+      {
+        "from": 5282,
+        "to": 5296,
+        "vars": {
+          "iParam0": "人物",
+          "iParam1": "荣誉事件类型"
+        },
+        "notes": {
+          "iParam0": "人物",
+          "iParam1": "荣誉事件类型（HONOR_EVENT_*）"
+        }
+      },
+      {
+        "from": 5297,
+        "to": 5340,
+        "vars": {
+          "iParam0": "人物",
+          "fParam1": "锁定距离",
+          "bParam2": "强制锁定",
+          "bParam3": "允许注册提示"
+        },
+        "notes": {
+          "iParam0": "人物",
+          "fParam1": "锁定距离",
+          "bParam2": "强制锁定",
+          "bParam3": "允许注册交互提示（bParam2 && bParam3 才注册）"
+        }
+      },
+      {
+        "from": 7000,
+        "to": 7015,
+        "vars": {
+          "iParam0": "观察者",
+          "iParam1": "未用参数"
+        },
+        "notes": {
+          "iParam0": "观察者（看的人），Global_35 是目标",
+          "iParam1": "未用参数"
+        }
+      },
+      {
+        "from": 12861,
+        "to": 12884,
+        "vars": {
+          "iParam0": "事件类型索引",
+          "iParam1": "点位序号"
+        },
+        "notes": {
+          "iParam0": "事件类型索引（不是单个事件号）",
+          "iParam1": "点位序号"
+        }
+      },
+      {
+        "from": 21267,
+        "to": 21278,
+        "vars": {
+          "iParam0": "天气类型"
+        },
+        "notes": {
+          "iParam0": "天气类型"
+        }
+      },
+      {
+        "from": 23439,
+        "to": 24669,
+        "vars": {
+          "iParam0": "槽位序号",
+          "iParam1": "未用参数"
+        },
+        "notes": {
+          "iParam0": "槽位序号",
+          "iParam1": "未用参数"
+        }
+      }
+    ]
+  },
+  "beat_dark_alley_stabber": {
+    "vars": {
+      "iLocal_647": "事件状态",
+      "iLocal_648": "外层阶段",
+      "uLocal_798": "凶手与被害者",
+      "sLocal_357": "演出数据",
+      "sLocal_163": "事件参数包",
+      "iLocal_365": "复访标志",
+      "iLocal_402": "事件标志位",
+      "sLocal_391": "IK注视参数结构",
+      "sLocal_28": "场景摆位数据",
+      "sLocal_117": "动画字典片段表",
+      "sLocal_52": "凶手与被害者事件数据",
+      "sLocal_694": "交互提示数据",
+      "sLocal_150": "可搬物体数据",
+      "iLocal_804": "任务序列句柄",
+      "sLocal_729": "交互提示数据2",
+      "iLocal_812": "挡路区域",
+      "iLocal_404": "事件标志位2",
+      "iLocal_650": "人物行为状态",
+      "iLocal_857": "交互提示启用",
+      "uLocal_822": "对话计时",
+      "iLocal_15": "事件变体号",
+      "uLocal_801": "被害者标记",
+      "iLocal_861": "凶手逃跑已下令",
+      "iLocal_431": "对话选择阶段",
+      "vLocal_871": "逃跑坐标",
+      "iLocal_807": "禁刷区域",
+      "iLocal_818": "惊吓事件句柄",
+      "sLocal_765": "任务状态结构",
+      "uLocal_834": "1秒计时",
+      "iLocal_856": "玩家近战已启用",
+      "iLocal_817": "危险事件句柄",
+      "iLocal_819": "惊吓事件句柄2",
+      "iLocal_816": "交互台词步号",
+      "sLocal_651": "交互检测数据",
+      "sLocal_366": "IK注视参数结构",
+      "iLocal_805": "事件区域句柄",
+      "uLocal_808": "事件区域句柄2",
+      "uLocal_837": "3.5秒计时",
+      "uLocal_849": "受惊台词计时",
+      "uLocal_828": "交互冷却计时",
+      "iLocal_859": "交互已结束",
+      "iLocal_813": "马匹检测区域"
+    },
+    "funcs": {
+      "func_195": "收尾逃跑",
+      "func_21": "注册交互提示",
+      "func_62": "变体分组表",
+      "func_68": "语音行参数表",
+      "func_39": "量距离"
+    },
+    "notes": {
+      "iLocal_647": "事件状态：0 开场 / 1 求助 / 3 接近·退场 / 4 主事件·凶手逃跑 / 7 被干预后凶手逃跑（→8）/ 14 收场；7 不是外层接回",
+      "iLocal_648": "外层阶段：0 加载 / 1 定位 / 3 布置 / 4 主事件",
+      "iLocal_365": "复访标志：0 = 没做过，1 = 复访（做过）；极性与 050 的首次遇到相反",
+      "iLocal_402": "事件标志位：受伤 / 逃跑 / 演出等",
+      "sLocal_163": "193 字段事件参数包：f_3 / f_161 / f_43 / f_5 等；与 050 的 sLocal_423 同构",
+      "sLocal_357": "struct<8>：f_3 是 ANIM SCENE 句柄；f_4 / f_7 是演出段名（script@beat@town@darkAlleyStab@main|handover）",
+      "uLocal_798": "[0] 凶手（PED_STABBER）、[1] 被害者（PED_VICTIM）",
+      "sLocal_391": "struct<5>：f_4 存注视 ped，f_3/f_4 供 IK 注视用",
+      "sLocal_28": "场景摆位数据：struct<22>，f_18/f_21 是 TASK_FOLLOW_NAV_MESH_TO_COORD 的坐标，f_6/f_9/f_12 供 func_116",
+      "sLocal_117": "动画字典片段表：16 组 (字典, 片段名)，TASK_PLAY_ANIM / TASK_PLAY_UPPER_ANIM 用",
+      "sLocal_52": "[0] 凶手、[1] 被害者（两个都是男性模型）；f_9 朝向、f_23 台词",
+      "sLocal_694": "交互提示数据：[0] Greet、[1] Intervene，func_114/115 注册/启用",
+      "sLocal_150": "可搬物体数据：f_8 是被搬的实体，DETACH/VISIBLE/CARRIABLE 都用它",
+      "iLocal_804": "任务序列句柄：TASK::OPEN_SEQUENCE_TASK / CLEAR_SEQUENCE_TASK / func_46 都用它",
+      "sLocal_729": "交互提示数据2：[0] Greet、[1] Intervene/Antagonize，func_114/115/187 用",
+      "iLocal_812": "挡路区域：NAV_BLOCKER，PATH::_ADD/REMOVE_NAVMESH_BLOCKING_VOLUME",
+      "iLocal_404": "事件标志位2：func_34/func_47 按位读写（16/32/64/128…）",
+      "iLocal_650": "人物行为状态：func_32 的 out 参数，值 4/8/256 等",
+      "iLocal_857": "交互提示启用：1=交互提示 flags 开（func_354 用 1），0=2905 关闭（用 346）；不是一次性事件启动",
+      "uLocal_822": "对话计时：func_45 重置、func_35 读取、func_185 设阈值",
+      "iLocal_15": "事件变体号：func_15 填，func_62/68 映射分组/语音行，func_87 也用它",
+      "uLocal_801": "[1] 被害者 BLIP（2289 func_184 创建）；[0] 未创建，只在 846 被 func_58 清理",
+      "iLocal_861": "凶手逃跑已下令：TASK_FLEE_PED + TASK_PERFORM_SEQUENCE 后置 1",
+      "iLocal_431": "对话选择阶段：0 喊话 / 1 YOU_OK / 2–3 后续交互",
+      "vLocal_871": "逃跑坐标：TASK_FLEE_COORD 的目标点，2981/3017/6517/6952 都用它",
+      "iLocal_807": "禁刷区域：func_116 建 volume，POPULATION 的 avoidance/spawn restriction 用",
+      "iLocal_818": "惊吓事件句柄：2343 是 EVENT_SHOCKING_BEAT_ALARMING_NEW，13048 是 EVENT_SHOCKING_BEAT_DISTURBING_NEW；911/2171 REMOVE",
+      "sLocal_765": "任务状态结构：struct<24>，f_1 ped、f_8 坐标；func_206/520 初始化",
+      "uLocal_834": "1 秒计时：func_35 读，>1.0 秒触发，func_45 重置",
+      "iLocal_856": "玩家近战已启用：1=PCF_DisableMelee false；0=disabled（900/6285 置 1，6294 置 0）",
+      "iLocal_817": "危险事件句柄：EVENT_SHOCKING_BEAT_DANGEROUS 的 ADD/REMOVE",
+      "iLocal_819": "惊吓事件句柄2：13053 ADD EVENT_SHOCKING_BEAT_SURPRISING_NEW；913/2173/13049 REMOVE",
+      "iLocal_816": "交互台词步号：0 CALLOUT / 1 GIVE / 2 HELP / 3 LAST_CHANCE / 4 受惊 / 5 SCREAM_TERROR；6 为空",
+      "sLocal_651": "交互检测数据：struct<21>，func_355(victim, &sLocal_651, 25m, &sLocal_694, 事件数据) 用",
+      "sLocal_366": "IK 注视参数结构：1869/7053/7160 _INVERSE_KINEMATICS_REQUEST_LOOK_AT；f_3 是注视目标（7158=iParam0），811 初始为玩家；无 func_116 使用",
+      "iLocal_805": "事件区域句柄：func_25 每次建 1 个 volume（805/806 两个）；func_83 只删除（REMOVE/DELETE_VOLUME）；func_523 用",
+      "uLocal_808": "事件区域句柄2：声明为 var，但 func_26 当 volume 指针（DOES_VOLUME_EXIST(*iParam0)）；第二区域",
+      "uLocal_837": "3.5 秒计时：func_35 <3.5 时走分支，func_45 重置",
+      "uLocal_849": "受惊台词计时：func_185 起表，>3 秒且无语音时播受惊台词",
+      "uLocal_828": "交互冷却计时：func_185 重置，func_35 >1 秒后允许下一步",
+      "iLocal_859": "交互已结束：703/2567/2642 置 1；6337/6401 只在为 0 时禁用控制/建区域",
+      "iLocal_813": "马匹检测区域：2908 名 volHorseCheck；6413–6416 用 _GET_LAST_MOUNT(Global_35) 检查最后坐骑是否在 volume；玩家条件另在 6421"
+    },
+    "func_notes": {
+      "func_195": "被害者被打/套/绑后：被害者逃跑、清任务、撤导航阻挡、状态置 7（不是凶手逃跑）",
+      "func_62": "按变体返回 0–5 分组号，供 func_63 统计完成次数",
+      "func_68": "返回 30 / 50 / 60，写进语音行配置 f_72"
+    },
+    "scopes": [
+      {
+        "from": 3336,
+        "to": 3368,
+        "vars": {
+          "iParam0": "事件变体号"
+        },
+        "notes": {
+          "iParam0": "事件变体号（iLocal_15），映射到 0–5 分组号"
+        }
+      },
+      {
+        "from": 3459,
+        "to": 3541,
+        "vars": {
+          "iParam0": "脚本参数变体号"
+        },
+        "notes": {
+          "iParam0": "脚本参数变体号（sLocal_163.f_3），映射到 30/50/60 语音行"
+        }
+      },
+      {
+        "from": 1941,
+        "to": 1953,
+        "vars": {
+          "iParam0": "实体A",
+          "iParam1": "实体B",
+          "bParam2": "3D距离标志",
+          "bParam3": "缺失返回0"
+        },
+        "notes": {
+          "iParam0": "实体 A",
+          "iParam1": "实体 B",
+          "bParam3": "任一实体不存在时返回 0",
+          "bParam2": "GET_DISTANCE_BETWEEN_COORDS 第三参：true=3D 距离"
+        }
+      },
+      {
+        "from": 1987,
+        "to": 2005,
+        "vars": {
+          "iParam0": "人物",
+          "iParam1": "任务哈希"
+        },
+        "notes": {
+          "iParam0": "人物",
+          "iParam1": "任务哈希（SCRIPT_TASK_*）"
+        }
+      },
+      {
+        "from": 1875,
+        "to": 1879,
+        "vars": {
+          "iParam0": "标记值",
+          "iParam1": "掩码"
+        },
+        "notes": {
+          "iParam0": "标记值",
+          "iParam1": "掩码（1<<N）"
+        }
+      },
+      {
+        "from": 2057,
+        "to": 2061,
+        "vars": {
+          "iParam0": "标记指针",
+          "iParam1": "掩码"
+        },
+        "notes": {
+          "iParam0": "标记指针",
+          "iParam1": "掩码（1<<N）"
+        }
+      },
+      {
+        "from": 6675,
+        "to": 6701,
+        "vars": {
+          "iParam0": "玩家",
+          "iParam1": "凶手/被观察者"
+        },
+        "notes": {
+          "iParam0": "玩家",
+          "iParam1": "被看/朝向判断的实体；调用点都传 uLocal_798[0] 凶手"
+        }
+      },
+      {
+        "from": 1549,
+        "to": 1852,
+        "vars": {
+          "iParam0": "实体",
+          "iParam1": "目标实体",
+          "iParam2": "事件数据",
+          "iParam3": "输出状态",
+          "iParam4": "未用参数",
+          "fParam5": "距离"
+        },
+        "notes": {
+          "iParam0": "实体（要判断反应的人）",
+          "iParam1": "目标实体（攻击者/对方）",
+          "iParam2": "事件数据（f_1/f_5/f_12 等）",
+          "iParam3": "输出状态（写 128/8/64 等）",
+          "iParam4": "未用参数",
+          "fParam5": "距离（<=0 时用 VDIST 算）"
+        }
+      }
+    ]
+  }
+}

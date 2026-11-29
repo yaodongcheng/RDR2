@@ -170,6 +170,21 @@ def check_static() -> None:
                     if e.get("from") in ("8", "9", "10", "11", "12", "13")]
         ok("023 8–13 无直接出边（本变量终点）", not out_8_13, str(out_8_13))
 
+    # 050 多状态机 JSON（2026-11-28 深夜）：外层 iLocal_887 + 加载 iLocal_885 + 监视器 iLocal_659 + 主事件 iLocal_886
+    json050m = ROOT / "export" / "story" / "state_graph_050_multism.json"
+    ok("050 多状态机 JSON 存在", json050m.exists(), str(json050m))
+    if json050m.exists():
+        data = json.loads(json050m.read_text(encoding="utf-8"))
+        counts = (data.get("meta") or {}).get("counts") or {}
+        ok("050 多状态机 4 机 / 28 节点 / 29 边 / 7 跨机边",
+           counts.get("machines") == 4 and counts.get("nodes") == 28
+           and counts.get("edges") == 29 and counts.get("cross_edges") == 7,
+           str(counts))
+        m4 = next((m for m in data.get("machines") or [] if m.get("id") == "M4"), None)
+        ok("050 多状态机 M4 parent=M1 / parent_state=4",
+           bool(m4) and m4.get("parent") == "M1" and str(m4.get("parent_state")) == "4",
+           str(m4 and {k: m4.get(k) for k in ("parent", "parent_state")}))
+
     # 023 源数据：主 switch 19 + 外部 5 = 24；行号回源
     import rdr2_state_diagram_023 as fix023
     try:
@@ -215,7 +230,7 @@ def check_live(url: str) -> None:
         ok("health yldb=317323", h.get("yldb_rows") == 317323, str(h.get("yldb_rows")))
         ok("health OCR=2734", h.get("ocr_rows") == 2734, str(h.get("ocr_rows")))
         ok("health graph_json=2", h.get("graph_json") == 2, str(h.get("graph_json")))
-        ok("health graph_multism=1", h.get("graph_multism") == 1, str(h.get("graph_multism")))
+        ok("health graph_multism=2", h.get("graph_multism") == 2, str(h.get("graph_multism")))
         ok("health graph_png=116", h.get("graph_png") == 116, str(h.get("graph_png")))
         ok("health shell 哈希一致", h.get("shell_sha16") == sha16(SHELL),
            f"{h.get('shell_sha16')} vs {sha16(SHELL)}")

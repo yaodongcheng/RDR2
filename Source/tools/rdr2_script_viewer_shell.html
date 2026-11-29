@@ -16,7 +16,9 @@ html.embed #title{display:none}
 html.embed header{height:40px;padding:4px 10px;background:#0f141a;border-bottom-color:#202833}
 html.embed #chips{height:28px;padding-top:2px;padding-bottom:2px}
 html.embed #scroll{height:calc(100% - 68px)}
-html.embed #side{top:40px}
+html.embed #side{top:68px}
+html.embed #olresize{top:68px}
+html.embed #colresize{top:68px}
 html.embed #hint{display:none}
 html.embed #pickwrap{max-width:430px}
 /* 工作台顶栏已经有事件选择/上一个/下一个，嵌入时不再重复一套 */
@@ -73,7 +75,7 @@ header{display:flex;gap:8px;align-items:center;padding:6px 12px;background:linea
 .pk-sep{padding:7px 10px 3px;color:var(--dim);font-size:11px;border-top:1px solid #1b222b;margin-top:4px}
 .pk-foot{padding:6px 10px;border-top:1px solid #1b222b;color:#5f6b78;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
 @media (max-width:1180px){#hint{display:none}}
-@media (max-width:980px){#only,#funcs{display:none}#q{width:150px}#back span{display:none}}
+@media (max-width:980px){#only,#notes,#funcs{display:none}#q{width:150px}#back span{display:none}#olresize,#colresize{display:none!important}}
 @media (max-width:760px){#q{width:104px}#pick{max-width:210px}#stat{display:none}}
 @media (max-width:620px){#title .tlong{display:none}#title .tshort{display:inline}#q{width:96px}#prev,#next{padding:2px 6px}
   #pickwrap{flex:1 1 auto;max-width:none}#picktype{display:none}#dec,#inc{display:none}
@@ -88,7 +90,9 @@ button{cursor:pointer}button:hover{border-color:var(--gold);color:var(--gold)}
 #scroll{height:calc(100% - 74px);overflow:auto;background:#0b0e12;contain:layout paint}
 #rows{font-size:12.5px}
 /* 一行 = 一个固定高度栅格；行高恒定 ⇒ 可以虚拟滚动，左右永远同高 */
-.line{display:grid;grid-template-columns:62px minmax(0,1fr) 42%;height:var(--rh);line-height:var(--rh);overflow:hidden;border-bottom:1px solid #10151b}
+.line{display:grid;grid-template-columns:62px minmax(0,1fr) var(--notew,42%);height:var(--rh);line-height:var(--rh);overflow:hidden;border-bottom:1px solid #10151b}
+body.no-notes .line{grid-template-columns:62px minmax(0,1fr) 0}
+body.no-notes .note{display:none}
 .line:hover{background:#151b23}
 .ln{color:#46515d;text-align:right;padding-right:8px;font:12px/var(--rh) "Cascadia Code",Consolas,monospace;user-select:none;background:#0a0d11;position:sticky;left:0;z-index:2}
 .code{padding:0 12px 0 8px;font:1em/var(--rh) "Cascadia Code",Consolas,monospace;white-space:pre;overflow:hidden;text-overflow:ellipsis;border-right:1px solid #1e242c}
@@ -125,11 +129,50 @@ span.vr:hover,span.nat:hover,a.fl:hover{background:#1b2a3a}
 #tip .d{color:#8a97a6;font-size:12px}
 #tip .h{color:#b8c4d0;margin-top:2px}
 .hit{background:#3a2f12!important}
-#side{position:fixed;right:0;top:44px;bottom:0;width:340px;background:#10141a;border-left:1px solid var(--line);overflow:auto;display:none;z-index:9;box-shadow:-8px 0 24px #0008}
+#side{position:fixed;left:0;right:auto;top:74px;bottom:0;width:var(--olw,340px);background:#10141a;border-right:1px solid var(--line);border-left:0;overflow:auto;display:none;z-index:9;box-shadow:8px 0 24px #0008}
 #side.on{display:block}
-#side h4{margin:10px 12px 4px;color:var(--dim);font-size:11px;letter-spacing:1px;position:sticky;top:0;background:#10141a;padding:4px 0}
+body.side-on #scroll{padding-left:var(--olw,340px)}
+#olresize{display:none;position:fixed;left:var(--olw,340px);top:74px;bottom:0;width:8px;transform:translateX(-4px);cursor:col-resize;z-index:11;background:transparent;touch-action:none}
+body.side-on #olresize{display:block}
+#olresize:hover,#olresize.on{background:#d9a44166}
+#colresize{display:block;position:fixed;top:74px;bottom:0;width:8px;transform:translateX(-4px);cursor:col-resize;z-index:11;background:transparent;touch-action:none}
+#colresize:hover,#colresize.on{background:#79a8d666}
+body.no-notes #colresize{display:none}
+#notes.on{color:var(--gold);border-color:var(--gold)}
+#rn.on{color:var(--gold);border-color:var(--gold)}
+body.side-on .ln{position:static}
+#side h4{margin:10px 12px 4px;color:var(--dim);font-size:11px;letter-spacing:1px;position:sticky;top:0;background:#10141a;padding:4px 0;z-index:1}
+#side h4 #olclose{float:right;cursor:pointer;color:var(--dim);padding:0 4px;font-size:15px;line-height:1}
+#side h4 #olclose:hover{color:var(--gold)}
+#side #olf{width:calc(100% - 16px);margin:2px 8px 6px;padding:2px 6px;font-size:11.5px}
+#side .olhint{margin:4px 10px 6px;padding:5px 7px;color:#9aa7b4;font-size:10.5px;line-height:1.55;background:#0d1218;border-left:2px solid #3a4a5a}
+#side .olbar{margin:0 8px 4px}
+#side #olmode{width:100%;padding:2px 4px;font-size:11px}
+#side .olsec{margin:4px 6px 2px;border-left:2px solid #2a3540;padding-left:4px}
+#side .olsec>summary{color:var(--gold);font-weight:600;font-size:11.5px}
+#side .olsecname{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+#side .olsecn{margin-left:auto;color:#5f6b78;font-size:10.5px;flex:0 0 auto}
+#side .olsec .olgrp{margin-left:2px}
+#side details{margin:2px 8px;border-left:1px solid #222b35;padding-left:6px}
+#side summary{cursor:pointer;color:#b9c4d0;font:12px/20px "Cascadia Code",Consolas,monospace;white-space:nowrap;overflow:hidden;list-style:none;display:flex;gap:6px;align-items:baseline}
+#side summary::-webkit-details-marker{display:none}
+#side summary:before{content:"▸ ";color:#5f6b78;flex:0 0 auto}
+#side details[open]>summary:before{content:"▾ "}
+#side summary:hover{color:var(--gold)}
+#side .olname{color:#f78c6c;flex:0 0 auto}
+#side .olln{color:#5f6b78;margin-left:0;font-size:11px;flex:0 0 auto}
+#side .olgo{display:flex;gap:6px;align-items:baseline;flex:1 1 auto;min-width:0;cursor:pointer;text-decoration:none}
+#side .olgo:hover .olname{color:var(--gold)}
+#side .olwhat{color:#8a97a6;font-size:11px;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:"Microsoft YaHei",system-ui,sans-serif}
+#side .oljump{margin-left:auto;flex:0 0 auto;color:var(--gold);padding:0 4px;text-decoration:none}
+#side a.olx{display:block;padding:1px 6px;color:#9aa7b4;font:11.5px/18px "Cascadia Code",Consolas,monospace;cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side a.olx:hover{background:#1b222b;color:var(--gold)}
+#side .oldim{color:#5f6b78;font-size:11px;padding:2px 6px}
 #side a{display:block;padding:2px 12px;color:#b9c4d0;font:12px/18px monospace;cursor:pointer;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #side a:hover{background:#1b222b;color:var(--gold)}
+.fd{display:inline-block;width:14px;margin-right:4px;color:var(--dim);cursor:pointer;user-select:none;text-align:center}
+.fd:hover,.fd.on{color:var(--gold)}
+.foldbadge{color:#5f6b78;font-size:.85em;margin-left:6px;font-style:normal}
 #insp{position:fixed;left:0;right:0;bottom:0;max-height:38%;background:#12171e;border-top:1px solid var(--gold);padding:10px 14px;overflow:auto;display:none;z-index:8;box-shadow:0 -8px 24px #0009}
 #insp.on{display:block}
 #insp .t{color:var(--dim);font-size:11px;margin-bottom:4px}
@@ -144,7 +187,9 @@ kbd{background:#1c232c;border:1px solid #333d48;border-radius:4px;padding:0 4px;
   <button id="back" title="返回跳转前的位置（b）" disabled>↩<span> 返回</span></button>
   <input id="q" placeholder="搜索 / 正则，Enter 下一个">
   <button id="only">只看有注释</button>
-  <button id="funcs">函数/状态</button>
+<button id="notes" title="显示/隐藏右侧注释，给代码让出宽度（c）">注释</button>
+<button id="rn" title="切换中文可读名 / 反编译原名（r）">原名</button>
+  <button id="funcs" title="左侧函数大纲：函数 / 状态迁移，可折叠（o）">大纲</button>
   <button id="dec">A−</button><button id="inc">A+</button>
   <span id="hint"><kbd>/</kbd>搜索 <kbd>n</kbd>下一个 <kbd>g</kbd>跳行 <kbd>[</kbd><kbd>]</kbd>换事件 <kbd>b</kbd>返回 <kbd>i</kbd>看整行</span>
   <span id="stat"></span>
@@ -162,6 +207,8 @@ kbd{background:#1c232c;border:1px solid #333d48;border-radius:4px;padding:0 4px;
 <div id="chips"></div>
 <div id="scroll"><div id="rows"></div></div>
 <div id="side"></div>
+<div id="olresize" title="拖动调整大纲宽度；双击复位"></div>
+<div id="colresize" title="拖动调整代码/注释分栏；双击复位"></div>
 <div id="insp"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -170,33 +217,144 @@ let VIEW=[];                 // 过滤后要显示的行号（升序）
 let ROW_H=22, FONTSZ=12.5, onlyAnnotated=false;
 let hits=[],hitIdx=-1,cur=-1,seqNo=0;
 let MAN=[];                  // manifest.js：116 个事件 + 3 个工具脚本
+let FOLD_END={},FOLD_FUNC={},FOLDED=new Set(),HIDDEN=null;
 const PK={open:false,q:'',type:'',sel:0,rows:[]};
 const byId=id=>MAN.find(x=>x.id===id)||null;
 const pad3=n=>n?('000'+n).slice(-3):'—';
 const totalEvents=()=>MAN.filter(x=>x.no).length;
 const CACHE=new Map();       // 名称 → data（最多留 4 个）
 function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
-function hi(code){
+function escAttr(t){return esc(String(t==null?'':t)).replace(/"/g,'&quot;');}
+let RENAME={},RENAME_KEYS=[],RENAMED=false;
+function namesOf(){return (DATA&&DATA.names)||{};}
+function aliasOf(n){return (RENAMED&&RENAME[n])?RENAME[n]:n;}
+function aliasAt(n,ln){
+  if(RENAMED&&ln){
+    const sc=(namesOf().scopes||[]).find(s=>ln>=s.from&&ln<=s.to);
+    if(sc&&sc.vars&&sc.vars[n]) return sc.vars[n];
+  }
+  return aliasOf(n);
+}
+function autoVar(label){
+  if(!label) return '';
+  let s=String(label).replace(/^系统/,'');
+  s=s.split('：')[0].split('（')[0].split('，')[0].trim();
+  s=s.replace(/^(这个|一个|临时|声明)/,'').trim();
+  if(/一个临时|未命名变量|这一组数据临时值/.test(s)) return '';
+  if(/把坐标先清零|坐标先清零/.test(s)) return '';
+  if(/^(临时|未命名)?(值|变量|计数|数据|标记|开关|编号)/.test(s)&&/\d/.test(s)) return '';
+  if(s.length<2||s.length>12) return '';
+  if(/^(值|变量|参数|数据|状态|标记|开关|计数|编号|数组|结构|临时计数|声明计数|状态机)$/.test(s)) return '';
+  return s;
+}
+function shortH(h){
+  if(!h) return '';
+  let s=String(h).replace(/^【[^】]+】/,'').replace(/^系统/,'').replace(/^这个函数负责[：:]\s*/,'');
+  s=s.split('：')[0].split('。')[0].split('；')[0].split('，')[0].split('｜')[0].trim();
+  s=s.replace(/（L\d+.*$/,'').trim();
+  if(/^【/.test(s)) return '';
+  if(/^原样返回传入的值/.test(s)) return '';
+  if(s.length<2||s.length>20) return '';
+  return s;
+}
+function autoFunc(v){
+  if(!v) return '';
+  let s=String(v).replace(/^系统/,'').replace(/\//g,'或').trim();
+  const gen=[
+    [/判断某个整数里指定位是不是 1/,'检查标记位'],
+    [/按条件分成 ?\d+ 种情况/,'分支表'],
+    [/转发给子函数/,'转发'],
+    [/原样返回传入的值/,''],
+    [/用途还没识别|没有现成说明/,''],
+    [/读取这个字段/,'读字段'],
+    [/处理一项|执行这一行/,'通用操作'],
+    [/空函数/,'空函数']
+  ];
+  for(const [rx,n] of gen) if(rx.test(s)) return n;
+  if(s.length<2||s.length>14) return '';
+  return s;
+}
+function buildRename(){
+  RENAME={};
+  const V=(DATA&&DATA.meta&&DATA.meta.vars)||{};
+  const F=(DATA&&DATA.meta&&DATA.meta.funcs)||{};
+  const N=namesOf();
+  const core={v:N.vars||{},f:N.funcs||{}};
+  const used=new Set();
+  const add=(name,alias)=>{
+    if(!alias||alias===name) return;
+    let a=alias,n=2;
+    while(used.has(a)) a=alias+n++;
+    used.add(a); RENAME[name]=a;
+  };
+  for(const k in V){
+    let a=(core.v&&core.v[k])||autoVar(V[k].l);
+    if(!a) a='待核_'+k;
+    add(k,a);
+  }
+  const FN=FUNC||{};
+  const cnt={};
+  for(const k in FN){const v=(F[k]&&F[k].v)||'';cnt[v]=(cnt[v]||0)+1;}
+  for(const k in FN){
+    const m=F[k]||{};
+    let a=(core.f&&core.f[k])||shortH(m.h)||autoFunc(m.v);
+    if(!a) a='待定函数_'+k.replace(/^func_/,'');
+    const num=k.replace(/^func_/,'');
+    if(!(core.f&&core.f[k])&&cnt[m.v||'']>2&&!a.endsWith('_'+num)) a=a+'_'+num;
+    add(k,a);
+  }
+  const temp={i:'临时整数',f:'临时小数',v:'临时坐标',u:'临时值',b:'临时开关',s:'临时字符串'};
+  const seen=new Set();
+  for(const line of ROWS){
+    const re=/\b([iufbsv])Var(\d+)\b/g; let m;
+    while((m=re.exec(line))){
+      const name=m[0]; if(seen.has(name)) continue; seen.add(name);
+      add(name,'待核_'+name);
+    }
+  }
+  RENAME_KEYS=Object.keys(RENAME).sort((a,b)=>b.length-a.length);
+}
+function renameText(t,ln){
+  if(!RENAMED||!t) return t;
+  let s=String(t);
+  for(const k of RENAME_KEYS){
+    if(s.indexOf(k)<0) continue;
+    s=s.replace(new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),function(){return aliasAt(k,ln);});
+  }
+  return s;
+}
+function hi(code,ln){
   let s=esc(code);
   s=s.replace(/(\/\/[^\n]*)/g,'<span class="c">$1</span>');
   s=s.replace(/("(?:[^"\\]|\\.)*")/g,'<span class="s">$1</span>');
   s=s.replace(/\b(if|else|for|while|switch|case|default|break|return|void|int|float|bool|char|var|Vector3|struct|true|false)\b/g,'<span class="k">$1</span>');
   s=s.replace(/\b([A-Z][A-Z0-9_]*::[A-Z0-9_]+)/g,'<span class="nat">$1</span>');
-  s=s.replace(/\b(func_\d+)\b/g,'<a class="fl" data-f="$1">$1</a>');
+  s=s.replace(/\b(func_\d+)\b/g,function(m){
+    return '<a class="fl" data-f="'+m+'">'+esc(aliasOf(m))+'</a>';});
   s=s.replace(/\b((?:[iufbsv]Local_\d+)(?:\[\d+\])?)\b/g,function(m0,g1){
     const v=g1.replace(/\[\d+\]$/,'');
-    return '<span class="vr" data-v="'+v+'">'+g1+'</span>';});
-  s=s.replace(/\b(Global_\d+)\b/g,'<span class="vr" data-v="$1">$1</span>');
+    return '<span class="vr" data-v="'+v+'">'+esc(aliasAt(v,ln)+g1.slice(v.length))+'</span>';});
+  s=s.replace(/\b(Global_\d+)\b/g,function(m){
+    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
+  s=s.replace(/\b([iufbsv]Var\d+)\b/g,function(m){
+    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
+  s=s.replace(/\b([iufbsv]Param\d+)\b/g,function(m){
+    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
   s=s.replace(/\b(joaat)\b/g,'<span class="k">$1</span>');
   return s;
 }
 function rowHtml(ln){
   const n=NOTES[ln], code=ROWS[ln-1];
+  const fe=FOLD_FUNC[ln]||FOLD_END[ln]||0;
+  const on=FOLDED.has(ln);
+  const fold=fe?('<span class="fd'+(on?' on':'')+'" data-fd="'+ln+'" title="'+(on?'展开':'折叠')+'（'+(fe-ln)+' 行）">'+(on?'▸':'▾')+'</span>'):'';
+  const badge=on?('<i class="foldbadge">已折叠 '+(fe-ln)+' 行</i>'):'';
+  const ct=(code&&code.length>70)?(' title="'+escAttr(code)+'"'):'';
   // 不用原生 title（会和自定义悬浮层同时弹出）；说明已在右侧常显
   return '<div class="line" id="r'+ln+'" data-ln="'+ln+'">'
     +'<span class="ln">'+ln+'</span>'
-    +'<span class="code">'+hi(code)+'</span>'
-    +'<span class="note '+(n?n[0]:'')+'">'+(n?esc(n[1]):'')+'</span></div>';
+    +'<span class="code"'+ct+'>'+fold+hi(code,ln)+badge+'</span>'
+    +'<span class="note '+(n?n[0]:'')+'">'+(n?esc(renameText(n[1],ln)):'')+'</span></div>';
 }
 
 /* ---------- 悬浮解释：变量 / 本地函数 / 原生函数 ---------- */
@@ -211,25 +369,46 @@ function tipHtml(el){
     const d=(M.funcs||{})[f];
     if(!d){
       const ln=(typeof FUNC!=='undefined'&&FUNC)?FUNC[f]:0;
-      return '<b>'+f+'</b><div class="d">本地函数'+(ln?(' · 定义在第 '+ln+' 行 · 点一下跳到定义'):'（没有现成说明）')+'</div>';
+      const note=(namesOf().func_notes||{})[f];
+      return '<b>'+esc(aliasOf(f))+'</b><div class="d">本地函数'+(RENAMED&&aliasOf(f)!==f?' · 原名 '+f:'')+(ln?(' · 定义在第 '+ln+' 行 · 点一下跳到定义'):'（没有现成说明）')+'</div>'+(note?'<div class="h">'+esc(note)+'</div>':'');
     }
-    let h='<b>'+f+'</b> · '+esc(d.v||'');
+    let h='<b>'+esc(aliasOf(f))+'</b> · '+esc(d.v||'');
     const bits=[];
+    if(RENAMED&&aliasOf(f)!==f) bits.push('原名 '+f);
     if(d.n) bits.push('定义在第 '+d.n+' 行');
     if(d.a) bits.push(d.a+' 个参数'+(d.p&&d.p.length?'（'+d.p.join('、')+'）':''));
     if(d.c) bits.push('全文用到 '+d.c+' 处');
     bits.push('点一下跳到定义');
     h+='<div class="d">'+bits.join(' · ')+'</div>';
+    const fnNote=(namesOf().func_notes||{})[f];
+    if(fnNote) h+='<div class="h">'+esc(fnNote)+'</div>';
     return h;
   }
   if(v){
+    const vln=+(el.closest&&el.closest('.line')?el.closest('.line').dataset.ln:0)||0;
+    const valias=aliasAt(v,vln);
+    if(String(valias).startsWith('待核_')){
+      const dd=(M.vars||{})[v];
+      return '<b>'+esc(valias)+'</b><div class="d">未核：只有类型/原名，尚未从函数体确认玩法作用'+(dd?'（原说明不可信）':'')+'</div>';
+    }
+    if(/^[iufbsv]Var\d+$/.test(v)){
+      const note=(namesOf().notes||{})[v];
+      return '<b>'+esc(valias)+'</b><div class="d">当前作用域已命名（scope） · 原名 '+v+(note?' · '+esc(note):'')+'</div>';
+    }
+    if(/^[iufbsv]Param\d+$/.test(v)){
+      const sc=(namesOf().scopes||[]).find(s=>vln>=s.from&&vln<=s.to);
+      const pnote=sc&&sc.notes?sc.notes[v]:'';
+      return '<b>'+esc(valias)+'</b><div class="d">函数参数 · 原名 '+v+(pnote?' · '+esc(pnote):(valias===v?' · 未核（没有可信参数说明）':' · 当前作用域已命名'))+'</div>';
+    }
     const d=(M.vars||{})[v];
     if(!d){
-      if(/^Global_\d+$/.test(v)) return '<b>'+v+'</b><div class="d">RDR2 全局变量（脚本共享，未收录说明）</div>';
-      return '<b>'+v+'</b><div class="d">变量（没有现成说明）</div>';
+      if(/^Global_\d+$/.test(v)) return '<b>'+esc(valias)+'</b><div class="d">RDR2 全局变量（脚本共享，未收录说明）</div>';
+      return '<b>'+esc(valias)+'</b><div class="d">变量（没有现成说明）</div>';
     }
-    let h='<b>'+v+'</b> · '+esc(d.l||'');
+    const note=(namesOf().notes||{})[v];
+    let h='<b>'+esc(valias)+'</b> · '+esc(renameText(note||d.l||'',vln));
     const bits=[];
+    if(RENAMED&&valias!==v) bits.push('原名 '+v);
     if(d.g) bits.push('RDR2 全局变量');
     else bits.push('第 '+(d.n||'?')+' 行声明');
     if(d.v) bits.push('第 '+d.al+' 行赋值 = '+esc(d.v));
@@ -284,17 +463,85 @@ function renderWindow(){
   $('#rows').innerHTML=h;
   $('#stat').textContent=statText()+' · 显示 '+start+'–'+end;
 }
+function stripCode(s){
+  return (s||'').replace(/\/\/.*$/,'').replace(/\/\*.*?\*\//g,'')
+    .replace(/"(?:\\.|[^"\\])*"/g,'""').replace(/'(?:\\.|[^'\\])*'/g,"''");
+}
+function computeFolds(){
+  FOLD_END={};FOLD_FUNC={};
+  const stack=[];
+  for(let i=1;i<=ROWS.length;i++){
+    const s=stripCode(ROWS[i-1]).trim();
+    if(!s) continue;
+    if(s.startsWith('}')&&stack.length){
+      const st=stack.pop();
+      if(st&&i-st>=2) FOLD_END[st]=i;
+    }
+    if(s.endsWith('{')) stack.push(i);
+  }
+  const fs=[];
+  for(const name in FUNC){const l=+FUNC[name];if(l>0)fs.push([l,name]);}
+  fs.sort((a,b)=>a[0]-b[0]);
+  for(let k=0;k<fs.length;k++){
+    const l=fs[k][0];
+    let brace=0;
+    for(let i=l;i<=Math.min(l+6,ROWS.length);i++){
+      if(stripCode(ROWS[i-1]).trim().endsWith('{')){brace=i;break;}
+    }
+    const e=(brace&&FOLD_END[brace])||(k+1<fs.length?fs[k+1][0]-1:ROWS.length);
+    if(e-l>=2) FOLD_FUNC[l]=e;
+  }
+  // 函数最外层的 { 已经由“函数折叠”负责，去掉重复的第二个折叠点
+  for(const key in FOLD_FUNC){
+    const l=+key, end=FOLD_FUNC[key];
+    for(let i=l;i<=Math.min(l+6,ROWS.length);i++){
+      if(FOLD_END[i]===end){delete FOLD_END[i];break;}
+    }
+  }
+}
+function rebuildHidden(){
+  HIDDEN=new Uint8Array(ROWS.length+1);
+  for(const k of FOLDED){
+    const l=+k, e=FOLD_FUNC[l]||FOLD_END[l]||0;
+    for(let i=l+1;i<=e;i++) HIDDEN[i]=1;
+  }
+}
+function toggleFold(ln){
+  const l=+ln;
+  if(FOLDED.has(l)) FOLDED.delete(l); else FOLDED.add(l);
+  rebuildHidden(); buildView();
+  const idx=VIEW.indexOf(l);
+  if(idx>=0) $('#scroll').scrollTop=Math.max(0,idx*ROW_H-ROW_H*3);
+  renderWindow();
+}
 function buildView(){
   VIEW=[];
-  for(let i=1;i<=ROWS.length;i++) if(!onlyAnnotated||NOTES[i]) VIEW.push(i);
+  for(let i=1;i<=ROWS.length;i++)
+    if((!HIDDEN||!HIDDEN[i])&&(!onlyAnnotated||NOTES[i])) VIEW.push(i);
 }
 function apply(name,d){
   DATA=d; ROWS=d.rows; NOTES=d.notes||{}; FUNC=d.funcs||{};
+  buildRename();
   HIST.length=0; updateBackBtn();
   FONTSZ=12.5; setRowH();
+  FOLDED=new Set();
+  computeFolds(); rebuildHidden();
   buildView();
   $('#scroll').scrollTop=0;
   renderWindow(); buildSide();
+  positionCol();
+  const _qs=new URLSearchParams(location.search);
+  const _fold=parseInt(_qs.get('fold')||'0',10);
+  if(_fold&&(FOLD_FUNC[_fold]||FOLD_END[_fold])&&!FOLDED.has(_fold)){
+    FOLDED.add(_fold); rebuildHidden(); buildView(); renderWindow();
+  }
+  if(_qs.get('outline')==='1'){
+    const _s=$('#side'); if(_s){_s.classList.add('on');document.body.classList.add('side-on');}
+  }
+  if(_qs.get('notes')==='0') setNotes(false);
+  const _nw=parseFloat(_qs.get('notew')||'0');
+  if(_nw) setNotew(_nw);
+  if(_qs.get('rn')==='1') setRenamed(true);
   const _pb=new URLSearchParams(location.search).get('probe');
   if(_pb) setTimeout(()=>probeTip(_pb),120);
   setPick(name);
@@ -476,7 +723,18 @@ function back(){
   if(el){el.classList.add('hit');setTimeout(()=>el&&el.classList.remove('hit'),1400);}
   $('#stat').textContent='已返回跳转前：第 '+h.line+' 行';
 }
+function ensureVisible(ln){
+  if(!HIDDEN||!HIDDEN[ln]) return false;
+  let changed=false;
+  for(const k of Array.from(FOLDED)){
+    const l=+k, e=FOLD_FUNC[l]||FOLD_END[l]||0;
+    if(ln>l&&ln<=e){FOLDED.delete(l);changed=true;}
+  }
+  if(changed){rebuildHidden();buildView();}
+  return changed;
+}
 function goto(ln, save){
+  ensureVisible(ln);
   const k=VIEW.indexOf(ln);
   if(k<0) return false;
   if(save) pushHist();
@@ -521,26 +779,111 @@ function find(q,next){
 function inspect(ln){
   const n=NOTES[ln];
   $('#insp').innerHTML='<div class="t">第 '+ln+' 行｜'+(n?('类型 '+n[0]):'无注释')+'｜Esc 关闭</div>'
-    +'<div class="code">'+esc(ROWS[ln-1])+'</div>'
-    +'<div class="note '+(n?n[0]:'')+'">'+(n?esc(n[1]):'（这一行没有注释）')+'</div>';
+    +'<div class="code">'+hi(ROWS[ln-1],ln)+'</div>'
+    +'<div class="note '+(n?n[0]:'')+'">'+(n?esc(renameText(n[1],ln)):'（这一行没有注释）')+'</div>';
   $('#insp').classList.add('on');
 }
+function funcWhat(name,l){
+  const M=(DATA&&DATA.meta&&DATA.meta.funcs)||{};
+  const md=M[name]||{};
+  let w=(md.h||md.v||'').replace(/^这个函数负责[：:]\s*/,'').replace(/^系统/,'').trim();
+  if(!w){
+    const sn=(NOTES[l]&&NOTES[l][1])||'';
+    if(sn && !/^【区块/.test(sn) && !/^函数 func_\d+ 定义/.test(sn)) w=sn.replace(/^系统/,'').trim();
+    else if(/^【区块/.test(sn)){
+      const parts=sn.split('｜');
+      const cat=(parts[0]||'').replace(/^【区块[^】]*】/,'').trim();
+      const desc=((parts[2]||'').split('；')[0]||'').trim();
+      w=(cat?cat+'：':'')+(desc||'辅助/数据表');
+    }
+  }
+  return w||'（用途未识别）';
+}
+let OL_MODE='block';
+const OL_ORDER={'主驱动 · 状态机':'①','判定与前置条件':'②','结局与结算':'③','表现层':'④','辅助':'⑤'};
+function funcBlock(l,name,fs,covered){
+  const idx=fs.findIndex(x=>x.name===name);
+  const e=FOLD_FUNC[l]||((idx>=0&&fs[idx+1])?fs[idx+1].l-1:ROWS.length);
+  const xs=[];
+  for(let i=l;i<=e;i++){covered.add(i);const n=NOTES[i];if(n&&n[0]==='X')xs.push([i,n[1]]);}
+  const what=renameText(funcWhat(name,l),l);
+  const disp=aliasOf(name);
+  return '<details class="olgrp" data-line="'+l+'"><summary title="原名 '+escAttr(name)+'；点左侧三角展开状态迁移；点这一行跳到函数">'
+    +'<span class="olgo" data-line="'+l+'">'
+    +'<span class="olname">'+esc(disp)+'</span>'
+    +'<span class="olln">L'+l+'–'+e+'</span>'
+    +'<span class="olwhat" title="'+escAttr(what)+'">'+esc(what)+'</span>'
+    +'</span></summary>'
+    +(xs.length?xs.map(([i,x])=>'<a class="olx" data-line="'+i+'">L'+i+' '+esc(x)+'</a>').join('')
+               :'<div class="oldim">没有状态迁移</div>')
+    +'</details>';
+}
 function buildSide(){
-  const side=$('#side');let h='<h4>函数（点一下跳）</h4>';
-  const fns=[];
-  for(const k in NOTES){const n=NOTES[k];if(n[0]==='S'&&/^函数 func_\d+ 定义/.test(n[1]))fns.push([+k,n[1]]);}
-  fns.sort((a,b)=>a[0]-b[0]);
-  h+=fns.map(([l,t])=>'<a data-line="'+l+'">'+l+'　'+esc(t.replace(/^函数 /,'').replace(/ 定义.*/,''))+'</a>').join('');
-  const st=[];
-  for(const k in NOTES){if(NOTES[k][0]==='X')st.push([+k,NOTES[k][1]]);}
-  st.sort((a,b)=>a[0]-b[0]);
-  h+='<h4>状态迁移（'+st.length+'）</h4>'+st.map(([l,t])=>'<a data-line="'+l+'">'+l+'　'+esc(t)+'</a>').join('');
+  const side=$('#side');
+  const fs=[];
+  for(const name in FUNC){const l=+FUNC[name];if(l>0)fs.push({l,name});}
+  fs.sort((a,b)=>a.l-b.l);
+  const covered=new Set();
+  let h='<h4>函数大纲（'+fs.length+'）<span id="olclose" title="关闭">×</span></h4>';
+  h+='<div class="olhint">建议顺序：<b>① 主驱动·状态机</b> → <b>② 判定与前置条件</b> → <b>③ 结局与结算</b> → ④ 表现层；辅助/数据表最后看。</div>';
+  h+='<input id="olf" placeholder="过滤 func_ / 行号 / 注释">';
+  h+='<div class="olbar"><select id="olmode"><option value="block"'+(OL_MODE!=='line'?' selected':'')+'>按区块分组</option><option value="line"'+(OL_MODE==='line'?' selected':'')+'>按行号</option></select></div>';
+  const bs=(DATA.buckets||[]).filter(b=>b.lines);
+  if(OL_MODE==='line'||!bs.length||!DATA.funcbucket||!Object.keys(DATA.funcbucket).length){
+    h+=fs.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+  } else {
+    const groups=new Map(); bs.forEach(b=>groups.set(b.name,[]));
+    const un=[];
+    for(const it of fs){const g=DATA.funcbucket[it.name]; (groups.get(g)||un).push(it);}
+    for(const b of bs){
+      const arr=groups.get(b.name)||[];
+      if(!arr.length) continue;
+      const open=(b.name.indexOf('主驱动')>=0)?' open':'';
+      h+='<details class="olsec"'+open+'><summary title="'+escAttr(b.what||b.name)+'">'
+        +'<span class="olsecname">'+(OL_ORDER[b.name]||'')+' '+b.dot+' '+esc(b.name)+'</span>'
+        +'<span class="olsecn">'+arr.length+' 个 / '+b.lines+' 行</span></summary>';
+      h+=arr.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+      h+='</details>';
+    }
+    if(un.length){
+      h+='<details class="olsec"><summary><span class="olsecname">⚪ 未归类（全局/数据表）</span><span class="olsecn">'+un.length+' 个</span></summary>';
+      h+=un.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+      h+='</details>';
+    }
+  }
+  const gx=[];
+  for(const k in NOTES){const n=NOTES[k];if(n&&n[0]==='X'&&!covered.has(+k))gx.push([+k,n[1]]);}
+  if(gx.length){
+    gx.sort((a,b)=>a[0]-b[0]);
+    h+='<details class="olgrp"><summary><span class="olname">全局状态迁移</span><span class="olln">'+gx.length+'</span></summary>'
+      +gx.map(([i,x])=>'<a class="olx" data-line="'+i+'">L'+i+' '+esc(x)+'</a>').join('')+'</details>';
+  }
   const rs=[];
   for(const k in NOTES){if(NOTES[k][0]==='R')rs.push([+k,NOTES[k][1]]);}
   rs.sort((a,b)=>a[0]-b[0]);
-  h+='<h4>结果字段（'+rs.length+'）</h4>'+rs.map(([l,t])=>'<a data-line="'+l+'">'+l+'　'+esc(t)+'</a>').join('');
+  h+='<details class="olgrp"><summary><span class="olname">结果字段</span><span class="olln">'+rs.length+'</span></summary>'
+    +rs.map(([i,x])=>'<a class="olx" data-line="'+i+'">L'+i+' '+esc(x)+'</a>').join('')+'</details>';
   side.innerHTML=h;
-  side.querySelectorAll('a').forEach(a=>a.onclick=()=>gotoSmart(+a.dataset.line));
+  side.querySelectorAll('.olgo,.olx').forEach(a=>a.onclick=ev=>{ev.preventDefault();ev.stopPropagation();goto(+a.dataset.line, true);});
+  const f=$('#olf');
+  if(f) f.oninput=()=>{
+    const q=f.value.trim().toLowerCase();
+    const secs=side.querySelectorAll('.olsec');
+    if(secs.length){
+      secs.forEach(sec=>{
+        let any=false;
+        sec.querySelectorAll('.olgrp').forEach(g=>{
+          const show=!q||g.textContent.toLowerCase().includes(q);
+          g.style.display=show?'':'none'; if(show) any=true;
+        });
+        sec.style.display=any?'':'none';
+      });
+    } else {
+      side.querySelectorAll('.olgrp').forEach(g=>{g.style.display=!q||g.textContent.toLowerCase().includes(q)?'':'none';});
+    }
+  };
+  const c=$('#olclose'); if(c) c.onclick=()=>{side.classList.remove('on');document.body.classList.remove('side-on');};
+  const m=$('#olmode'); if(m) m.onchange=()=>{OL_MODE=m.value;buildSide();};
 }
 /* ---------- 事件 ---------- */
 $('#pick').onclick=()=>PK.open?closePicker():openPicker();
@@ -572,12 +915,92 @@ $('#q').oninput=e=>{if(e.target.value.length>=2)find(e.target.value,false);};
 $('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(e.target.value,true);}};
 $('#only').onclick=()=>{onlyAnnotated=!onlyAnnotated;$('#only').style.color=onlyAnnotated?'#d9a441':'';
   buildView();$('#scroll').scrollTop=0;renderWindow();};
-$('#funcs').onclick=()=>$('#side').classList.toggle('on');
+$('#funcs').onclick=()=>{const s=$('#side');s.classList.toggle('on');document.body.classList.toggle('side-on',s.classList.contains('on'));setTimeout(positionCol,0);};
+/* 大纲宽度：拖动右边缘，双击复位 */
+const OLW_KEY='rdr2.olw';
+function setOlw(w){
+  w=Math.max(240,Math.min(760,w));
+  document.documentElement.style.setProperty('--olw',w+'px');
+  try{localStorage.setItem(OLW_KEY,String(w));}catch(e){}
+  positionCol();
+}
+try{const _w=+localStorage.getItem(OLW_KEY);if(_w)setOlw(_w);}catch(e){}
+(function(){
+  const h=$('#olresize'); if(!h) return;
+  let drag=false, sx=0, sw=340;
+  h.addEventListener('pointerdown',e=>{
+    drag=true; sx=e.clientX;
+    sw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--olw'))||340;
+    h.classList.add('on');
+    try{h.setPointerCapture(e.pointerId);}catch(_){}
+    e.preventDefault();
+  });
+  h.addEventListener('pointermove',e=>{if(drag)setOlw(sw+(e.clientX-sx));});
+  h.addEventListener('pointerup',()=>{drag=false;h.classList.remove('on');});
+  h.addEventListener('pointercancel',()=>{drag=false;h.classList.remove('on');});
+  h.addEventListener('dblclick',()=>setOlw(340));
+})();
+/* 代码/注释分栏：拖动竖线；注释可整栏隐藏 */
+const NOTEW_KEY='rdr2.notew', NOTES_KEY='rdr2.notes';
+function positionCol(){
+  const h=$('#colresize'), sc=$('#scroll'); if(!h||!sc) return;
+  const olw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--olw'))||340;
+  const total=Math.max(0,sc.clientWidth-olw);
+  const p=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--notew'))||42;
+  h.style.left=(olw+total*(1-p/100)-4)+'px';
+}
+function setNotew(p){
+  p=Math.max(20,Math.min(60,p));
+  document.documentElement.style.setProperty('--notew',p+'%');
+  try{localStorage.setItem(NOTEW_KEY,String(p));}catch(e){}
+  positionCol();
+}
+function setNotes(on){
+  document.body.classList.toggle('no-notes',!on);
+  const b=$('#notes'); if(b) b.classList.toggle('on',on);
+  try{localStorage.setItem(NOTES_KEY,on?'1':'0');}catch(e){}
+  positionCol();
+}
+try{const _n=+localStorage.getItem(NOTEW_KEY);if(_n)setNotew(_n);}catch(e){}
+try{if(localStorage.getItem(NOTES_KEY)==='0')setNotes(false);else setNotes(true);}catch(e){setNotes(true);}
+(function(){
+  const h=$('#colresize'); if(!h)return;
+  let drag=false,sx=0,sp=42;
+  h.addEventListener('pointerdown',e=>{
+    drag=true; sx=e.clientX;
+    sp=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--notew'))||42;
+    h.classList.add('on'); try{h.setPointerCapture(e.pointerId);}catch(_){} e.preventDefault();
+  });
+  h.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const sc=$('#scroll');
+    const olw=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--olw'))||340;
+    const total=Math.max(1,sc.clientWidth-olw);
+    setNotew(sp-(e.clientX-sx)/total*100);
+  });
+  h.addEventListener('pointerup',()=>{drag=false;h.classList.remove('on');});
+  h.addEventListener('pointercancel',()=>{drag=false;h.classList.remove('on');});
+  h.addEventListener('dblclick',()=>setNotew(42));
+})();
+$('#notes').onclick=()=>setNotes(document.body.classList.contains('no-notes'));
+/* 中文可读名 / 反编译原名：显示层切换，不改数据 */
+const RN_KEY='rdr2.renamed';
+function setRenamed(on){
+  RENAMED=!!on;
+  const b=$('#rn'); if(b){b.classList.toggle('on',RENAMED);b.textContent=RENAMED?'中文名':'原名';}
+  try{localStorage.setItem(RN_KEY,RENAMED?'1':'0');}catch(e){}
+  if(DATA){renderWindow();buildSide();positionCol();}
+}
+try{if(localStorage.getItem(RN_KEY)==='1'){RENAMED=true;const b=$('#rn');if(b){b.classList.add('on');b.textContent='中文名';}}}catch(e){}
+$('#rn').onclick=()=>setRenamed(!RENAMED);
+window.addEventListener('resize',positionCol);
 $('#inc').onclick=()=>{FONTSZ=Math.min(22,FONTSZ+1);setRowH();renderWindow();};
 $('#dec').onclick=()=>{FONTSZ=Math.max(9,FONTSZ-1);setRowH();renderWindow();};
 let raf=0;
 $('#scroll').addEventListener('scroll',()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderWindow();});});
 $('#rows').addEventListener('click',e=>{
+  const fd=e.target.closest('.fd');
+  if(fd){e.preventDefault();e.stopPropagation();toggleFold(fd.dataset.fd);return;}
   const vr=e.target.closest('span.vr');
   if(vr&&DATA.meta&&DATA.meta.vars&&DATA.meta.vars[vr.dataset.v]){
     const d=DATA.meta.vars[vr.dataset.v];
@@ -589,8 +1012,11 @@ $('#rows').addEventListener('click',e=>{
   const row=e.target.closest('.line');if(row)inspect(+row.dataset.ln);
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){$('#insp').classList.remove('on');$('#side').classList.remove('on');if(PK.open)closePicker();return;}
+  if(e.key==='Escape'){$('#insp').classList.remove('on');$('#side').classList.remove('on');document.body.classList.remove('side-on');if(PK.open)closePicker();return;}
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  if(e.key==='o'){e.preventDefault();$('#funcs').click();return;}
+  if(e.key==='c'){e.preventDefault();$('#notes').click();return;}
+  if(e.key==='r'){e.preventDefault();$('#rn').click();return;}
   if(e.key==='/'){e.preventDefault();$('#q').focus();}
   if(e.key==='n'&&hits.length)find($('#q').value,true);
   if(e.key==='i'&&cur>0)inspect(cur);
