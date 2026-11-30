@@ -560,7 +560,8 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
   - 产物示例：[`export/story/beat_injured_rider_annotated.md`](../export/story/beat_injured_rider_annotated.md)（1,232 行逐行）
   - 文档：[`docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md`](../docs/任务与剧情/RDR2_beat_injured_rider_逐行解析.md)
 
-- `rdr2_script_viewer.py`  **脚本阅读器（HTML）**：左源码 / 右同行高度中文注释，可加载**任意** beat 脚本。
+- `rdr2_script_viewer.py`  **脚本阅读器（工作台内部 iframe + 数据生成；不再作为独立入口）**：左源码 / 右同行高度中文注释，可加载**任意** beat 脚本。
+  - 入口：只用三合一工作台 `http://127.0.0.1:8792/#script?beat=<beat>`；独立 `/script/index.html` 仅作 iframe 源，`--open` 只用于调试。
   - 2026-11-29 起：`大纲`（或 `o`）打开**左侧函数树**：按区块分组（① 主驱动·状态机 ② 判定与前置 ③ 结局与结算 ④ 表现层 ⑤ 辅助），每行带作用描述；可过滤；点函数行跳定义，点左侧三角展开状态迁移；**拖右边缘调宽度、双击复位**。
 - 代码列：拖 **代码/注释之间的竖线** 调分栏（双击复位 42%）；`注释`（`c`）整栏隐藏给代码让宽；超长行悬停看原生 `title`，或点行 / `i` 看底部整行面板。
 - `原名`（`r`）：切换**中文可读名 / 反编译原名**；050/023 核心变量/函数人工命名，其余按 `meta` 里的变量说明/函数用途自动生成，没说明的保留原名（不硬编）。只改显示，不改数据。
@@ -711,7 +712,7 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   - 用法：`python -X utf8 tools\_check_event_studio.py --url http://127.0.0.1:8792`
   - 类别：只读断言（秒级；退出码 1 = 有硬错误）
 
-- `rdr2_state_diagram_023.py`  **重绘 023 瓦伦丁女杀手静态状态图**（修正旧批过滤外部目标的问题）。
+- `rdr2_state_diagram_023.py`  **重绘 023 暗巷捅人静态状态图**（修正旧批过滤外部目标的问题）。
   - 根因：`enhance_transitions.py` 把 `iLocal_647` 指向 8/9/10/11/13/14 的边全部过滤，
     旧 `sm_023.png` 只剩 5 状态 / 3 边 + 孤立 7；源码实际 **24 次写入**
     （主 switch 19 + 外部 5；外部含 L6475=12）。
@@ -732,37 +733,72 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   - 类别：数据生成（秒级；被 `rdr2_event_studio.py` 的 graph_index 自动发现）
 
 
-## 多状态机 JSON（2026-11-28 晚，023 专用）
+## 多状态机 JSON（2026-11-30 源码账本重建）
 
 - `rdr2_state_graph_multism_050.py`  **生成 050 的多状态机 JSON**（`rdr2-state-graph-multism/v1`）：
-  - M1 `iLocal_887` 外层阶段机（0 加载 → 1 准备 → 3 布置 → 4 运行）；
-    M2 `iLocal_885` 加载机（M1.0 的 func_10 调用）；
-    M3 `iLocal_659` 监视器轮询（M1.4 内，写 4/11）；
-    M4 `iLocal_886` 主事件机（M1.4 的 func_42 调用，L611），17 状态 / 25 边。
-  - 证据：L406/L445/L611/L2249/L2331；M4 复用 `state_graph_050.json` 的节点/边，
-    3 个监视器节点改成 M3 的跨机写入。
-  - 输出：`export/story/state_graph_050_multism.json`（4 机 / 28 节点 / 29 边 / 7 跨机边）。
+  - 10 个源码账本分组：M1 `iLocal_887` 外层阶段、M2 `iLocal_885` 加载、M3 `iLocal_659` 监视轮询、
+    M4 `iLocal_886` 主事件机、M5 `iLocal_1002` 交互/回应、M6 `iLocal_656` 交通动作、
+    M7 `iLocal_657` 台词/提示步号、M8 `iLocal_664` 伤者呼救、M9 `iLocal_666` 场景台词、
+    M10 `iLocal_888` 生成检查。
+  - 2026-11-30 `--check`：10 机 / 79 节点 / 78 机内边 / 19 跨机记录 / 80 写入。
+  - 注意：分组是源码读写结构库存，含轮询/选择器/分析占位，不是 10 个已核时间 FSM；节点/边以 `--check` 现场输出为准。
   - 用法：`python -X utf8 tools\rdr2_state_graph_multism_050.py` / `--check`
   - 渲染：`python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph_050_multism.json --out ...`
   - 工作台需**重启**后才会发现新 JSON（服务启动时扫描 `export/story`）。
 
 - `rdr2_state_graph_multism_023.py`  **生成 023 的多状态机 JSON**（`rdr2-state-graph-multism/v1`）：
-  - 7 个 State Machine：M1 `iLocal_648`、M2 `iLocal_431`、M3 `iLocal_816`、M4 `iLocal_647`、
-    M5 `iLocal_646`、M6 `iLocal_649`、M7 `iLocal_820`
-  - M4 用 `parent=M1 / parent_state=4` 嵌在 M1.4 内；`cross_edges[]` 单独存跨状态机写入
-  - 输出：`export/story/state_graph_023_multism.json`（35 节点 / 28 边 / 7 跨机边）
+  - 8 个源码账本分组：M1 `iLocal_648`、M2 `iLocal_431`、M3 `iLocal_816`、M4 `iLocal_647`、
+    M5 `iLocal_646`、M6 `iLocal_649`、M7 `iLocal_820`、M8 `sLocal_163.f_51.f_4`（配置选择器，不是时间 FSM）。
+  - 2026-11-30 `--check`：8 机 / 56 节点 / 53 机内边 / 14 跨机记录 / 57 写入。
   - 用法：`python -X utf8 tools\rdr2_state_graph_multism_023.py` / `--check`
+
+- `rdr2_state_graph_025.py` / `rdr2_state_graph_multism_025.py`  **025 瓦伦丁女杀手（`beat_dead_john`）单机 + 多状态机**：
+  - 真源：`raw/script_full/1491.50/beat_dead_john.c`（33,900 行）；主步骤 `iLocal_1026`（`func_66` switch L3283）。
+  - 单机 2026-11-30：10 状态 / 10 边；主链 `0→1→2→4→5→8→10→11`，`13/14` 是清理/善后（另有 9 次外部写入）。
+  - 多机 2026-11-30：**21 机 / 186 节点 / 234 机内边（含 20 条台词链）/ 96 跨机记录 / 269 写入**（21 个事件局部 switch lvalue 全进账本）。
+  - 反编译缺损：`func_312` 缺一个右花括号（L12977）。`rdr2_state_graph_source.py` 改为 tolerant brace pairing，
+    把未配对的 `{` 记进 `source_ledger.brace_defects` 并合成函数边界，不伪造状态边；119 个 beat 里 47 个有同类缺损。
+  - 输出：`export/story/state_graph_025.json`、`export/story/state_graph_025_multism.json`。
+  - 用法：`python -X utf8 tools\rdr2_state_graph_025.py [--check]`；`python -X utf8 tools\rdr2_state_graph_multism_025.py [--check]`。
+  - 工作台**重启**后：状态机 → 025 → `JSON`（主链）/ `嵌套`（21 机总览）。
+  - 新增事件只需在 `rdr2_state_graph_build.py` 的 `CONFIG` 里加 `beat/source/order/cn/primary/curated_values`，
+    再提供同名 `rdr2_state_graph_<key>.py` 的 `build()` 作为语义种子；seed 由 `importlib` 动态加载。
+
 - `rdr2_state_graph_multism.py`  **渲染多状态机 JSON**（深色 SVG）：
   - 读 `layout` 的框/节点坐标；不写死事件
+  - 布局：**4 列**、节点 460×165、横/纵间距 **100/85px**（旧 5 列/50/30 太挤，边和标签没有通道）；
+    025 画布 2480×17,645，`全部机` 仍是纵向长图
+  - **机内边正交避障路由**：候选路径只走机框内通道、边框外圈和拐角；
+  - **端口角色固定**：出边只从右/下中点离开，入边只进左/上中点；
+    “同一边又入又出”从结构上不可能，端口冲突恒 0；直连 0 折优先，
+    同角色端口复用时按 `拐弯*100 + 长度*0.01` 取舍。
+  - **并行边分道**：通道取**自由缝隙中心**（不再贴着方框 24px 走），
+    额外生成 ±7px（竖）/±5px（横）车道 + 共线重叠计罚；
+    最后对仍重叠的内部线段平移一个车道（端口/拐折数不变）。025 首次渲染约 2.4s。
+  - **边框避让**：出/入端口必须先垂直向外再拐弯；`_border_hit` 逐段拒绝与任意节点矩形
+    边框共线重叠的线段（贴边竖线/横线也算失败）。
+  - **初值**：`INIT → 目标` 不画长途线，改画在目标节点上方的“初值 Lxxx”小标记，
+    避免被误读成从上排节点指回来的反向边。
+  - **自增白名单**：`iLocal_1173++` 在 M13 每个 case 末尾各出现一次，按源码证据解析为
+    下一段（0→1→2→3→4），不再画“下一段/DYNAMIC”汇合节点；其他变量默认仍保留 DYNAMIC。
+  - **每机文案**：025 的 21 台分组文案在 `tools/copy_025/*.json`（M1…M21 与 `_dynamic.json`），
+    build 时深合并；节点标题/详情、初值含义、机框说明、跨机/机内边标签都在这里，
+    2026-11-30 已做到 0 处“玩法待核”、0 条“源码条件满足”边标签。
+  - `--check`：拒绝穿过非端点节点的边（fallback 必须 0），打印端口冲突数
+    （2026-11-30：025 234/0、023 45/0、050 78/0，端口冲突均为 0）。
+  - 跨机边仍画进 SVG，但工作台聚焦视图隐藏，只有「全部机」库存视图显示
   - 实线=机内，金虚线=跨状态机写入，紫点线=推断，自环单独画
   - 用法：`python -X utf8 tools\rdr2_state_graph_multism.py --json <json> --out <svg>`
-  - 校验：`--check`
-  - 工作台：状态机 → 023 → `嵌套`；根视图 7 机总览，双击 `4 事件开始`（M1.4）进入 M4，`← 返回外层`/ESC。
+  - 校验：`--check`（含路由闸门）
+  - 工作台：状态机 → 023/025 → `嵌套`；默认同屏 **根机 + 主事件机**（025 为 M2+M1），
+    双击父节点聚焦子机，`← 返回外层` 回同屏；`全部机` 才看全量账本分组（聚焦视图隐藏跨机边）。
   - JSON 在 `D:\BrainMaker\大镖客2解包分析\export\story\state_graph_023_multism.json`，
     **不在 git 工作树**；HTML/生成器/渲染器在 `Source\tools\`，当前未跟踪，等用户提交。
 
 
-## 随机事件可读性与一致性体检（2026-11-28 深夜）
+## 随机事件可读性与一致性体检（2026-11-28 深夜，历史快照）
+
+> **2026-11-29重审推翻旧PASS：** 本节原数字/范围不能作当前验收结论。最新入口和严格欠账见下节，以及[持续补缺台账](../docs/任务与剧情/RDR2_050_023_解析补缺_20261129.md)；`--quality`和独立监督尚未通过。
 
 - `_check_state_graph_source.py`  **状态机四方对账**（源码写入 ↔ parser ↔ 手绘图 ↔ 逐行注释）。
   - 账本：主 switch 内每一次 `iLocal_XXX = N`（含 `++/--`）+ switch 外监视器/外部函数写入；
@@ -770,13 +806,13 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
     节点 `case N L####` 是否对得上；parser 的 transitions 与图按变体/重复分账；
     节点框两两不重叠；边标签禁用 `否则/guard/tick/case`；
   - 输出：`_scratch/state_consistency_<050|023>.md`（硬冲突/复核/口径说明 + 写入全表）；
-  - 用法：`python -X utf8 tools\_check_state_graph_source.py --all`（`--strict` 连复核项一起算失败）
-  - 类别：只读断言（秒级；退出码 1 = 有硬冲突）
-  - 当前：050（32 次写入，含补上的 L550/L3097；25 边/3 监视器/17 态）PASS；
-    023（24 次写入；12 态/13 边）PASS。
+  - 用法：`python -X utf8 tools\_check_state_graph_source.py --all [--no-write]`（`--strict` 连复核项一起算失败）
+  - 类别：只读断言（秒级；退出码 1 = 有硬冲突）；默认写 `_scratch` 报告，监督复核请加 `--no-write`
+  - 当前（2026-11-30）：050（25 边/3 监视器/17 态）base PASS；023（12 态/13 边）base PASS；
+    严格口径仍 FAIL（050 47 待核 + 17 旧图标题；023 39 + 5），不是结构冲突。
 
-- `_check_event_docs.py`  **随机事件文档总闸门**：顺序调用上面两个体检，任一失败即 exit 1。
-  - 用法：`python -X utf8 tools\_check_event_docs.py`（`--strict` 连复核项/全量空白一起算失败）
+- `_check_event_docs.py`  **随机事件文档总闸门**：按 6 轴顺序调用（状态/可读性/阅读器/语义/命名/章节），任一失败即 exit 1。
+  - 用法：`python -X utf8 tools\_check_event_docs.py`（`--documents-only` 只查章节；`--quality` 含 strict/quality）
   - 类别：只读断言（秒级；交付前跑这一条就够）
 
 - `_check_beat_readability.py`  **逐行注释可读性体检**（口径 = `docs/随机事件文档_工作标准.md §4.1.3`）。
@@ -788,3 +824,24 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
     函数首行摘要 050 **878/878**、023 **759/759**。全量非空代码行 **18,798/18,798、16,431/16,431 = 100%**。
     模板空话（`系统处理一项/执行一个步骤/重复这一段…`）050 **524 = 5.2%**、023 **471 = 5.6%**；
     `--quality` 会把模板空话算硬失败，用于逐段清零；默认模式只报提示。
+
+## 050/023严格补缺工具（2026-11-29，进行中）
+
+> 下列测试程序自身的PASS不等于事件完成；真实命名/状态控制流欠账仍由quality/strict阻塞，独立监督尚未PASS。
+
+| 脚本 | 输入 | 输出 | 类别 |
+|---|---|---|---|
+| [rdr2_var_audit.py](rdr2_var_audit.py) | 两事件真源、阅读器快照、[命名真身](rdr2_beat_names.json) | var/temp/param/func/field全量CSV与缺陷报告；`--no-write`只输出stdout | 源侧审计；`--strict`核精确证据，`--quality`还拒绝剩余待核/auto |
+| [_check_var_audit.py](_check_var_audit.py) | 合成源码/证据/行段scope | 正负回归PASS/FAIL，无真实数据写入 | 只读体检 |
+| [_check_event_docs.py](_check_event_docs.py) | 源账本/可读性/阅读器/语义/命名/两章真身及镜像 | **六轴**总检查；quality强制状态strict、命名quality、章节逐端点/出口/证据级及旧链覆写检查 | 正式总闸门，报告PASS不能代替监督 |
+| [_check_event_docs_regression.py](_check_event_docs_regression.py) | 合成完整章节、状态图和总闸门路由 | 节点/全部出口/边端点/行号/错OCR/Jump分级/三轴遗漏正负回归 | 只读体检 |
+| [rdr2_event_chapters.py](rdr2_event_chapters.py) | 最新源码账本、真实对白库存、人工核实的结果判据 | 两章docs真身与既有D盘镜像；--check逐字重算；--publish语义欠账拒发 | 正式唯一章节重建/发布前置入口，旧gen_entries/build_all不获验收 |
+| [_check_reader_names.js](_check_reader_names.js) | 实际[阅读器外壳](rdr2_script_viewer_shell.html)的命名/悬浮函数 | 按作用域参数替换、原名模式不串注、函数摘要不冒充已核、字段解释断言 | Node只读体检 |
+| [_check_beat_semantics.py](_check_beat_semantics.py) | 两事件源码、内存重建注释、人工语义约束 | 正例与注入错误负例、对白/逃离/计时全调用族覆盖 | 只读语义体检，不重建共享阅读器数据 |
+| [rdr2_state_graph_source.py](rdr2_state_graph_source.py) | 两事件C源码 | 内存Ledger：hash、全switch/写入、helper别名与转发欠账、调用关系 | 正式解析库 |
+| [rdr2_state_graph_build.py](rdr2_state_graph_build.py) | 源码账本、已核玩法标签 | 两事件多状态机JSON（经各事件薄入口调用） | 正式生成库，不将旧图种子当源码 |
+| [rdr2_state_graph_050.py](rdr2_state_graph_050.py) | 050源码与单图解释 | 单图JSON证据、返回/清理/结束路径刷新 | 正式证据刷新 |
+| [_check_state_graph_regression.py](_check_state_graph_regression.py) | 合成源码oracle、两事件实图内存副本 | 覆盖/假边/假case/调用遗漏/哈希/Jump分级等正负回归 | 只读回归，无磁盘注入 |
+
+新增语义覆盖必须在阅读器构建链末尾应用，不能再被旧监督快照或通用清洗覆盖。
+函数编号解释必须带beat作用域；不同事件同号函数不共享玩法意义。

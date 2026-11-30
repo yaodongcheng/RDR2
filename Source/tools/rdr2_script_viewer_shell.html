@@ -227,16 +227,58 @@ function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g
 function escAttr(t){return esc(String(t==null?'':t)).replace(/"/g,'&quot;');}
 let RENAME={},RENAME_KEYS=[],RENAMED=false;
 function namesOf(){return (DATA&&DATA.names)||{};}
+function aliasValue(entry){
+  if(typeof entry==='string') return entry;
+  if(entry&&typeof entry==='object') return typeof entry.alias==='string'?entry.alias:(typeof entry.name==='string'?entry.name:'');
+  return '';
+}
+function pendingName(entry){const alias=aliasValue(entry);return !alias||/^(待核_|待定函数_)/.test(alias);}
 function aliasOf(n){return (RENAMED&&RENAME[n])?RENAME[n]:n;}
+const SOURCE_SYMBOL_PATTERN=String.raw`\b(?:[iufbsv](?:Local_|Var|Param|ScriptParam_)\d+|Global_\d+)(?:\s*\[[^\]\n]+\])?(?:(?:\s*(?:\.|->)\s*f_\d+)(?:\s*\[[^\]\n]+\])?)*`;
+function symbolKey(n){return String(n).replace(/\/\*.*?\*\//g,'').replace(/\s+/g,'').replace(/->/g,'.');}
+function symbolRoot(n){const m=String(n).match(/^[iufbsv](?:Local_|Var|Param|ScriptParam_)\d+|^Global_\d+/);return m?m[0]:'';}
+function functionAtLine(ln){
+  let scope='main';
+  for(const [fn,start] of Object.entries((DATA&&DATA.funcs)||FUNC||{}).sort((a,b)=>a[1]-b[1])){
+    if(start>ln) break; scope=fn==='__SCRIPT'?'main':fn;
+  }
+  return scope;
+}
+function noReferenceProofHtml(name,ln){
+  const records=(namesOf().evidence||{})[functionAtLine(ln)+'::'+name]||[];
+  const proof=records.find(x=>x.kind==='unused-in-function');
+  if(!proof) return '';
+  const risks=Array.isArray(proof.storage_flags)?proof.storage_flags:[];
+  return '<div class="d">零显式引用证明：完整函数体 L'+esc(String(proof.body_start_line))+'–L'+esc(String(proof.end_line))+
+    '；仅对应当前反编译源码，不证明ABI未读或实参求值无副作用。<br>体SHA：<code style="overflow-wrap:anywhere">'+esc(String(proof.body_sha256||''))+
+    '</code><br>存储风险：'+esc(risks.length?risks.join('；'):'本证书未检出所列存储逃逸模式（不是物理ABI保证）')+'</div>';
+}
+function fieldRecord(n,ln){
+  const canonical=symbolKey(n).replace(/\[[^\]]+\]/g,'[]');
+  if(!/\.f_\d+/.test(canonical)) return null;
+  let scope=/^Global_/.test(canonical)?'global':'script';
+  if(/^[iufbsv](?:Var|Param)/.test(canonical)) scope=functionAtLine(ln);
+  return (namesOf().fields||{})[scope+'::'+canonical]||null;
+}
 function aliasAt(n,ln){
+  if(RENAMED){
+    const field=fieldRecord(n,ln);
+    if(field){
+      const indices=(String(n).match(/\[[^\]]+\]/g)||[]).map(x=>x.replace(/\/\*.*?\*\//g,'').replace(/\s+/g,'')).join('');
+      return (aliasValue(field)||n)+indices;
+    }
+    const root=symbolRoot(n);
+    if(root&&root!==n) return aliasAt(root,ln)+n.slice(root.length);
+  }
   if(RENAMED&&ln){
-    const sc=(namesOf().scopes||[]).find(s=>ln>=s.from&&ln<=s.to);
-    if(sc&&sc.vars&&sc.vars[n]) return sc.vars[n];
+    const sc=(namesOf().scopes||[]).find(s=>ln>=s.from&&ln<=s.to&&s.vars&&s.vars[n]);
+    if(sc&&sc.vars&&aliasValue(sc.vars[n])) return aliasValue(sc.vars[n]);
   }
   return aliasOf(n);
 }
 function autoVar(label){
   if(!label) return '';
+  if(!/计时|冷却|坐标|地图标记|BLIP/i.test(String(label))) return '';
   let s=String(label).replace(/^系统/,'');
   s=s.split('：')[0].split('（')[0].split('，')[0].trim();
   s=s.replace(/^(这个|一个|临时|声明)/,'').trim();
@@ -288,7 +330,7 @@ function buildRename(){
     used.add(a); RENAME[name]=a;
   };
   for(const k in V){
-    let a=(core.v&&core.v[k])||autoVar(V[k].l);
+    let a=aliasValue(core.v&&core.v[k])||autoVar(V[k].l);
     if(!a) a='待核_'+k;
     add(k,a);
   }
@@ -297,7 +339,8 @@ function buildRename(){
   for(const k in FN){const v=(F[k]&&F[k].v)||'';cnt[v]=(cnt[v]||0)+1;}
   for(const k in FN){
     const m=F[k]||{};
-    let a=(core.f&&core.f[k])||shortH(m.h)||autoFunc(m.v);
+    // 自动函数摘要不能冒充人工别名；与命名审计同一口径。
+    let a=aliasValue(core.f&&core.f[k])||'';
     if(!a) a='待定函数_'+k.replace(/^func_/,'');
     const num=k.replace(/^func_/,'');
     if(!(core.f&&core.f[k])&&cnt[m.v||'']>2&&!a.endsWith('_'+num)) a=a+'_'+num;
@@ -306,7 +349,7 @@ function buildRename(){
   const temp={i:'临时整数',f:'临时小数',v:'临时坐标',u:'临时值',b:'临时开关',s:'临时字符串'};
   const seen=new Set();
   for(const line of ROWS){
-    const re=/\b([iufbsv])Var(\d+)\b/g; let m;
+    const re=/\b([iufbsv])(?:Var|Param)(\d+)\b/g; let m;
     while((m=re.exec(line))){
       const name=m[0]; if(seen.has(name)) continue; seen.add(name);
       add(name,'待核_'+name);
@@ -316,32 +359,23 @@ function buildRename(){
 }
 function renameText(t,ln){
   if(!RENAMED||!t) return t;
-  let s=String(t);
-  for(const k of RENAME_KEYS){
-    if(s.indexOf(k)<0) continue;
-    s=s.replace(new RegExp('\\b'+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),function(){return aliasAt(k,ln);});
-  }
-  return s;
+  const tokens=new RegExp(SOURCE_SYMBOL_PATTERN+String.raw`|\bfunc_\d+\b`,'g');
+  return String(t).replace(tokens,m=>/^func_/.test(m)?aliasOf(m):aliasAt(m,ln));
 }
 function hi(code,ln){
-  let s=esc(code);
-  s=s.replace(/(\/\/[^\n]*)/g,'<span class="c">$1</span>');
-  s=s.replace(/("(?:[^"\\]|\\.)*")/g,'<span class="s">$1</span>');
-  s=s.replace(/\b(if|else|for|while|switch|case|default|break|return|void|int|float|bool|char|var|Vector3|struct|true|false)\b/g,'<span class="k">$1</span>');
-  s=s.replace(/\b([A-Z][A-Z0-9_]*::[A-Z0-9_]+)/g,'<span class="nat">$1</span>');
-  s=s.replace(/\b(func_\d+)\b/g,function(m){
-    return '<a class="fl" data-f="'+m+'">'+esc(aliasOf(m))+'</a>';});
-  s=s.replace(/\b((?:[iufbsv]Local_\d+)(?:\[\d+\])?)\b/g,function(m0,g1){
-    const v=g1.replace(/\[\d+\]$/,'');
-    return '<span class="vr" data-v="'+v+'">'+esc(aliasAt(v,ln)+g1.slice(v.length))+'</span>';});
-  s=s.replace(/\b(Global_\d+)\b/g,function(m){
-    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
-  s=s.replace(/\b([iufbsv]Var\d+)\b/g,function(m){
-    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
-  s=s.replace(/\b([iufbsv]Param\d+)\b/g,function(m){
-    return '<span class="vr" data-v="'+m+'">'+esc(aliasAt(m,ln))+'</span>';});
-  s=s.replace(/\b(joaat)\b/g,'<span class="k">$1</span>');
-  return s;
+  // 先从原始源码识别完整符号，再转义；不在已生成的HTML上反复套替换。
+  const tokens=new RegExp(String.raw`\/\/[^\n]*|\/\*[^]*?\*\/|"(?:[^"\\]|\\.)*"|\b[A-Z][A-Z0-9_]*::[A-Z0-9_]+\b|\bfunc_\d+\b|`+SOURCE_SYMBOL_PATTERN+String.raw`|\b(?:if|else|for|while|switch|case|default|break|return|void|int|float|bool|char|var|Vector3|struct|true|false|joaat)\b`,'g');
+  let out='',last=0,m;
+  while((m=tokens.exec(String(code)))){
+    const token=m[0];out+=esc(String(code).slice(last,m.index));last=tokens.lastIndex;
+    if(/^\/\//.test(token)||/^\/\*/.test(token)) out+='<span class="c">'+esc(token)+'</span>';
+    else if(token[0]==='"') out+='<span class="s">'+esc(token)+'</span>';
+    else if(/^[A-Z][A-Z0-9_]*::/.test(token)) out+='<span class="nat">'+esc(token)+'</span>';
+    else if(/^func_\d+$/.test(token)) out+='<a class="fl" data-f="'+token+'">'+esc(aliasOf(token))+'</a>';
+    else if(symbolRoot(token)) out+='<span class="vr" data-v="'+escAttr(symbolKey(token))+'">'+esc(aliasAt(token,ln))+'</span>';
+    else out+='<span class="k">'+esc(token)+'</span>';
+  }
+  return out+esc(String(code).slice(last));
 }
 function rowHtml(ln){
   const n=NOTES[ln], code=ROWS[ln-1];
@@ -372,33 +406,40 @@ function tipHtml(el){
       const note=(namesOf().func_notes||{})[f];
       return '<b>'+esc(aliasOf(f))+'</b><div class="d">本地函数'+(RENAMED&&aliasOf(f)!==f?' · 原名 '+f:'')+(ln?(' · 定义在第 '+ln+' 行 · 点一下跳到定义'):'（没有现成说明）')+'</div>'+(note?'<div class="h">'+esc(note)+'</div>':'');
     }
-    let h='<b>'+esc(aliasOf(f))+'</b> · '+esc(d.v||'');
+    const manual=!pendingName((namesOf().funcs||{})[f]);
+    let h='<b>'+esc(aliasOf(f))+'</b> · '+(manual?'人工命名（源码证据见下）':'待核：尚未逐函数确认输入、输出和副作用');
     const bits=[];
     if(RENAMED&&aliasOf(f)!==f) bits.push('原名 '+f);
     if(d.n) bits.push('定义在第 '+d.n+' 行');
-    if(d.a) bits.push(d.a+' 个参数'+(d.p&&d.p.length?'（'+d.p.join('、')+'）':''));
+    if(d.a) bits.push(d.a+' 个输入/输出项（按定义行作用域解释，不沿用自动参数名）');
     if(d.c) bits.push('全文用到 '+d.c+' 处');
     bits.push('点一下跳到定义');
     h+='<div class="d">'+bits.join(' · ')+'</div>';
     const fnNote=(namesOf().func_notes||{})[f];
-    if(fnNote) h+='<div class="h">'+esc(fnNote)+'</div>';
+    if(fnNote) h+='<div class="h">人工说明：'+esc(fnNote)+'</div>';
+    const proof=(namesOf().evidence||{})[f+'::'+f]||[];
+    h+='<div class="d">'+(proof.length?'源码证据：'+proof.map(x=>'L'+x.line).join('、'):'精确源码证据待补；自动摘要不作为已核解释')+'</div>';
     return h;
   }
   if(v){
     const vln=+(el.closest&&el.closest('.line')?el.closest('.line').dataset.ln:0)||0;
     const valias=aliasAt(v,vln);
-    if(String(valias).startsWith('待核_')){
-      const dd=(M.vars||{})[v];
-      return '<b>'+esc(valias)+'</b><div class="d">未核：只有类型/原名，尚未从函数体确认玩法作用'+(dd?'（原说明不可信）':'')+'</div>';
+    if(/\.f_\d+|->f_\d+/.test(v)){
+      const field=fieldRecord(v,vln);
+      return '<b>'+esc(valias)+'</b><div class="d">'+(field&&!pendingName(field)?'人工字段说明：'+esc(field.note||'字段作用说明待补'):'待核：'+esc((field&&field.note)||'此字段尚未确认值域、读写方向和玩法后果；容器别名不能代替字段解释'))+'</div>';
     }
-    if(/^[iufbsv]Var\d+$/.test(v)){
-      const note=(namesOf().notes||{})[v];
-      return '<b>'+esc(valias)+'</b><div class="d">当前作用域已命名（scope） · 原名 '+v+(note?' · '+esc(note):'')+'</div>';
+    // 可信度由当前符号/行段决定，不能依赖“中文名/原名”显示开关。
+    if(/^[iufbsv](?:Var|Param)\d+$/.test(v)){
+      const sc=(namesOf().scopes||[]).find(s=>vln>=s.from&&vln<=s.to&&s.vars&&s.vars[v]);
+      if(!sc||pendingName(sc.vars[v])) return '<b>'+esc(valias)+'</b><div class="d">待核：'+esc((sc&&sc.notes&&sc.notes[v])||'此函数作用域尚无玩法解释；不套用其他函数同名符号的说明')+'</div>';
+      const note=(sc.notes&&sc.notes[v])||(/Var/.test(v)?(namesOf().notes||{})[v]:'')||'';
+      return '<b>'+esc(valias)+'</b><div class="d">当前行段人工命名 · 原名 '+esc(v)+(note?' · '+esc(note):' · 输入/输出作用说明待补')+'</div>'+noReferenceProofHtml(v,vln);
     }
-    if(/^[iufbsv]Param\d+$/.test(v)){
-      const sc=(namesOf().scopes||[]).find(s=>vln>=s.from&&vln<=s.to);
-      const pnote=sc&&sc.notes?sc.notes[v]:'';
-      return '<b>'+esc(valias)+'</b><div class="d">函数参数 · 原名 '+v+(pnote?' · '+esc(pnote):(valias===v?' · 未核（没有可信参数说明）':' · 当前作用域已命名'))+'</div>';
+    const entry=(namesOf().vars||{})[v];
+    const manual=!pendingName(entry);
+    const automatic=entry?'':autoVar(((M.vars||{})[v]||{}).l);
+    if(!manual&&!automatic){
+      return '<b>'+esc(valias)+'</b><div class="d">待核：尚未从源码确认玩法作用，原自动说明不作为证据</div>';
     }
     const d=(M.vars||{})[v];
     if(!d){
@@ -406,13 +447,13 @@ function tipHtml(el){
       return '<b>'+esc(valias)+'</b><div class="d">变量（没有现成说明）</div>';
     }
     const note=(namesOf().notes||{})[v];
-    let h='<b>'+esc(valias)+'</b> · '+esc(renameText(note||d.l||'',vln));
+    let h='<b>'+esc(valias)+'</b> · '+(manual?'人工说明：':'自动说明（未人工核）：')+esc(renameText(note||d.l||'',vln));
     const bits=[];
     if(RENAMED&&valias!==v) bits.push('原名 '+v);
     if(d.g) bits.push('RDR2 全局变量');
     else bits.push('第 '+(d.n||'?')+' 行声明');
     if(d.v) bits.push('第 '+d.al+' 行赋值 = '+esc(d.v));
-    if(d.c) bits.push('全文出现 '+d.c+' 处');
+    if(d.c) bits.push('源码符号出现 '+d.c+' 处（含声明）');
     if(!d.g) bits.push(d.al?'点一下跳到赋值行':'点一下跳到声明');
     h+='<div class="d">'+bits.join(' · ')+'</div>';
     return h;
@@ -584,8 +625,9 @@ function statText(){
   if(m&&m.no) bits.push('第 '+m.no+'/'+totalEvents()+' 个', m.type+'·'+m.cn);
   else if(m) bits.push('工具脚本 · '+m.cn);
   bits.push(DATA.beat, ROWS.length.toLocaleString()+' 行');
-  if(m&&m.cur) bits.push('人工 '+m.cur+' 条');
-  bits.push(Object.keys(NOTES).length.toLocaleString()+' 行有注释');
+  if(m&&m.cur) bits.push('人工登记校订 '+m.cur+' 条（不等于已验收）');
+  if((DATA.quality||{}).status==='draft') bits.unshift('草稿 · 监督未通过');
+  bits.push(Object.keys(NOTES).length.toLocaleString()+' 行有注释（仅覆盖计数）');
   return bits.join(' · ')+(onlyAnnotated?'（已过滤）':'');
 }
 function setPick(name){
@@ -609,7 +651,7 @@ function renderPkChips(){
 }
 function pkRow(m){
   const cur=DATA&&DATA.beat===m.id?' cur':'';
-  const st=m.cur?('<span class="pk-st man">人工 '+m.cur+'</span>')
+  const st=m.cur?('<span class="pk-st man" title="仅表示有登记校订，不代表该事件已验收">校订 '+m.cur+'</span>')
                 :('<span class="pk-st auto">'+(m.no?'自动':'工具')+'</span>');
   return '<div class="pk-row'+cur+'" data-beat="'+m.id+'">'
     +'<span class="pk-no">'+(m.no?pad3(m.no):'—')+'</span>'
@@ -636,7 +678,7 @@ function renderPkList(){
   if(PK.sel>=pool.length)PK.sel=0;
   $('#pklist').innerHTML=h||'<div class="pk-sep">没有匹配的事件</div>';
   const evs=MAN.filter(m=>m.no), man=evs.filter(m=>m.cur).length;
-  $('#pksum').textContent='共 '+evs.length+' 个 · 已人工 '+man+' · 待分析 '+(evs.length-man);
+  $('#pksum').textContent='共 '+evs.length+' 个 · 有校订条目 '+man+' · 尚无校订 '+(evs.length-man)+'（均非验收计数）';
   paintSel();
 }
 function paintSel(mode){

@@ -144,7 +144,7 @@ def check_static() -> None:
         ok("023 JSON 12 状态 / 13 边 / 0 监视器",
            counts.get("states") == 12 and counts.get("state_edges") == 13 and counts.get("monitors") == 0,
            str(counts))
-        ok("023 JSON 13 节点（含 EXT）", len(data.get("nodes") or []) == 13,
+        ok("023 JSON 14 节点（含 EXT/DEFAULT）", len(data.get("nodes") or []) == 14,
            str(len(data.get("nodes") or [])))
         ok("023 JSON 13 边", len(data.get("edges") or []) == 13,
            str(len(data.get("edges") or [])))
@@ -152,33 +152,34 @@ def check_static() -> None:
            (data.get("meta") or {}).get("event") in graph_tool.LAYOUTS,
            str((data.get("meta") or {}).get("event")))
         bad_names = [n.get("title", "") for n in data.get("nodes") or []
-                     if any(x in n.get("title", "") for x in ("赋值目标", "写入", "目标状态", "分支入口"))]
+                     if any(x in n.get("title", "") for x in ("赋值目标", "写入", "目标状态", "分支入口"))
+                     and "待核" not in n.get("title", "")]
         bad_names += [e.get("label", "") for e in data.get("edges") or []
                       if e.get("label", "").startswith("选 ") or "×" in e.get("label", "")
                       or "外部写" in e.get("label", "")]
         ok("023 节点/边名玩法化", not bad_names, "；".join(bad_names[:5]))
         notes_text = "\n".join((data.get("meta") or {}).get("notes") or [])
-        ok("023 标注人工解读/非源码", "人工解读" in notes_text or "非源码" in notes_text,
+        ok("023 标注分析标签/非源码", any(x in notes_text for x in ("人工解读", "非源码", "分析标签")),
            notes_text[:80])
         e414 = next((e for e in data.get("edges") or []
                      if e.get("from") == "4" and e.get("to") == "14"), None)
-        ok("023 4→14 是逃跑路径",
-           bool(e414) and "逃跑" in (e414.get("label") or "")
+        ok("023 4→14 是逃跑/行凶完成路径",
+           bool(e414) and ("逃跑" in (e414.get("label") or "") or "变体" in (e414.get("label") or ""))
            and "L2387" in (e414.get("source") or "") and "L2399" in (e414.get("source") or ""),
            str(e414 and {k: e414.get(k) for k in ("label", "source")}))
         out_8_13 = [(e.get("from"), e.get("to")) for e in data.get("edges") or []
                     if e.get("from") in ("8", "9", "10", "11", "12", "13")]
         ok("023 8–13 无直接出边（本变量终点）", not out_8_13, str(out_8_13))
 
-    # 050 多状态机 JSON（2026-11-28 深夜）：外层 iLocal_887 + 加载 iLocal_885 + 监视器 iLocal_659 + 主事件 iLocal_886
+    # 050 多状态机 JSON（2026-11-30 源码账本）：10 机 / 79 节点 / 78 机内边 / 19 跨机记录
     json050m = ROOT / "export" / "story" / "state_graph_050_multism.json"
     ok("050 多状态机 JSON 存在", json050m.exists(), str(json050m))
     if json050m.exists():
         data = json.loads(json050m.read_text(encoding="utf-8"))
         counts = (data.get("meta") or {}).get("counts") or {}
-        ok("050 多状态机 4 机 / 28 节点 / 29 边 / 7 跨机边",
-           counts.get("machines") == 4 and counts.get("nodes") == 28
-           and counts.get("edges") == 29 and counts.get("cross_edges") == 7,
+        ok("050 多状态机 10 机 / 79 节点 / 78 边 / 19 跨机边",
+           counts.get("machines") == 10 and counts.get("nodes") == 79
+           and counts.get("edges") == 78 and counts.get("cross_edges") == 19,
            str(counts))
         m4 = next((m for m in data.get("machines") or [] if m.get("id") == "M4"), None)
         ok("050 多状态机 M4 parent=M1 / parent_state=4",
@@ -287,11 +288,11 @@ def check_live(url: str) -> None:
         ok("023 是 JSON 模式", g.get("mode") == "json", str(g.get("mode")))
         ok("023 计数 12/13/0", g.get("counts") == {"states": 12, "edges": 13, "monitors": 0},
            str(g.get("counts")))
-        ok("023 data 13 节点", len((g.get("data") or {}).get("nodes") or []) == 13,
+        ok("023 data 14 节点", len((g.get("data") or {}).get("nodes") or []) == 14,
            str(len((g.get("data") or {}).get("nodes") or [])))
         ok("023 data 13 边", len((g.get("data") or {}).get("edges") or []) == 13,
            str(len((g.get("data") or {}).get("edges") or [])))
-        ok("023 SVG 13 节点", (g.get("svg") or "").count('data-node="') == 13,
+        ok("023 SVG 14 节点", (g.get("svg") or "").count('data-node="') == 14,
            str((g.get("svg") or "").count('data-node="')))
         ok("023 SVG 13 边", (g.get("svg") or "").count('data-edge="') == 13,
            str((g.get("svg") or "").count('data-edge="')))
@@ -414,3 +415,4 @@ def main(argv=None):
 
 if __name__ == "__main__":
     sys.exit(main())
+

@@ -1,0 +1,26 @@
+{
+  "machine_names": {"iLocal_1178": "被扛押送台词步进"},
+  "machine_copy": {
+    "iLocal_1178": {
+      "0": ["0 女人说被扛A/囚禁A", ["被扛：WOMAN_CARRIED_A（L9720–9724）", "囚禁：JAILED_WOMAN_A（L9880–9884）"]],
+      "1": ["1 女人说被扛B/囚禁C", ["被扛：WOMAN_CARRIED_B（L9725–9728）", "囚禁：JAILED_WOMAN_C（L9885–9889）"]],
+      "2": ["2 女人说被扛C/囚禁D", ["被扛：WOMAN_CARRIED_C（L9729–9732）", "囚禁：JAILED_WOMAN_D（L9890–9898）"]],
+      "3": ["3 女人说被扛D/重播A", ["被扛：WOMAN_CARRIED_D（L9733–9738）", "囚禁：重播 WOMAN_CARRIED_A（L9899–9909）"]],
+      "4": ["4 女人说被扛E/重播B", ["被扛：WOMAN_CARRIED_E（L9739–9744）", "囚禁：重播 WOMAN_CARRIED_B（L9910–9919）"]],
+      "5": ["5 女人说被扛F/重播C", ["被扛：WOMAN_CARRIED_F（L9745–9749）", "囚禁：重播 WOMAN_CARRIED_C（L9920–9932）"]],
+      "6": ["6 女人说被扛G/重播D", ["被扛：WOMAN_CARRIED_G（L9750–9754）", "囚禁：重播 WOMAN_CARRIED_D（L9933–9948）"]],
+      "7": ["7 女人说被扛H/重播E", ["被扛：WOMAN_CARRIED_H（L9755–9759）", "囚禁：重播 WOMAN_CARRIED_E（L9949–9965）"]],
+      "8": ["8 女人说被扛I/警长喝止", ["被扛：WOMAN_CARRIED_I（L9760–9767）", "囚禁：警长播 JAILED_SHUT_IT（L9966–9972）"]],
+      "9": ["9 女人说被扛J/重播F", ["被扛：WOMAN_CARRIED_J（L9768–9774）", "囚禁：重播 WOMAN_CARRIED_F（L9973–9983）"]],
+      "10": ["10 警长播押回 WALKBACK_A", ["警长播 WALKBACK_A（L9984–9991）", "室内不播；撤惊动"]],
+      "11": ["11 女人播囚禁 E", ["JAILED_WOMAN_E（L9992–9995）", "置 iLocal_1168 bit16"]],
+      "12": ["12 女人重播被扛 G", ["重播 WOMAN_CARRIED_G（L9996–10006）", "未说 G 才播；间隔 2.0"]],
+      "13": ["13 女人重播被扛 H", ["重播 WOMAN_CARRIED_H（L10007–10017）", "未说 H 才播；间隔 4.0"]],
+      "14": ["14 女人播囚禁 B", ["JAILED_WOMAN_B（L10018–10022）", "间隔 6.0；置 bit2"]],
+      "15": ["15 女人待机播囚禁 F", ["JAILED_WOMAN_F（L10023–10037）", "需 IDLES 片段，否则直接 return"]]
+    }
+  },
+  "init_notes": {"iLocal_1178": "初值 0：台词序列第一步，A 表被扛首句/B 表囚禁首句"},
+  "machine_notes": {"iLocal_1178": "纯台词步进：A 表玩家扛女人、B 表警长扛女人回牢；每拍播 1 句并写间隔，不改主步骤。"},
+  "increment_edges": {}
+}

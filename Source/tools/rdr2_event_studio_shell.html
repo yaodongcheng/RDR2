@@ -305,6 +305,8 @@ main{height:calc(100% - 50px);min-height:0}
       <button id="gr-next" class="btn" title="下一个事件">›</button>
       <input id="gr-search" type="search" placeholder="搜索状态 / 边 / 源码行">
       <button id="gr-fit" class="btn ghost">适应窗口</button>
+      <button id="gr-all" class="btn ghost" title="显示全部账本分组（含选择器/计数器）">全部机</button>
+      <select id="gr-machine" class="btn ghost" style="display:none;max-width:260px" title="跳到任意账本分组（含 M6 异常监视）"></select>
       <button id="gr-zin" class="btn" title="放大">＋</button>
       <button id="gr-zout" class="btn" title="缩小">－</button>
       <button id="gr-reset" class="btn ghost">100%</button>
@@ -389,6 +391,8 @@ const state = {
   multismFocus: null,
   graphNatural: { w: 1900, h: 2400 },
   graphView: { x: 0, y: 0, k: 1 },
+  mview: null,
+  mviewContent: null,
   graphNodes: new Map(),
   graphEdges: new Map(),
   nodeKinds: new Set(),
@@ -452,7 +456,7 @@ function updatePickers() {
   if (e) {
     $("#st-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
     $("#gr-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
-    $("#st-open").href = "/script/index.html?beat=" + encodeURIComponent(e.beat);
+    $("#st-open").href = location.pathname + "#script?beat=" + encodeURIComponent(e.beat);
   }
   applyGraphModeButtons();
 }
@@ -805,6 +809,7 @@ function bindGraph() {
   $("#gr-next").addEventListener("click", () => stepEvent(1, "graph"));
   $("#gr-script").addEventListener("click", () => { setTab("script"); ensureScript(true); });
   $("#gr-fit").addEventListener("click", fitGraph);
+  $("#gr-all").addEventListener("click", showAllMachines);
   $("#gr-zin").addEventListener("click", () => zoomAt(1.18));
   $("#gr-zout").addEventListener("click", () => zoomAt(1 / 1.18));
   $("#gr-reset").addEventListener("click", resetGraphView);
@@ -822,7 +827,8 @@ function bindGraph() {
     if (e.button !== 0 || e.target.closest(".stage-foot,.stage-status")) return;
     // 点节点/边时不要抢 pointer capture，否则 click 会落到 stage 上，选不中节点。
     if (e.target.closest("g[data-node],g[data-edge]")) return;
-    state.drag = { x: e.clientX, y: e.clientY, vx: state.graphView.x, vy: state.graphView.y };
+    state.drag = { x: e.clientX, y: e.clientY, vx: state.graphView.x, vy: state.graphView.y,
+      mv: state.mview ? { x: state.mview.x, y: state.mview.y, w: state.mview.w } : null };
     state.moved = false;
     stage.classList.add("dragging");
     stage.setPointerCapture(e.pointerId);
@@ -831,6 +837,14 @@ function bindGraph() {
     if (!state.drag) return;
     const dx = e.clientX - state.drag.x, dy = e.clientY - state.drag.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) state.moved = true;
+    if (isVectorMode() && state.mview && state.drag.mv) {
+      const rect = stage.getBoundingClientRect();
+      const mv = state.drag.mv;
+      state.mview.x = mv.x - dx * mv.w / Math.max(1, rect.width);
+      state.mview.y = mv.y - dy * mv.w / Math.max(1, rect.width);
+      applyMultismView();
+      return;
+    }
     state.graphView.x = state.drag.vx + dx;
     state.graphView.y = state.drag.vy + dy;
     applyGraphView();
@@ -907,6 +921,7 @@ function setGraphStats(states, edges, monitors) {
 }
 function renderGraphJSON(payload, doFit) {
   state.graphMode = "json";
+  const _ms = $("#gr-machine"); if (_ms) _ms.style.display = "none";
   state.multismFocus = null;
   $("#gr-back").style.display = "none";
   $("#gr-json-only").style.display = "";
@@ -937,9 +952,15 @@ function renderGraphJSON(payload, doFit) {
   const vb = (svg.getAttribute("viewBox") || "0 0 1900 2400").split(/\s+/).map(Number);
   state.graphNatural = { w: vb[2] || 1900, h: vb[3] || 2400 };
   svg.removeAttribute("width"); svg.removeAttribute("height");
-  svg.setAttribute("width", state.graphNatural.w);
-  svg.setAttribute("height", state.graphNatural.h);
   svg.style.maxWidth = "none";
+  svg.style.overflow = "hidden";
+  svg.setAttribute("preserveAspectRatio", "none");
+  state.mviewContent = { x: 0, y: 0, w: state.graphNatural.w, h: state.graphNatural.h };
+  const _stage = $("#gr-stage").getBoundingClientRect();
+  state.mview = _expandToStage(state.mviewContent, _stage.width, _stage.height);
+  svg.setAttribute("width", Math.max(1, Math.round(_stage.width)));
+  svg.setAttribute("height", Math.max(1, Math.round(_stage.height)));
+  applyMultismView();
   const nodes = payload.data.nodes || [], edges = payload.data.edges || [];
   svg.querySelectorAll("g[data-node]").forEach((g) => {
     const id = g.getAttribute("data-node");
@@ -963,24 +984,61 @@ function renderGraphJSON(payload, doFit) {
   requestAnimationFrame(() => { if (doFit || payload.default_fit) fitGraph(); else resetGraphView(); });
 }
 
+function multismLinks(data) {
+  const machines = (data && data.machines) || [];
+  const byId = {};
+  machines.forEach((m) => { byId[m.id] = m; });
+  const links = [];
+  machines.forEach((m) => (m.contains || []).forEach((c) => {
+    if (byId[c.machine]) links.push({ parent: m, child: byId[c.machine], at: c.at_state });
+  }));
+  return { machines, byId, links };
+}
+function multismRootId(data) {
+  const machines = (data && data.machines) || [];
+  const explicit = data && data.meta && data.meta.root_machine;
+  if (explicit && machines.some((m) => m.id === explicit)) return explicit;
+  const root = machines.find((m) => !m.parent && (m.contains || []).length);
+  return root ? root.id : ((machines[0] || {}).id || "");
+}
+function multismLinkText(link) {
+  return link.parent.id + "." + link.at + " → " + link.child.id + "（" + (link.child.var || link.child.name || "") + "）";
+}
+
 function renderGraphMultism(payload, doFit) {
   state.graphMode = "multism";
   state.multismData = payload.data;
+  const msel = $("#gr-machine");
+  if (msel) {
+    msel.style.display = "";
+    msel.innerHTML = '<option value="">跳到分组…</option>' + payload.data.machines.map((m) =>
+      '<option value="' + esc(m.id) + '">' + esc(m.id + " · " + m.var + " · " + (m.name || "")) + "</option>").join("");
+    msel.value = "";
+    msel.onchange = () => {
+      const v = msel.value;
+      if (v) openMultism(v); else openMultism(null);
+    };
+  }
   state.multismFocus = null;
   state.graphData = null;
   state.graphNodes = new Map();
   state.graphEdges = new Map();
   state.selected = null;
   const c = payload.counts || {};
-  setGraphLabels("状态机", "节点", "跨机边");
+  const mlinks = multismLinks(payload.data);
+  const rootId = multismRootId(payload.data);
+  const linkText = mlinks.links.slice().sort((a, b) => ((a.parent.id === rootId) ? 0 : 1) - ((b.parent.id === rootId) ? 0 : 1)).slice(0, 4).map(multismLinkText).join("；");
+  setGraphLabels("账本分组", "节点", "跨机边");
   setGraphStats(c.machines || 0, c.nodes || 0, c.cross_edges || 0);
   $("#gr-mode").textContent = "多状态机";
   $("#gr-mode").className = "badge json";
   $("#gr-json-only").style.display = "none";
   $("#gr-back").style.display = "none";
-  $("#gr-note").innerHTML = "数据源：<code>" + esc(payload.json_path || "state_graph_023_multism.json") + "</code>" +
-    "<br>总览显示 7 个状态机；双击 <b>4 事件开始</b>（M1.4）进入内层 <b>M4 主事件</b>；ESC/← 返回总览。" +
-    "<br>机器 " + (c.machines || 0) + " · 节点 " + (c.nodes || 0) + " · 机内边 " + (c.edges || 0) +
+  $("#gr-note").innerHTML = "数据源：<code>" + esc(payload.json_path || "") + "</code>" +
+    "<br>共 " + mlinks.machines.length + " 个源码账本分组（含选择器/计数器，不全是时间 FSM）；根机 " + esc(rootId) +
+    "；默认只显示根机，双击带内层的节点进入子机" + (linkText ? "（" + esc(linkText) + "）" : "") +
+    "；「全部机」看全部；ESC/← 返回根机。" +
+    "<br>分组 " + (c.machines || 0) + " · 节点 " + (c.nodes || 0) + " · 机内边 " + (c.edges || 0) +
     " · 跨机边 " + (c.cross_edges || 0) +
     ((payload.note) ? "<br>" + esc(payload.note).replace(/\n/g, "<br>") : "");
   const host = $("#graph-host");
@@ -1001,10 +1059,10 @@ function renderGraphMultism(payload, doFit) {
   svg.querySelectorAll("g[data-edge]").forEach((g) => state.graphEdges.set(g.getAttribute("data-edge"), g));
   $("#gr-details").className = "detail-card empty";
   $("#gr-details").style.padding = "16px 10px";
-  $("#gr-details").innerHTML = "多状态机视图。<br>双击 M1 的 <b>4 事件开始</b> 打开内层 M4；<br>M4 是完整的子状态机，不是普通节点。";
+  $("#gr-details").innerHTML = "多状态机视图。<br>默认显示根机；双击带内层的节点打开子机；<br>其余分组用「全部机」查看。";
   $("#gr-status").textContent = (c.machines || 0) + " 个状态机 · " + (c.nodes || 0) + " 节点 · " +
     (c.edges || 0) + " 机内边 · " + (c.cross_edges || 0) + " 跨机边";
-  requestAnimationFrame(setMultismRoot);
+  setMultismRoot();
 }
 function fitMultismCanvas(w, h) {
   const stage = $("#gr-stage");
@@ -1015,21 +1073,97 @@ function fitMultismCanvas(w, h) {
   state.graphView.y = rect.height / 2 - (h / 2) * state.graphView.k;
   applyGraphView();
 }
+function focusMachines(ids) {
+  const svg = $("#graph-host svg");
+  if (!svg) return;
+  const keep = ids ? new Set(ids) : null;
+  svg.querySelectorAll("[data-machine]").forEach((g) => {
+    g.style.display = (!keep || keep.has(g.getAttribute("data-machine"))) ? "" : "none";
+  });
+  svg.querySelectorAll("[data-cross]").forEach((g) => { g.style.display = keep ? "none" : ""; });
+}
+function _expandToStage(r, sw, sh) {
+  const ar = sw / Math.max(1, sh);
+  let { x, y, w, h } = r;
+  if (w / h < ar) { const nw = h * ar; x -= (nw - w) / 2; w = nw; }
+  else { const nh = w / ar; y -= (nh - h) / 2; h = nh; }
+  return { x, y, w, h };
+}
+function applyMultismView() {
+  const svg = $("#graph-host svg");
+  if (!svg || !state.mview) return;
+  const v = state.mview;
+  svg.setAttribute("viewBox", v.x + " " + v.y + " " + v.w + " " + v.h);
+  $("#graph-host").style.transform = "translate(0px,0px) scale(1)";
+}
+function setMultismView(r) {
+  const svg = $("#graph-host svg");
+  if (!svg) return;
+  const stage = $("#gr-stage").getBoundingClientRect();
+  state.mviewContent = { x: r.x, y: r.y, w: r.w, h: r.h };
+  state.mview = _expandToStage(r, stage.width, stage.height);
+  state.graphView = { k: 1, x: 0, y: 0 };
+  svg.style.overflow = "hidden";
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.setAttribute("width", Math.max(1, Math.round(stage.width)));
+  svg.setAttribute("height", Math.max(1, Math.round(stage.height)));
+  applyMultismView();
+}
+function showFrameNative(vb) {
+  const p = String(vb).trim().split(/\s+/).map(Number);
+  setMultismView({ x: p[0], y: p[1], w: p[2], h: p[3] });
+}
+function showAllMachines() {
+  if (state.graphMode !== "multism" || !state.graphNatural) { fitGraph(); return; }
+  const n = state.graphNatural;
+  focusMachines(null);
+  showFrameNative("0 0 " + n.w + " " + n.h);
+  state.multismFocus = null;
+  $("#gr-back").style.display = "none";
+  const _ms = $("#gr-machine"); if (_ms) _ms.value = "";
+  const mlinks = multismLinks(state.multismData);
+  $("#gr-status").textContent = "全部：" + mlinks.machines.length + " 个账本分组（含选择器/计数器）";
+  $("#gr-details").className = "detail-card empty";
+  $("#gr-details").style.padding = "16px 10px";
+  $("#gr-details").innerHTML = "全部 " + mlinks.machines.length + " 个账本分组；双击带内层的节点进入子机。<br>这是源码读写库存，不全是时间 FSM。";
+}
 function setMultismRoot() {
   const svg = $("#graph-host svg");
   if (!svg) return;
   const n = state.graphNatural || { w: 2800, h: 1900 };
   state.multismRootView = { x: 0, y: 0, w: n.w, h: n.h };
   state.multismFocus = null;
-  svg.setAttribute("viewBox", "0 0 " + n.w + " " + n.h);
-  svg.setAttribute("width", n.w);
-  svg.setAttribute("height", n.h);
+  const _ms = $("#gr-machine"); if (_ms) _ms.value = "";
+  const mlinks = multismLinks(state.multismData);
+  const rootId = multismRootId(state.multismData);
+  const root = mlinks.byId[rootId];
+  const inner = mlinks.machines.find((m) => m.role === "inner" && m.parent === rootId);
+  const showIds = [rootId];
+  if (inner) showIds.push(inner.id);
+  focusMachines(showIds);
+  const frames = (state.multismData.layout && state.multismData.layout.frames) || {};
+  const boxes = showIds.map((id) => frames[id]).filter(Boolean);
+  const pad = 24;
+  if (boxes.length) {
+    const minX = Math.min(...boxes.map((b) => b.x)) - pad;
+    const minY = Math.min(...boxes.map((b) => b.y)) - pad;
+    const maxX = Math.max(...boxes.map((b) => b.x + b.w)) + pad;
+    const maxY = Math.max(...boxes.map((b) => b.y + b.h)) + pad;
+    showFrameNative(minX + " " + minY + " " + (maxX - minX) + " " + (maxY - minY));
+  } else {
+    showFrameNative("0 0 " + n.w + " " + n.h);
+  }
   $("#gr-back").style.display = "none";
-  $("#gr-status").textContent = "总览：7 个状态机 · 双击 4 事件开始进入 M4";
+  const rootLinks = mlinks.links.filter((l) => l.parent.id === rootId).map(multismLinkText).join("；");
+  $("#gr-status").textContent = "根机 " + rootId + (root ? "（" + root.var + "）" : "") +
+    (inner ? " + 主事件机 " + inner.id + "（" + inner.var + "）" : "") +
+    " · 共 " + mlinks.machines.length + " 个分组";
   $("#gr-details").className = "detail-card empty";
   $("#gr-details").style.padding = "16px 10px";
-  $("#gr-details").innerHTML = "总览：7 个状态机都在这里；<br>双击 <b>4 事件开始</b>（M1.4）进入内层 M4。<br>可用滚轮/适应窗口缩放。";
-  requestAnimationFrame(() => fitMultismCanvas(n.w, n.h));
+  $("#gr-details").innerHTML = "当前同屏：根机 " + esc(rootId + (root ? "（" + root.var + "）" : "")) +
+    (inner ? " + 主事件机 " + esc(inner.id + "（" + inner.var + "）") : "") + "；" +
+    (rootLinks ? "双击：" + esc(rootLinks) : "无子机") +
+    "<br>其余分组（含选择器/计数器）点「全部机」查看。<br>可用滚轮/适应窗口缩放。";
 }
 function openMultism(machine) {
   const svg = $("#graph-host svg");
@@ -1041,19 +1175,33 @@ function openMultism(machine) {
   const fr = (state.multismData.layout && state.multismData.layout.frames || {})[machine];
   if (!fr) return;
   const pad = 24;
-  svg.setAttribute("viewBox", (fr.x - pad) + " " + (fr.y - pad) + " " + (fr.w + pad * 2) + " " + (fr.h + pad * 2));
-  svg.setAttribute("width", fr.w + pad * 2);
-  svg.setAttribute("height", fr.h + pad * 2);
+  focusMachines([machine]);
+  showFrameNative((fr.x - pad) + " " + (fr.y - pad) + " " + (fr.w + pad * 2) + " " + (fr.h + pad * 2));
   state.multismFocus = machine;
+  const _ms = $("#gr-machine"); if (_ms) _ms.value = machine;
   $("#gr-back").style.display = "";
-  requestAnimationFrame(() => fitMultismCanvas(fr.w + pad * 2, fr.h + pad * 2));
-  $("#gr-status").textContent = "内层：" + machine + " · 父 M1.4 · 双击/ESC 返回";
+  const mlinks = multismLinks(state.multismData);
+  const m = mlinks.byId[machine];
+  const parent = (m && m.parent) ? mlinks.byId[m.parent] : null;
+  const kids = ((m && m.contains) || []).map((c) => c.machine + "." + c.at_state).join("；");
+  const ce = state.multismData.cross_edges || [];
+  const cin = ce.filter((c) => c.to && c.to.machine === machine).slice(0, 6);
+  const cout = ce.filter((c) => c.from && c.from.machine === machine).slice(0, 6);
+  const ceLine = (cin.length ? "跨机入边：" + cin.map((c) => esc(c.from.machine + "." + c.from.node + "→" + c.to.node +
+      "（" + (c.label || c.condition || "") + "，" + c.source + "）")).join("；") : "") +
+    (cout.length ? (cin.length ? "；" : "") + "跨机出边：" + cout.map((c) => esc(c.to.machine + "." + c.to.node +
+      "（" + (c.label || c.condition || "") + "，" + c.source + "）")).join("；") : "");
+  $("#gr-status").textContent = "内层：" + machine + (parent ? " · 父 " + parent.id + "." + m.parent_state : "") + " · 双击/ESC 返回";
   $("#gr-details").className = "detail-card";
-  $("#gr-details").innerHTML = "<h4>M4 主事件（内层）</h4><div>父状态机 M1 · 容器状态 4</div>" +
-    "<div>这里是完整的 iLocal_647 状态机；M1.4 只是它的父容器。</div>";
+  $("#gr-details").innerHTML = "<h4>" + esc(machine + (m && m.var ? " " + m.var : "") + "（内层）") + "</h4>" +
+    (parent ? "<div>父状态机 " + esc(parent.id) + " · 容器状态 " + esc(m.parent_state) + "</div>" : "") +
+    "<div>" + esc((m && m.name) || "") + "；" + (((m && m.nodes) || []).length) + " 节点 / " + (((m && m.edges) || []).length) + " 边。</div>" +
+    (kids ? "<div>包含子机：" + esc(kids) + "</div>" : "") +
+    (ceLine ? "<div>" + ceLine + "</div>" : "");
 }
 
 function renderGraphPNG(payload, doFit) {
+  const _ms = $("#gr-machine"); if (_ms) _ms.style.display = "none";
   const noPng = payload.mode === "none" || !payload.png;
   state.graphMode = noPng ? "none" : "png";
   state.graphData = null;
@@ -1211,11 +1359,23 @@ function graphBox() {
   if (!isFinite(minX)) return { minX: 0, minY: 0, width: state.graphNatural.w, height: state.graphNatural.h };
   return { minX, minY, width: maxX - minX, height: maxY - minY };
 }
+function isVectorMode() {
+  return state.graphMode === "multism" || state.graphMode === "json";
+}
 function applyGraphView() {
+  if (isVectorMode() && state.mview) { applyMultismView(); return; }
   const host = $("#graph-host");
   host.style.transform = "translate(" + state.graphView.x + "px," + state.graphView.y + "px) scale(" + state.graphView.k + ")";
 }
 function resetGraphView() {
+  if (isVectorMode() && state.mview) {
+    const rect = $("#gr-stage").getBoundingClientRect();
+    const cx = state.mview.x + state.mview.w / 2;
+    const cy = state.mview.y + state.mview.h / 2;
+    state.mview = { x: cx - rect.width / 2, y: cy - rect.height / 2, w: rect.width, h: rect.height };
+    applyMultismView();
+    return;
+  }
   const stage = $("#gr-stage");
   const box = graphBox();
   const rect = stage.getBoundingClientRect();
@@ -1225,6 +1385,7 @@ function resetGraphView() {
   applyGraphView();
 }
 function fitGraph() {
+  if (isVectorMode() && state.mviewContent) { setMultismView(state.mviewContent); return; }
   const stage = $("#gr-stage");
   const box = graphBox();
   const rect = stage.getBoundingClientRect();
@@ -1234,7 +1395,23 @@ function fitGraph() {
   state.graphView.y = rect.height / 2 - (box.minY + box.height / 2) * state.graphView.k;
   applyGraphView();
 }
+function zoomMultismAt(factor, cx, cy) {
+  const rect = $("#gr-stage").getBoundingClientRect();
+  const mx = cx == null ? rect.width / 2 : cx;
+  const my = cy == null ? rect.height / 2 : cy;
+  const fx = Math.max(0, Math.min(1, mx / Math.max(1, rect.width)));
+  const fy = Math.max(0, Math.min(1, my / Math.max(1, rect.height)));
+  const v = state.mview;
+  const wx = v.x + fx * v.w;
+  const wy = v.y + fy * v.h;
+  const f = Math.max(0.1, Math.min(12, factor));
+  const nw = v.w / f;
+  const nh = v.h / f;
+  state.mview = { x: wx - fx * nw, y: wy - fy * nh, w: nw, h: nh };
+  applyMultismView();
+}
 function zoomAt(factor, cx, cy) {
+  if (isVectorMode() && state.mview) { zoomMultismAt(factor, cx, cy); return; }
   const stage = $("#gr-stage");
   const rect = stage.getBoundingClientRect();
   const mx = cx == null ? rect.width / 2 : cx;
@@ -1246,7 +1423,11 @@ function zoomAt(factor, cx, cy) {
   state.graphView.y = my - wy * state.graphView.k;
   applyGraphView();
 }
-window.addEventListener("resize", () => { if (state.tab === "graph" && state.graphMode) applyGraphView(); });
+window.addEventListener("resize", () => {
+  if (state.tab !== "graph" || !state.graphMode) return;
+  if (isVectorMode() && state.mviewContent) { setMultismView(state.mviewContent); return; }
+  applyGraphView();
+});
 
 /* ------------------------------------------------------------------ 事件清单弹层 */
 function bindModal() {

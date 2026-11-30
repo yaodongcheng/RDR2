@@ -84,13 +84,13 @@ THEMES = {
 POS_050 = {
     "0": (600, 60), "1": (600, 230), "3": (600, 400),
     "11": (600, 570), "12": (600, 740), "13": (600, 910),
-    "14": (600, 1080), "15": (600, 1250), "9": (600, 1420),
-    "16": (600, 1590), "17": (600, 1760), "19": (600, 2090),
-    "END": (600, 2260),
+    "14": (600, 1080), "15": (600, 1310), "9": (600, 1480),
+    "16": (600, 1650), "17": (600, 1820), "19": (600, 2150),
+    "END": (600, 2320),
     "8": (180, 1250),
     "MON_H": (980, 610),
     "18": (1070, 910),
-    "EXT": (1070, 790),
+    "EXT": (1500, 650),
     "MON_V": (920, 1110),
     "MON_D": (1600, 1110),
     "4": (1250, 1120),
@@ -107,7 +107,7 @@ POS_023 = {
     "7": (950, 480),
     "8": (1350, 60), "9": (1350, 240), "10": (1350, 420), "11": (1350, 600),
     "12": (1350, 780), "13": (1350, 960),
-    "EXT": (200, 880),
+    "EXT": (200, 880), "DEFAULT": (200, 200),
 }
 SMALL_023 = {"EXT"}
 
@@ -121,10 +121,26 @@ SIDES_023 = {
 for _k in ("8", "9", "10", "11", "12", "13"):
     SIDES_023[("7", _k)] = ("right", "left")
 
+# 025：主轴 0→1→2→4→5→8→10→11，13/14 是清理/善后；EXT 是外部失败/清理写入。
+POS_025 = {
+    "0": (560, 40), "1": (560, 250), "2": (560, 460), "4": (560, 670),
+    "5": (560, 880), "8": (560, 1090), "10": (560, 1300), "11": (560, 1510),
+    "13": (560, 1720), "14": (560, 1930),
+    "EXT": (1100, 1800),
+}
+SMALL_025 = {"EXT"}
+
+SIDES_025 = {}
+for _a, _b in (("0", "1"), ("1", "2"), ("2", "4"), ("4", "5"), ("5", "8"),
+               ("8", "10"), ("10", "11"), ("13", "14")):
+    SIDES_025[(_a, _b)] = ("bottom", "top")
+SIDES_025[("EXT", "13")] = ("left", "right")
+SIDES_025[("EXT", "14")] = ("left", "right")
+
 LAYOUTS = {
     "beat_injured_rider": {
         "pos": POS_050, "small": SMALL_050,
-        "w": 1900, "h": 2400, "node_w": 320, "small_w": 260,
+        "w": 1900, "h": 2480, "node_w": 320, "small_w": 260,
         "edge_style": "orthogonal",
     },
     "beat_dark_alley_stabber": {
@@ -144,6 +160,18 @@ LAYOUTS = {
             ("7", "14"): (0, 0),
             ("EXT", "14"): (0, 45),
             ("EXT", "12"): (0, 35),
+        },
+    },
+    "beat_dead_john": {
+        "pos": POS_025, "small": SMALL_025,
+        "w": 1500, "h": 2220, "node_w": 320, "small_w": 240,
+        "title_fs": 15.0, "detail_fs": 11.0,
+        "edge_style": "straight",
+        "default_fit": True,
+        "sides": SIDES_025,
+        "label_offsets": {
+            ("EXT", "13"): (0, -22),
+            ("EXT", "14"): (0, 22),
         },
     },
 }
@@ -271,7 +299,8 @@ def validate(data: dict) -> list[str]:
             errs.append(f"edge {e.get('id')} style 非法：{e.get('style')}")
     counts = (data.get("meta") or {}).get("counts") or {}
     real = {
-        "states": sum(1 for n in nodes if n.get("kind") in ("state", "exception", "cleanup")),
+        "states": sum(1 for n in nodes if n.get("kind") in ("state", "exception", "cleanup")
+                      or (n.get('kind') == 'external' and str(n.get('id','')).lstrip('-').isdigit())),
         "state_edges": len(edges),
         "monitors": len(monitors),
     }
@@ -302,7 +331,7 @@ def render(data: dict, theme_name: str) -> str:
         })
         edges.extend([
             {"id": "j5", "from": "5", "to": "J", "kind": "cleanup", "label": "系统清理完场景", "style": "solid"},
-            {"id": "j6", "from": "6", "to": "J", "kind": "cleanup", "label": "医生逃走", "style": "solid"},
+            {"id": "j6", "from": "6", "to": "J", "kind": "cleanup", "label": "系统已安排医生逃离任务", "style": "solid"},
             {"id": "j18", "from": "18", "to": "J", "kind": "cleanup", "label": "18 放下伤者后系统善后", "style": "solid"},
             {"id": "j19", "from": "J", "to": "19", "kind": "cleanup", "label": "系统善后", "style": "solid"},
         ])

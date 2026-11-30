@@ -50,9 +50,9 @@ RULES = [
     (r'func_29\(&?\(?(\w+(?:\[\d+\])?)\)?\)', '删除标记 \\1'),
     (r'func_34\(0\)', '清提示 + 清通知栏'),
     (r'func_22\(([^,]+),\s*0,\s*1\)', '实体 \\1 存在且有效'),
-    (r'func_199\(([-\d.]+)f', '朝向/视线判定 阈值 \\1°'),
+    (r'func_199\(([-\d.]+)f', '对白可用检查：全局对白空闲，冷却时长为 7.5 秒加上 \\1 秒；不是角度'),
     (r'func_203\(&(\w+),\s*([\d.]+)f\)', '等待 \\2 秒（\\1）'),
-    (r'func_209\(&(\w+),\s*([\d.]+)f\)', '每 \\2 秒触发一次（\\1）'),
+    (r'func_209\(&(\w+),\s*([\d.]+)f\)', '系统在计时超过 \\2 秒后停表并通过；是否重新启动由使用方决定'),
     (r'ANIMSCENE::SET_ANIM_SCENE_PLAY_LIST\(sLocal_126\.f_0,\s*sLocal_311\[(\d+)\]', '切演出段 → PBL\\1'),
     (r'ANIMSCENE::REQUEST_ANIM_SCENE_PLAY_LIST\(sLocal_126\.f_0,\s*sLocal_311\[(\d+)\]', '预载演出段 → PBL\\1'),
     (r'ANIMSCENE::_IS_ANIM_SCENE_PLAYBACK_LIST_PHASE_LOADED\(sLocal_126\.f_0,\s*sLocal_311\[(\d+)\]\)', '演出段 PBL\\1 是否加载好'),
@@ -76,23 +76,27 @@ RULES = [
     (r'CAMERA::SET_GAMEPLAY_CAM_IGNORE_ENTITY_COLLISION_THIS_UPDATE', '本帧镜头忽略该实体碰撞'),
     (r'CAMERA::DISABLE_CAM_COLLISION_FOR_OBJECT', '关闭该对象的镜头碰撞'),
     (r'ENTITY::FREEZE_ENTITY_POSITION\(([^,]+),\s*(true|false)\)', '冻结/解冻位置（\\1 → \\2）'),
-    (r'ENTITY::GET_CARRIABLE_ENTITY_STATE\(([^)]+)\)', '可搬运状态（4=被背起 5=被扛 6/8=其它）'),
+    (r'ENTITY::GET_CARRIABLE_ENTITY_STATE\(([^)]+)\)', '系统读取目标实体的搬运状态数值；这里不擅自把编号译成背起或扛起'),
     (r'AUDIO::STOP_PED_SPEAKING', '停止说话'),
     (r'AUDIO::IS_ANY_SPEECH_PLAYING', '是否有人在说话'),
     (r'UIFEED::UI_FEED_CLEAR_CHANNEL', '清通知栏频道'),
     (r'func_195\((\d+),', '演出/表情事件 \\1'),
     (r'func_198\(&(\w+),\s*([\d.]+)f', '入口条件组（\\1，半径 \\2）'),
     (r'func_200\(([^,]+),\s*joaat\("([A-Z0-9_]+)"\)\)', '是否在执行任务 \\2'),
-    (r'func_205\(([^,]+),\s*([^)]+)\)', '玩家是否在操作 \\2'),
+    (r'func_205\(([^,]+),\s*([^)]+)\)', '系统检查目标是否由指定人物搬运，且搬运状态为 5 或 7；不是只看一个姿势编号'),
     (r'func_214\(([^,]+),\s*1,\s*1\)', '与玩家的距离（\\1）'),
 ]
 
 
-def annotate_line(s):
+def annotate_line(s, beat=None):
     """返回 (注释, 具体化后的补充)。"""
     notes = []
     extra = []
     for rx, tpl in RULES:
+        # The original helper-number rule table was researched only for 050.
+        # Native names are global; func_N numbers are not.
+        if rx.startswith('func_') and beat != 'beat_injured_rider':
+            continue
         m = re.search(rx, s)
         if not m:
             continue
@@ -135,36 +139,88 @@ NS_FALLBACK = [
 ]
 
 
-def readable_fallback(code, core=False):
+# Source-named read/compute operations: these must never be labelled "hash only".
+# Notes describe the native operation, not an invented identity for its input/output.
+NAMED_NATIVE_ACTIONS = {
+    'NETWORK::GET_NETWORK_TIME_ACCURATE': '系统读取精确网络时间，单位为毫秒',
+    'NETWORK::GET_CLOUD_TIME_AS_INT': '系统读取云端时间的整数表示',
+    'MAP::GET_BLIP_FROM_ENTITY': '系统取得指定实体已有的地图标记',
+    'UIFEED::_UI_FEED_POST_OBJECTIVE': '系统发布屏幕目标通知',
+    'UIFEED::_UI_FEED_POST_SAMPLE_TOAST_RIGHT': '系统发布屏幕右侧的提示通知',
+    'BUILTIN::TO_FLOAT': '系统将指定整数转换成小数供本行计算',
+    'BUILTIN::VDIST': '系统计算两个位置之间的直线距离',
+    'BUILTIN::VDIST2': '系统计算两个位置之间的直线距离平方',
+    'BUILTIN::VMAG': '系统计算给定三维向量的长度',
+    'BUILTIN::SHIFT_RIGHT': '系统将给定整数按本行指定的位数右移',
+    'ENTITY::DOES_ENTITY_EXIST': '系统检查指定实体是否存在',
+    'ENTITY::_IS_TRACKED_ENTITY_VISIBLE': '系统检查所追踪实体当前是否可见',
+    'ENTITY::GET_ENTITY_HEADING': '系统读取指定实体的朝向',
+    'ENTITY::_GET_ENTITIES_IN_VOLUME': '系统收集指定区域内的实体并取得数量',
+    'ENTITY::GET_ENTITY_ATTACHED_TO': '系统取得指定实体所附着的对象',
+    'ENTITY::PIN_CLOSEST_MAP_ENTITY': '系统固定附近指定模型的地图实体，供事件继续使用',
+    'ENTITY::_GET_ENTITY_BY_DOORHASH': '系统按门的识别编号查出对应的门实体',
+    'ENTITY::GET_OBJECT_INDEX_FROM_ENTITY_INDEX': '系统取得该实体对应的物体编号，供后续物体操作使用',
+    'TASK::_GET_SCENARIO_POINT_TYPE_PED_IS_USING': '系统读取指定角色正在使用的场景点类型',
+    'INTERIOR::GET_INTERIOR_FROM_ENTITY': '系统查询指定实体所在的室内场景',
+    'GRAPHICS::_GET_PROXY_INTERIOR_INDEX': '系统取得指定室内场景对应的代理编号',
+    'WEAPON::_GET_AMMO_TYPE_FOR_WEAPON': '系统读取指定武器使用的弹药类型',
+    'INVENTORY::_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_ITEMID': '系统按物品编号查询库存中的物品数量',
+    'INVENTORY::_INVENTORY_GET_INVENTORY_ITEM_COUNT_WITH_GUID': '系统按物品的唯一记录查询库存数量',
+    'ITEMDATABASE::_ITEMDATABASE_GET_FITS_SLOT_COUNT': '系统读取该物品可放入的槽位数量',
+    'HUD::GET_HUD_SCREEN_POSITION_FROM_WORLD_POSITION': '系统将世界位置换算成屏幕位置，并取得换算结果',
+    'SCRIPT::GET_NUMBER_OF_EVENTS': '系统读取指定事件组中待处理事件的数量',
+    'EVENT::_SET_EVENT_TRACKER_FOR_PED': '系统给指定角色登记事件跟踪器',
+}
+
+
+def named_native_actions(code):
+    """Return only proven native operations; callers must preserve unknown surrounding logic."""
+    names = re.findall(r'\b[A-Z][A-Z0-9_]*::[A-Za-z_][A-Za-z0-9_]*(?=\s*\()', code)
+    return [(name, NAMED_NATIVE_ACTIONS[name]) for name in names if name in NAMED_NATIVE_ACTIONS]
+
+
+def readable_fallback(code, core=False, beat=None):
     """给"自动层认不出、但核心区必须有一句话"的行兜底（2026-11-28）。
 
     只写源码能直接看到的动作，不猜剧情；认不出返回空串，宁可空也不编。
     """
-    m = re.search(r'func_16\(&?\w+,\s*\(?1\s*<<\s*(\d+)\)?\)', code)
-    if m:
-        return '系统记下第 %s 号记号' % m.group(1)
-    m = re.search(r'func_16\(&?\w+,\s*(\d+)\)', code)
-    if m:
-        return '系统记下第 %s 号记号' % m.group(1)
-    m = re.search(r'func_21\(\w+,\s*\(?1\s*<<\s*(\d+)\)?\)', code)
-    if m:
-        return '系统检查第 %s 号记号' % m.group(1)
-    m = re.search(r'func_21\(\w+,\s*(\d+)\)', code)
-    if m:
-        return '系统检查第 %s 号记号' % m.group(1)
-    m = re.search(r'func_47\(&\w+,\s*\(1\s*<<\s*(\d+)\)\)', code)
-    if m:
-        return '系统记下第 %s 号演出标记' % m.group(1)
-    m = re.search(r'func_49\(&\w+,\s*\(1\s*<<\s*(\d+)\)\)', code)
-    if m:
-        return '系统清掉第 %s 号演出标记' % m.group(1)
-    m = re.search(r'func_47\(&\w+,\s*(\d+)\)', code)
-    if m:
-        return '系统记下第 %s 号演出标记' % m.group(1)
-    m = re.search(r'func_49\(&\w+,\s*(\d+)\)', code)
-    if m:
-        return '系统清掉第 %s 号演出标记' % m.group(1)
+    # Only native names are cross-beat. Explicitly scope every helper-number meaning.
+    scoped = {
+        'beat_injured_rider': {16: '打开', 49: '打开', 50: '清掉', 21: '检查'},
+        'beat_dark_alley_stabber': {47: '打开', 49: '清掉', 34: '检查'},
+    }.get(beat, {})
+    helper = re.search(r'\bfunc_(16|21|34|47|49|50)\([^,]+,\s*(.*?)\)\s*;?$', code.strip())
+    if helper:
+        number, value = int(helper[1]), helper[2].strip()
+        if beat == 'beat_injured_rider' and number == 47:
+            if value in ('true', '1'):
+                return '系统打开 256 号进度记号'
+            if value in ('false', '0'):
+                return '系统清掉 256 号进度记号'
+            return '系统按本次条件打开或清掉 256 号进度记号'
+        if number in scoped:
+            return '系统%s指定的进度记号' % scoped[number]
+        if beat not in ('beat_injured_rider', 'beat_dark_alley_stabber'):
+            return '待核：未指定已核事件，不能确定同号函数的开关或检查含义'
+    wanted = re.search(r'PED::SET_PED_CONFIG_FLAG\([^,]+,\s*6\s*(?:/\*.*?\*/)?\s*,\s*([^,)]+)', code)
+    if wanted:
+        enabled = wanted[1].strip()
+        if enabled == 'true':
+            return '系统让指定人物不再影响通缉等级；作用不限于人物死亡'
+        if enabled == 'false':
+            return '系统恢复指定人物对通缉等级的影响；作用不限于人物死亡'
+        return '系统按本次条件决定指定人物是否影响通缉等级；作用不限于人物死亡'
+    collision = re.search(r'ENTITY::SET_ENTITY_COLLISION\([^,]+,\s*([^,]+),', code)
+    if collision:
+        enabled = collision[1].strip()
+        if enabled == 'true':
+            return '系统打开指定实体的碰撞'
+        if enabled == 'false':
+            return '系统关闭指定实体的碰撞'
+        return '系统按本次条件打开或关闭指定实体的碰撞'
     for rx, txt in FALLBACK:
+        if rx.startswith('func_'):
+            continue  # Viewer LOCAL_PURPOSE is already beat-scoped; never reuse this mixed legacy table.
         if re.search(rx, code):
             return txt
     for token, txt in NS_FALLBACK:
@@ -184,13 +240,15 @@ def readable_fallback(code, core=False):
 
 
 FALLBACK = [
-    (r'TASK::ADD_FLEE_TARGET_PED\(', '系统把另一个人也设成他的逃跑目标'),
-    (r'TASK::_ADD_FLEE_TARGET_COORDS\(', '系统再给他加一个逃跑方向'),
+    (r'EVENT::REMOVE_SHOCKING_EVENT\(', '系统移除指定的惊扰事件，停止它对周围路人的影响'),
+    (r'TASK::ADD_FLEE_TARGET_PED\(', '系统让逃跑者也避开指定人物，而不是跑向那个人'),
+    (r'TASK::_ADD_FLEE_TARGET_COORDS\(', '系统再给逃跑者增加一个要远离的威胁坐标'),
+    (r'TASK::TASK_FLEE_COORD\(', '系统让执行任务的人远离指定威胁坐标，而不是前往该坐标'),
     (r'TASK::CLEAR_PED_SECONDARY_TASK\(', '系统清掉他的次要动作'),
     (r'TASK::SET_ANIM_RATE\(', '系统调整他的动作速度'),
     (r'TASK::UNCUFF_PED\(', '系统给他解开绳子'),
     (r'PATH::_REMOVE_NAVMESH_BLOCKING_VOLUME\(', '系统撤掉这块挡路的区域'),
-    (r'ENTITY::SET_ENTITY_COLLISION\(', '系统恢复这件道具的碰撞'),
+    (r'ENTITY::SET_ENTITY_COLLISION\(', '系统按本次条件打开或关闭指定实体的碰撞'),
     (r'ENTITY::SET_ENTITY_ROTATION\(', '系统把这件道具转到指定角度'),
     (r'ENTITY::APPLY_FORCE_TO_ENTITY\(', '系统把这件道具推出去'),
     (r'PED::_SET_REMOVE_PED_NETWORKED\(', '系统把这个人从网络同步里移除'),
@@ -218,7 +276,7 @@ FALLBACK = [
     (r'TASK::TASK_REACT\(', '系统让他做一个受惊反应'),
     (r'SCRIPT::TERMINATE_THIS_THREAD\(', '系统结束这一局的脚本线程'),
     (r'PERSISTENCE::PERSISTENCE_REMOVE_ALL_ENTITIES_IN_AREA\(', '系统清掉这一片区域里所有持久化实体'),
-    (r'ENTITY::_REQUEST_ENTITY_LOOT_LIST\(', '系统请求这匹马的搜刮清单'),
+    (r'ENTITY::_REQUEST_ENTITY_LOOT_LIST\(', '系统请求指定实体的搜刮清单'),
     (r'POPULATION::_ADD_AMBIENT_(?:AVOIDANCE|SPAWN)_RESTRICTION\(', '系统限制这一带的路人/动物刷新'),
     (r'PED::IS_PED_INJURED\(', '系统检查他是不是受伤'),
     (r'PED::IS_PED_GROUP_MEMBER\(', '系统检查他是不是这一组的成员'),
@@ -289,7 +347,7 @@ FALLBACK = [
     (r'PERSCHAR::_IS_PERSISTENT_CHARACTER_DEAD\(', '系统检查这个常驻人物死了没有'),
     (r'PERSCHAR::_REVIVE_PERSCHAR\(', '系统让这个常驻人物复活'),
     (r'PERSCHAR::_GET_PERSCHAR_PED_INDEX\(', '系统把这个常驻人物转成人物编号'),
-    (r'AUDIO::IS_AMBIENT_SPEECH_PLAYING\(', '系统检查这一带有没有环境人声'),
+    (r'AUDIO::IS_AMBIENT_SPEECH_PLAYING\(', '系统检查指定人物是否正在播放环境对白'),
     (r'AUDIO::IS_SCRIPTED_SPEECH_PLAYING\(', '系统检查剧本语音是不是在播'),
     (r'GRAPHICS::REMOVE_DECALS_FROM_OBJECT\(', '系统清掉这件东西上的贴花'),
     (r'LAW::_GET_CRIME_DISPATCH_TYPE_FOR_PLAYER\(', '系统取这个玩家的通缉类型'),
@@ -300,7 +358,8 @@ FALLBACK = [
     (r'AUDIO::STOP_CURRENT_PLAYING_SPEECH\(', '系统让他停止说话'),
     (r'AUDIO::STOP_AUDIO_SCENE\(', '系统停掉这一段环境音'),
     (r'AUDIO::START_AUDIO_SCENE\(', '系统开始播放这一段环境音'),
-    (r'AUDIO::SET_AMBIENT_VOICE_NAME\(', '系统设置这一带的环境人声'),
+    (r'AUDIO::SET_AMBIENT_VOICE_NAME\(', '系统给指定人物设置环境对白使用的声线'),
+    (r'ANIMSCENE::_CREATE_ANIM_SCENE\(', '系统创建一段演出场景，供后续绑定人物、加载和播放'),
     (r'WEAPON::REMOVE_ALL_PED_WEAPONS\(', '系统收走他身上的武器'),
     (r'WEAPON::SET_CURRENT_PED_WEAPON\(', '系统给他换上这把武器'),
     (r'LAW::IS_LAW_INCIDENT_ACTIVE\(', '系统检查这个通缉事件还在不在'),
@@ -317,7 +376,7 @@ FALLBACK = [
     (r'EVENT::_EVENT_GET_RECENT_EVENT\(', '系统取最近发生的事件'),
     (r'EVENT::_EVENT_GET_SOURCE_ENTITY_FROM_EVENT\(', '系统取事件的发起者'),
     (r'EVENT::_EVENT_GET_TARGET_ENTITY_FROM_EVENT\(', '系统取事件的目标'),
-    (r'ENTITY::_GET_ENTITY_ANIM_CURRENT_TIME\(', '系统读出这段动画播到第几秒'),
+    (r'ENTITY::_GET_ENTITY_ANIM_CURRENT_TIME\(', '系统读取这段动画从 0 到 1 的播放进度，不是已经播放的秒数'),
     (r'ANIMSCENE::GET_ANIM_SCENE_PHASE\(', '系统读出演出进度'),
     (r'EVENT::ADD_SHOCKING_EVENT_FOR_ENTITY\(', '系统制造一个让路人围过来的事件'),
     (r'PED::_IS_META_PED_OUTFIT_REQUEST_VALID\(', '系统检查这套外观请求还有效'),
@@ -504,32 +563,7 @@ FALLBACK = [
     (r'PLAYER::SET_PLAYER_CONTROL\(', '系统把操作权还给玩家或收走'),
     (r'AUDIO::STOP_PED_SPEAKING\(', '系统让他停止说话'),
     (r'AUDIO::IS_ANY_SPEECH_PLAYING\(', '系统检查有没有人正在说话'),
-    (r'func_29\(', '系统删掉这个地图标记'),
-    (r'func_31\(', '系统让角色说一句话'),
-    (r'func_34\(0\)', '系统清掉屏幕提示'),
-    (r'func_36\(', '系统开始等待计时'),
-    (r'func_33\(', '系统读出这个计时已经走了几秒'),
-    (r'func_35\(', '系统把这个计时清零'),
-    (r'func_46\(', '系统把这一串动作交给角色执行'),
-    (r'func_53\(', '系统检查他还站着、能跑'),
-    (r'func_55\(', '系统检查这个点有没有被占用'),
-    (r'func_56\(', '系统重置这一组交互选项'),
-    (r'func_58\(', '系统清掉这个地图标记'),
-    (r'func_71\(', '系统重置这个计时'),
-    (r'func_79\(', '系统重置这组交互'),
-    (r'func_115\(', '系统打开或关掉屏幕上的交互选项'),
-    (r'func_187\(', '系统在屏幕上加一条交互提示'),
-    (r'func_189\(', '系统设置他的反应'),
-    (r'func_201\(', '系统给她播一段动作'),
-    (r'func_203\(', '系统起一个范围检查'),
-    (r'func_204\(', '系统设置这个交互选项'),
-    (r'func_182\(Global_35', '系统检查玩家是不是站在他这一侧'),
-    (r'func_183\(', '系统检查玩家有没有靠近、有没有看向这边'),
-    (r'func_185\(', '系统重置这个计时'),
-    (r'func_200\(', '系统检查他是不是正在执行这个任务'),
-    (r'func_202\(', '系统检查他是不是正在做这个动作'),
-    (r'func_205\(', '系统检查玩家是不是正背着他'),
-    (r'func_230\(', '系统把屏幕上那条提示撤掉'),
+    # Local helpers are resolved by beat-specific LOCAL_PURPOSE, never this native table.
 ]
 
 
@@ -559,7 +593,7 @@ def main(argv=None):
             out.append('')
             out.append('**%s**　（行 %d）' % (code, i + 1))
             continue
-        notes, extra = annotate_line(raw)
+        notes, extra = annotate_line(raw, beat=a.beat)
         tag = ''
         if notes:
             tag += '　// ' + '；'.join(notes)

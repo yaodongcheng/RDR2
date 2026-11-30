@@ -18,13 +18,14 @@
 提示文本、位标志、计时器。认不出的调用不写注释（宁缺勿编）。
 """
 import argparse
+import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.environ.get('RDR2_ROOT') or r'D:/BrainMaker/大镖客2解包分析'
 BEATS = os.path.join(ROOT, '大镖客2随机事件分析', '01_原材料', '01_游戏脚本')
 OUT = os.path.join(ROOT, 'export', 'script_viewer')
 
@@ -32,14 +33,15 @@ sys.path.insert(0, os.path.join(ROOT, 'tools'))
 from rdr2_beat_line_annotate import PBL, annotate_line, readable_fallback  # noqa: E402
 from rdr2_beat_gvar_gloss import gen_gloss, gloss_note  # noqa: E402
 from rdr2_beat_storyteller import make_ctx as story_ctx, storytell_line  # noqa: E402
-from rdr2_beat_curated import CURATED, LOCAL_PURPOSE  # noqa: E402
+from rdr2_beat_curated import CURATED, LOCAL_PURPOSE, source_semantic_overrides  # noqa: E402
 from rdr2_beat_funcs import build as build_funcs  # noqa: E402
 from rdr2_event_names import BY_BEAT, NON_EVENTS, TOTAL  # noqa: E402
 from rdr2_game_globals import GLOBAL_GLOSS  # noqa: E402
 from rdr2_beat_roles import ROLES  # noqa: E402
 from rdr2_beat_supervisor_fixes import FIXES as SUPERVISOR_FIXES  # noqa: E402
+from rdr2_var_audit import source_functions, mask_non_code  # noqa: E402
 
-FUNC_DEF = re.compile(r'^\s*(?:[\w\*\s]+?)\b(func_\d+)\s*\([^;]*\)\s*$')
+FUNC_DEF = re.compile(r'^\s*(?:[\w<>*]+\s+)+(func_\d+|__SCRIPT)\s*\([^;]*\)\s*$')
 SWITCH = re.compile(r'switch\s*\(\s*([iu]Local_\d+)\s*\)')
 CASE = re.compile(r'^\s*case\s+(\d+)\s*:')
 STATE_ASSIGN = re.compile(r'\b([iu]Local_\d+)\s*=\s*(\d+)\s*;')
@@ -75,12 +77,12 @@ HINTS = {
         8322: '记下：翻找点已关闭（避免每帧重复关）',
         8325: '翻找点当前是「关」→ 再把四个翻找点全部打开',
         8331: '记下：翻找点已打开',
-        2322: '变体判定：-187303136 = 截肢/医生线（截肢线才有锯手演出）',
-        2431: '变体判定：不是截肢线 → 走普通"救不救"分支（→11）；是截肢线 → 直接 19',
+        2322: '系统比较伤者配置数值与特定常量；匹配时下一行会启用角色重置项269，其具体外观契约待核，不能据此认定截肢/医生线',
+        2431: '系统按伤者配置数值分流：未匹配时发起下马并改为步骤11，匹配时清目标标记并改为19；常量具体剧情身份待核，不把该比较硬译成截肢线',
         3277: '伤因判定：这一局按哪种死法收尾',
-        2288: 'iLocal_310 = 1：这一局是第一次遇到，用 V2 台词',
-        2303: 'iLocal_310 = 0：之前已经完成过，用 V1 台词',
-        4657: 'func_79：按摆放点 + 之前是否完成过，算出用 V1 还是 V2 台词',
+        2288: '系统检查特定变体的记录门槛分支是否为1；不能无条件当成全事件首次遇到',
+        2303: '系统走记录门槛分支0的配置；0也包含其它变体，不能译成以前已完成过',
+        4657: '系统读取当前变体；只有0或2才继续比较两项相关记录，其它变体直接选分支0，不倒推完整遇见历史',
         4685: '截肢线模型组：RE_INJUREDRIDER_MALES_01 + 0426_S_M_M_SkpGuard_01_WHITE_01',
         4696: '普通线模型组：0956_A_M_M_Rancher_White_01',
         4708: '无马组：元 ped REIR_Rider',
@@ -101,7 +103,7 @@ FUNC_VERB = {
 
 
 def classify(code, state_var=None):
-    if FUNC_DEF.match(code):
+    if FUNC_DEF.match(mask_non_code(code)):
         return 'S'
     if code.startswith('switch ') or code.startswith('case '):
         return 'S'
@@ -131,8 +133,8 @@ def load_names():
     try:
         with open(NAMES_PATH, encoding='utf-8') as f:
             return json.load(f)
-    except Exception:
-        return {}
+    except (OSError, ValueError) as exc:
+        raise ValueError('命名真身读取失败，拒绝用空命名覆盖阅读器快照：%s' % NAMES_PATH) from exc
 
 
 def load_mapinfo():
@@ -276,7 +278,8 @@ def starts_with_subject(note: str) -> bool:
     if re.match(r'^表项\s*-?\d+', note.strip()):
         return True
     if re.match(r'^(如果|只要|当|每|一旦|若|否则)', note.strip()):
-        return True
+        # 条件句必须有执行者；纯“如果标记等于0”不放行，交给调用方补“系统判断：”。
+        return any(s in note for s in SUBJECT_WORDS)
     t = re.sub(r'^(阶段|状态|分支)\s*-?\d+\s*(?:（[^）]*）)?\s*[：:]\s*', '', note.strip())
     t = re.sub(r'^【[^】]*】\s*', '', t)
     if any(t.startswith(s) for s in SUBJECT_WORDS):
@@ -721,7 +724,7 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
                     continue
                 body = '\n'.join(lines[a - 1:b])
                 for body_line in body.splitlines():
-                    e = readable_fallback(body_line.strip(), core=True)
+                    e = readable_fallback(body_line.strip(), core=True, beat=_CURRENT_BEAT)
                     if e and '小步骤' not in e and '处理一项' not in e and '执行这一行' not in e:
                         eff = e
                         break
@@ -801,10 +804,10 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
         note = ''
         # 条件行优先走条件解析，避免被行内的 PED::/ENTITY:: 命名空间兜底抢走
         if re.match(r'^(?:else\s+)?if\s*\(', code):
-            note = '如果%s' % _cond_cn(code, gloss, funcinfo)
+            note = '系统判断：如果%s' % _cond_cn(code, gloss, funcinfo)
         else:
             # 1) 已知语义规则
-            note = readable_fallback(code, core=True)
+            note = readable_fallback(code, core=True, beat=_CURRENT_BEAT)
         # 2) 语法兜底
         if not note:
             if code.startswith('case '):
@@ -898,7 +901,7 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
             elif re.match(r'^else\s*$', code):
                 note = '否则走这一支'
             elif re.match(r'^(?:else\s+)?if\s*\(', code):
-                note = '如果%s' % _cond_cn(code, gloss, funcinfo)
+                note = '系统判断：如果%s' % _cond_cn(code, gloss, funcinfo)
             elif re.match(r'^return\b', code):
                 val = re.sub(r'^return\s*', '', code).rstrip(';').strip()
                 cat = cat_at(i)
@@ -947,10 +950,26 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
             notes[i] = ('S', note)
 
 
+CURATED_SOURCE_SHA256 = {
+    'beat_injured_rider': '31c3063ca5ffe2b8a1708f00a79d312fa1afd21c0fef2772cdb79a90a93ff202',
+    'beat_dark_alley_stabber': 'b94d75bcc49c05ed763387006c91003c910d29a4e952db230df18832ac34b1bc',
+}
+
+
+def validate_curated_source(lines, beat):
+    """行号校订只适用已审源码版本；新版源码不得静默套用旧台词/剧情。"""
+    expected = CURATED_SOURCE_SHA256.get(beat)
+    if expected:
+        actual = hashlib.sha256(('\n'.join(lines) + '\n').encode('utf-8')).hexdigest()
+        if actual != expected:
+            raise ValueError('%s源码指纹变更，拒绝套用旧行号校订：%s != %s' % (beat, actual, expected))
+
+
 def build_notes(lines, beat='', mapinfo=None):
+    """行号 → (类型, 注释)。只写"这行在玩法/表现上意味着什么"，不解释语法。"""
     global _CURRENT_BEAT
     _CURRENT_BEAT = beat
-    """行号 → (类型, 注释)。只写"这行在玩法/表现上意味着什么"，不解释语法。"""
+    validate_curated_source(lines, beat)
     text = '\n'.join(lines)
     bstruct = None
     for rx in (r'func_198\(&([su]Local_\d+)', r'func_11\(&([su]Local_\d+)',
@@ -970,14 +989,14 @@ def build_notes(lines, beat='', mapinfo=None):
     _GLOSS, _FUNCS = GLOSS, FUNCS
     notes = {}
     funcs = []
+    source_defs = dict(source_functions({'rows': lines}))
     for i, ln in enumerate(lines):
         code = ln.strip()
         if not code:
             continue
         n = i + 1
-        m = FUNC_DEF.match(code)
-        if m:
-            name = m.group(1)
+        if n in source_defs:
+            name = source_defs[n]
             funcs.append((n, name))
             bk = fb.get(name)
             notes[n] = ('S', '%s函数 %s 定义' % ('【%s】' % bk if bk else '', name))
@@ -1024,7 +1043,7 @@ def build_notes(lines, beat='', mapinfo=None):
         if story:
             notes[n] = (classify(code, state_var), story)
             continue
-        got, extra = annotate_line(code)
+        got, extra = annotate_line(code, beat=beat)
         note_txt = None
         if got:
             txt = sanitize_note('；'.join(got))
@@ -1033,7 +1052,7 @@ def build_notes(lines, beat='', mapinfo=None):
         if not note_txt and extra:
             note_txt = ' '.join(extra)
         if not note_txt:
-            note_txt = readable_fallback(code, core=any(a <= n <= b for a, b in CORE_REGIONS.get(beat, [])))
+            note_txt = readable_fallback(code, core=any(a <= n <= b for a, b in CORE_REGIONS.get(beat, [])), beat=beat)
         if note_txt:
             notes[n] = (classify(code, state_var), note_txt)
             continue
@@ -1058,12 +1077,15 @@ def build_notes(lines, beat='', mapinfo=None):
         bk = fb.get(name)
         body = '\n'.join(lines[ln - 1:end])
         ncase = len(re.findall(r'^\s*case\s', body, re.M))
-        if ncase >= 10:
-            note = '这是一张数据表：按编号查值（%d 个表项）；下面每个 case 是一行，值在 return/赋值里' % ncase
+        recorded_purpose = (LOCAL_PURPOSE.get(beat) or {}).get(name)
+        if recorded_purpose:
+            note = recorded_purpose if recorded_purpose.startswith(('系统', '玩家', '医生', '伤者', '凶手', '被害者')) else '系统' + recorded_purpose
+        elif ncase >= 10:
+            note = '待核：本函数含%d个数值分支，尚未逐分支确认其玩法用途；分支多不等于静态数据表' % ncase
         else:
             fv = (FUNCS.get(name) or {}).get('verb') or '用途还没识别'
             if fv in ('用途未识别', '用途还没识别'):
-                fv = '用途还没识别（待核：函数体没有可归纳的动作）'
+                fv = '待核：本函数的输入、输出及副作用尚未逐项回源复核'
             tag = ('【%s】' % bk) if bk else ''
             note = '%s这个函数负责：%s（L%d–L%d，共 %d 行）' % (tag, fv, ln, end, end - ln + 1)
         notes[ln] = ('S', note)
@@ -1163,9 +1185,9 @@ def build_notes(lines, beat='', mapinfo=None):
             continue
         code = raw.strip()
         if re.match(r'^(?:else\s+)?if\s*\(', code):
-            alt = '如果%s' % _cond_cn(code, GLOSS, FUNCS)
+            alt = '系统判断：如果%s' % _cond_cn(code, GLOSS, FUNCS)
         else:
-            alt = readable_fallback(code, core=True)
+            alt = readable_fallback(code, core=True, beat=_CURRENT_BEAT)
         if not alt or '这项游戏功能' in alt or '处理一项' in alt:
             alt = '待核：这一行的引擎调用没有可读语义（见源码行）'
         notes[i] = ('S', alt)
@@ -1179,7 +1201,7 @@ def build_notes(lines, beat='', mapinfo=None):
         if re.match(r'^(?:var|int|float|bool|char\*?|char|Vector3|struct<\d+>)\s', code):
             notes[i] = ('S', '系统声明一个临时值（用途见函数摘要）')
         else:
-            alt = readable_fallback(code, core=True)
+            alt = readable_fallback(code, core=True, beat=_CURRENT_BEAT)
             if alt and '待核' not in alt and '处理一项' not in alt:
                 notes[i] = ('S', alt)
             else:
@@ -1300,6 +1322,20 @@ def build_notes(lines, beat='', mapinfo=None):
         if isinstance(val, tuple) and val[1].startswith('系统处理'):
             notes[i] = (val[0], '待核：系统这一行只改内部值，没有玩家可见后果（见源码行）')
 
+    # 源码语义校订必须最后应用，不能再被旧监督快照/通用清洗覆盖。
+    notes.update(source_semantic_overrides(lines, beat, notes=notes))
+    # 最终展示口径：条件句如果没有点名执行者，统一补“系统判断：”，
+    # 避免“如果标记等于0”这类片段被当成完整玩法句（不改条件本身的语义）。
+    for k, v in list(notes.items()):
+        if not (isinstance(v, tuple) and len(v) == 2):
+            continue
+        tag, txt = v
+        if tag == 'SECT':
+            continue
+        s = str(txt).strip()
+        if re.match(r'^(如果|否则)', s) and not any(w in s for w in SUBJECT_WORDS):
+            notes[k] = (tag, '系统判断：' + s)
+
     return notes, funcs, {n: ln for ln, n in funcs}
 
 
@@ -1342,11 +1378,13 @@ def build_meta(beat, notes, lines):
         return ''
 
     vars_ = {}
+    naming = load_names().get(beat) or {}
+    manual_notes = naming.get('notes') or {}
     beat_roles = ROLES.get(beat) or {}
     for name, g in _GLOSS.items():
         ln = int(g.get('line', 0))
         role = beat_roles.get(name)
-        label = role[1] if role else (human(ln) or (g.get('label') or ''))
+        label = manual_notes.get(name) or (role[1] if role else (human(ln) or (g.get('label') or '')))
         d = {'l': label, 'c': int(g.get('count', 0)), 'n': ln}
         if g.get('value'):
             d['v'] = g['value']
@@ -1354,7 +1392,21 @@ def build_meta(beat, notes, lines):
         vars_[name] = d
     # RDR2 全局变量（Global_35 玩家 / Global_36 玩家坐标）：不在 _GLOSS 里，单独补
     for name, label in GLOBAL_GLOSS.items():
-        vars_[name] = {'l': label, 'c': 0, 'n': 0, 'g': 1}
+        vars_[name] = {'l': manual_notes.get(name) or label, 'c': 0, 'n': 0, 'g': 1}
+
+    source_refs = {}
+    masked_lines = mask_non_code('\n'.join(lines)).split('\n')
+    for lineno, code in enumerate(masked_lines, 1):
+        for name in re.findall(r'\b(?:[iufbsv](?:Local_|ScriptParam_)\d+|Global_\d+)\b', code):
+            source_refs[name] = source_refs.get(name, 0) + 1
+            if name not in vars_:
+                declaration = re.search(r'\b(?:int|float|bool|char\s*\*?|var|Vector3|struct<\d+>)\s+' + re.escape(name) + r'\b', code)
+                vars_[name] = {'l': manual_notes.get(name) or '待核：此源码符号尚无人工角色解释',
+                               'n': lineno if declaration else 0, 'first_ref': lineno,
+                               'g': 1 if name.startswith('Global_') else 0}
+    vars_ = {name: value for name, value in vars_.items() if name in source_refs}
+    for name, value in vars_.items():
+        value['c'] = source_refs[name]
 
     calls = {}
     for ln in lines:
@@ -1363,13 +1415,24 @@ def build_meta(beat, notes, lines):
 
     funcs_ = {}
     for name, d in _FUNCS.items():
-        verb = (FUNC_VERB.get(beat) or {}).get(name, d.get('verb'))
+        verb = ((LOCAL_PURPOSE.get(beat) or {}).get(name)
+                or (naming.get('func_notes') or {}).get(name)
+                or (FUNC_VERB.get(beat) or {}).get(name, d.get('verb')))
         if not verb:
             continue
         ln = int(d.get('line', 0))
         funcs_[name] = {'v': verb, 'h': human(ln), 'n': ln,
                         'a': int(d.get('nargs', 0)), 'c': calls.get(name, 0),
                         'p': [x for x in (d.get('params') or []) if x][:4]}
+    # 与审计共享真源边界，补struct返回型和__SCRIPT；旧自动提取不得漏函数/错挂作用域。
+    actual = {name: ln for ln, name in source_functions({'rows': lines})}
+    funcs_ = {name: value for name, value in funcs_.items() if name in actual}
+    for name, ln in actual.items():
+        header = mask_non_code(lines[ln - 1])
+        params = list(dict.fromkeys(re.findall(r'\b[iufbsv]Param\d+\b', header)))
+        entry = funcs_.setdefault(name, {'v': '待核：尚未逐函数核实输入输出和副作用', 'c': calls.get(name, 0), 'a': len(params), 'p': []})
+        entry['n'] = ln
+        entry['h'] = human(ln)
     return {'vars': vars_, 'funcs': funcs_, 'nat': NAT_MAP, 'ns': NS_MAP}
 
 
@@ -1379,12 +1442,14 @@ def build_one(path, outdir, mapinfo=None):
     if lines and lines[-1] == '':
         lines = lines[:-1]
     notes, funcs, funcmap = build_notes(lines, beat, mapinfo)
-    data = {'beat': beat, 'rows': lines, 'notes': {str(k): list(v) for k, v in notes.items()},
+    data = {'beat': beat, 'source_sha256': hashlib.sha256(('\n'.join(lines) + '\n').encode('utf-8')).hexdigest(),
+            'rows': lines, 'notes': {str(k): list(v) for k, v in notes.items()},
             'funcs': funcmap,
             'meta': build_meta(beat, notes, lines),
             'buckets': (mapinfo or {}).get('buckets', []),
             'funcbucket': (mapinfo or {}).get('funcbucket', {}),
-            'names': load_names().get(beat, {})}
+            'names': load_names().get(beat, {}),
+            'quality': {'status': 'draft', 'reason': '全量语义/字段/控制流与独立监督尚未通过；有注释或校订条目不等于完成'}}
     os.makedirs(os.path.join(outdir, 'data'), exist_ok=True)
     p = os.path.join(outdir, 'data', beat + '.js')
     with open(p, 'w', encoding='utf-8', newline='\n') as f:
@@ -1491,3 +1556,4 @@ def main(argv=None):
 
 if __name__ == '__main__':
     sys.exit(main())
+

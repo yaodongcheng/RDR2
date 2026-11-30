@@ -10,6 +10,10 @@
 >
 > 入口：`tools/rdr2_event_studio.py`；页面真身：`tools/rdr2_event_studio_shell.html`。
 > 只监听 `127.0.0.1`，默认端口 **8792**。
+>
+> 🔴 **唯一用户入口就是这个三合一工作台**（`http://127.0.0.1:8792/#台词tab`）。
+> 独立的 `export/script_viewer/index.html` 已降级为**脚本 tab 的 iframe 源**，不再作为入口；
+> `rdr2_script_viewer.py --open` 只用于调试。深链：`#script?beat=<beat>`、`#graph?beat=<beat>&mode=multism`。
 
 ## 1. 启动
 
@@ -65,7 +69,7 @@ python -X utf8 tools\_check_script_viewer.py
     拖动画布、滚轮缩放、`＋/－`、`100%`、`适应窗口`。
   - 默认视图是 **100%**（`k=1`），保证 14px 标题/10.5px 正文可读；`适应窗口` 只作为按钮，
     不把「整张长图缩到 4px」当默认。
-- **023 瓦伦丁女杀手**：JSON 交互图（2026-11-28 晚补）。
+- **023 暗巷捅人**：JSON 交互图（2026-11-28 晚补；2026-11-30 重跑，8 机 / 56 节点）。
   - 数据：`export/story/state_graph_023.json`，由 `tools/rdr2_state_graph_023.py` 从源码生成；
     12 状态 / 13 条不同边 / 0 监视器，13 个节点（含 `EXT`），24 次写入（主 switch 19 + 外部 5）。
   - 布局：`rdr2_state_graph.py` 的 `LAYOUTS["beat_dark_alley_stabber"]`，**从 JSON 绘制**，
@@ -73,16 +77,16 @@ python -X utf8 tools\_check_script_viewer.py
     边从矩形四边中点出入，主轴边垂直，分支少拐弯；`default_fit=true`，进页面即适应窗口。
     023 是横向宽图，`default_fit=true` 是**明确例外**（050 仍 100%，`100%` 按钮可切回）。
   - 深链：`#graph?beat=beat_dark_alley_stabber`。
-- **其余 114 个事件**：没有 JSON，显示 `大镖客2随机事件分析/03_成品/状态图/sm_NNN.png`
+- **其余 113 个事件**：没有 JSON，显示 `大镖客2随机事件分析/03_成品/状态图/sm_NNN.png`
   （116/116 齐全），在深色舞台上以纸色「成品图」卡片呈现，并明确标注「静态 PNG」。
-- **渲染切换**：状态机工具栏有 `JSON | 静态图 | 嵌套` 段控件。050 有 JSON / 静态图；
-  023 三套都有；其余 114 个事件只有静态图，`JSON` / `嵌套` disabled。
+- **渲染切换**：状态机工具栏有 `JSON | 静态图 | 嵌套` 段控件。050 / 023 / 025 三套都有；
+  其余 113 个事件只有静态图，`JSON` / `嵌套` disabled。
   切到静态图时侧栏会提示“该事件也有 JSON 交互图”，并对旧批图显示数据完整性警告
   （050 旧图 21 边、023 静态兜底 12 边）。
 - **023 嵌套视图**：`mode=multism`，读 `export/story/state_graph_023_multism.json`。
-  根视图显示 **7 个 State Machine 总览**；双击 `4 事件开始`（M1.4）进入内层 **M4 主事件**，
-  `← 返回外层` / ESC 回总览。M4 在 JSON 里是 `parent=M1`、`parent_state=4` 的完整子机，
-  不是 M1 的普通节点。
+  根视图默认同屏显示 **根机 M1 + 主事件机 M4**；双击 `4 事件开始`（M1.4）可聚焦 **M4 主事件**，
+  `← 返回外层` / ESC 回同屏；工具栏 **`全部机`** 看 7 个 State Machine 总览。M4 在 JSON 里是
+  `parent=M1`、`parent_state=4` 的完整子机，不是 M1 的普通节点。
 - **版本口径**：`sm_050.png` 图上写的是 **17 states / 21 edges**，是旧版静态图；
   JSON 是 **25 边 + 3 监视器**，两者不是同一版。050 默认永远走 JSON，静态图只在 JSON 缺失的兜底路径出现。
 - 深链：`#graph?beat=beat_injured_rider&node=0&q=医生&fit=1`
@@ -110,11 +114,28 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 工作台：
 
 - 状态机 → 023 → 点 **`嵌套`**；
-- 根视图 = 7 个状态机总览（`viewBox 0 0 2800 1900`，默认适应窗口）；
+- 根视图 = 根机 M1（默认只显示 M1；`全部机` 看 7 个状态机总览）；
 - 双击 **4 事件开始** → M4；`← 返回外层` / ESC；
 - API：`/api/graph?beat=beat_dark_alley_stabber&mode=multism`。
 
 **注意**：`export/story/*.json` 在 D 盘 `export/` 下，**不在 git 工作树**；HTML/生成器/渲染器在 `Source/tools/`，当前是未跟踪文件，等用户提交。
+
+#### 2.3.1b 025 瓦伦丁女杀手（2026-11-30 重跑）
+
+- 主步骤 `iLocal_1026`（`func_66` switch L3283）：单机 `state_graph_025.json`，**10 状态 / 10 边**；
+  主链 `0→1→2→4→5→8→10→11`，13/14 是清理/善后，另有 9 次外部写入。
+- 多状态机 `state_graph_025_multism.json`：**21 机 / 212 节点 / 214 机内边 / 96 跨机记录 / 269 写入**；
+  根机 M2 = `iLocal_1027` 外层阶段，`M2.4` 挂 M1 = `iLocal_1026` 主事件机。
+  嵌套视图默认同屏显示 **根机 M2 + 主事件机 M1**（M1 是 10 case 主链）；双击 `M2.4` 聚焦 **M1**，
+  `← 返回外层`/ESC 回同屏；其余分组（含选择器/计数器，不全是时间 FSM）点 **`全部机`** 查看。
+- 反编译缺损：`func_312` 缺一个右花括号（L12977），已记入 `source_ledger.brace_defects`，
+  不伪造状态边；119 个 beat 里 47 个有同类括号缺损。
+- 缩放：JSON/多机两种矢量图都改 **SVG `viewBox` 缩放**（不再用 CSS `transform: scale`），
+  面板内滚轮/按钮放大时文字按矢量重绘；只有「静态图」PNG 模式是位图。
+- 生成/渲染：`python -X utf8 tools\rdr2_state_graph_025.py`、
+  `python -X utf8 tools\rdr2_state_graph_multism_025.py`；
+  工作台需重启后：状态机 → 025 → `JSON` / `嵌套`。
+- API：`/api/graph?beat=beat_dead_john&mode=json` / `&mode=multism`。
 
 #### 2.3.2 023 旧静态图口径
 

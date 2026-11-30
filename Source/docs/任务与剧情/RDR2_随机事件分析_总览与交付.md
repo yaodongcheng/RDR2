@@ -1,5 +1,34 @@
 # 荒野大镖客 2 随机事件分析
 
+> ⚠️ **历史快照（2026-11-30 标注）**：本文的 4 机/28 节点/29 边、119 项 PASS 等数字是旧口径，已被 2026-11-29/30 的源码账本取代；引用前先看 [README §三](<../../README.md>) 与 [持续台账](<RDR2_050_023_解析补缺_20261129.md>)。
+
+## 🔴 随机事件状态机 TODO（2026-11-30）
+
+> 品质门槛：[`RDR2_状态机交付品质门槛.md`](RDR2_状态机交付品质门槛.md)；
+> 闸门：`python -X utf8 tools\_check_state_graph_quality.py`。
+
+- [ ] **025 M18/M19 台词原文映射（优先）**
+  - 现状：M18 的 `WOMAN_CARRIED_A..J`、`JAILED_WOMAN_A..F` 只找到**脚本行 + GXT/语音键**，
+    例如 `RE_DJ_VAL_V1_WOMAN_CARRIED_A`（L9721）、`RE_DJ_VAL_V1_JAILED_WOMAN_A`（L9881）；
+    但 `export/story/beat_speech_calls.csv` 标 **`no-yldb-key`**（哈希 `AE94B4C0` / `E9A9827A`），
+    `global.yldb` 与 `redj_woman1.yldb` 都查不到这些键。
+  - 目标：把 M18 的 16 个节点 + M19 的 6 个节点的**英文/中文原文**写进节点详情；不许猜。
+  - 路径：从 `x64/audio/conversations*.rpf` 解该事件的 `.ymt` 行表，或补 GXT/subtitle 表；
+    用 `tools/rdr2_speech_link.py` 验证 `key → conversation line → yldb`。
+  - 已排查（2026-11-30）：`raw/conversations`、`raw/ann`、`raw/sdn`、`raw/meta` 中没有
+    `WOMAN_CARRIED_A` / `JAILED_WOMAN_A` 字面键；`beat_speech_calls.csv` 对应行
+    `status=no-yldb-key`。说明该 beat 的这批语音不在已解出的 conversation 索引里。
+  - 验收：`beat_speech_calls.csv` 对应行 status 不再是 `no-yldb-key`；M18/M19 节点详情出现原文；
+    质量闸门 PASS。
+- [ ] **023/050 多状态机文案按门槛重写**：当前 gate FAIL（占位标题/通用边标签）；
+  先 050 再 023，逐台机 author 到 gate PASS。
+- [ ] **025 剩余 3 处待核**：M6 状态 5、M8 状态 10、M14 L11743；有源码依据，保持待核，不编。
+- [ ] **聚焦视图跨机边可见性**：M5/M4/M3/M7/M8 的孤立节点是“写别的机”；
+  加“显示跨机边”开关或节点出口徽标。
+- [ ] **hogtie 分支专图**：把 L8729 / L9692 / L12007 / L26254 / L26409 的
+  “通用套索 → 事件分支”画成输入图，不塞进 21 台状态机。
+
+
 > 这是 `D:\BrainMaker\大镖客2解包分析` 下的独立子项目。
 > 目标：把 116 个 `beat_*` 随机事件整理成可读、可查、可重建的分析资料。
 > 当前版本：**2026-11-28**
@@ -1077,7 +1106,7 @@ OCR 文本与 yldb 的实际对齐（2026-11-27 实测）：
 2. **同步全一册**：把 v3 的截肢男章合并进 667 页主书，而不是让主书继续用旧摘要。
 3. **第 7 章 7.4**：把 `S0/S5A` 行为标签替换为 `iLocal_647` 源 case，或至少统一标“非源码”。
 4. **结果分类器**：把 `DEAD > LOOTED > LEFT/leash > TIMEOUT > HELPED` 应用到另外四个案例。
-5. **speech mapping**：继续找 `yldb key ↔ speech label`，不要硬绑。
+5. **speech mapping**：继续找 `yldb key ↔ speech label`，不要硬绑（025 M18/M19 的具体键与现状见顶部 TODO）。
 6. **P28 手术段**：补手术/PBL breakout 的实机台词；没有就保持“待核”。
 
 ### 构建 / 查看

@@ -1,0 +1,11 @@
+{
+  "machine_names": {"iLocal_1033": "双角色生成等待机"},
+  "machine_copy": {
+    "iLocal_1033": {
+      "0": ["0 生成双角色并等待", ["传锚点与两角色数组调 func_131（L2025–2028）", "生成通过即 return true（L2026–2028）"]]
+    }
+  },
+  "init_notes": {"iLocal_1033": "初值 0：两个 RE 角色都还没生成"},
+  "machine_notes": {"iLocal_1033": "阻塞主流程：主状态机 case 3 每帧调用，角色生成通过才推进到 4。"},
+  "increment_edges": {}
+}

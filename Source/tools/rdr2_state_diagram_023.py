@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""重绘 023 瓦伦丁女杀手（beat_dark_alley_stabber）的静态兜底状态图。
+"""重绘 023 暗巷捅人（beat_dark_alley_stabber）的静态兜底状态图。
 
 > 023 现在的主路径是 **JSON 交互图**：`rdr2_state_graph_023.py` 生成
 > `export/story/state_graph_023.json`，`rdr2_state_graph.py` 的 `LAYOUTS` 按 JSON 渲染。
@@ -310,7 +310,7 @@ def update_index(states: int, edges: int) -> None:
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="重绘 023 瓦伦丁女杀手状态图")
+    ap = argparse.ArgumentParser(description="重绘 023 暗巷捅人状态图")
     ap.add_argument("--check", action="store_true", help="只校验源数据，不画图/不改文件")
     args = ap.parse_args(argv)
 

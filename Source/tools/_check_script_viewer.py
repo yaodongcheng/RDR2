@@ -106,18 +106,18 @@ def main(argv=None):
     check(v176 != v177 and '动画事件' in v176 and '玩家' in v177,
           'func_176/177 的话术已区分（%s / %s）' % (v176, v177))
     v31 = (funcs.get('func_31') or {}).get('v', '')
-    check(v31.startswith('让某人说一句话'), 'func_31（语音包装）没被误判成"NPC 说 1 句"（%s）' % v31)
+    check('说一句话' in v31 and 'NPC 说 1 句' not in v31, 'func_31按已登记用途描述发声包装，不把原语计数当解释（%s）' % v31)
     v178 = (funcs.get('func_178') or {}).get('v', '')
     check('回应' in v178, 'func_178 的人工覆盖生效（%s）' % v178)
     vv = gv.get('vLocal_969') or {}
-    check('事件点' in str(vv.get('l', '')), 'vLocal_969 角色已点名为事件点（%s）' % vv.get('l'))
+    check('诊所参考' in str(vv.get('l', '')), 'vLocal_969明确为诊所参考坐标，不混同随机生成点（%s）' % vv.get('l'))
     check('2731.156' in str(vv.get('v', '')) and vv.get('al') == 368,
           'vLocal_969 带赋值内容与赋值行（%s @ %s）' % (vv.get('v'), vv.get('al')))
     rows2 = d.get('rows') or []
     ln_dist = next((i + 1 for i, r in enumerate(rows2)
                     if 'func_186(uLocal_860[0], vLocal_969' in r), 0)
     note_dist = ((d['notes'].get(str(ln_dist)) or ['', ''])[1] if ln_dist else '')
-    check(ln_dist > 0 and '伤者' in note_dist and '事件点' in note_dist,
+    check(ln_dist > 0 and '伤者' in note_dist and '诊所' in note_dist,
           '距离注释点名双方（第 %d 行：%s）' % (ln_dist, note_dist))
     ln_ctrl = next((i + 1 for i, r in enumerate(rows2) if 'joaat("INPUT_LOOT")' in r), 0)
     note_ctrl = ((d['notes'].get(str(ln_ctrl)) or ['', ''])[1] if ln_ctrl else '')
@@ -130,6 +130,20 @@ def main(argv=None):
     rows = d.get('rows') or []
     check(len(rows) > 2280 and 'func_176()' in rows[2277] and 'func_177()' in rows[2278]
           and 'func_178()' in rows[2279], 'HINTS 行号没漂（2278/2279/2280）')
+
+    print('[5] 050/023真源函数索引与命名/外壳快照')
+    from rdr2_var_audit import source_functions, source_violations, load_names
+    names = load_names()
+    source_shell = open(os.path.join(TOOLS, 'rdr2_script_viewer_shell.html'), encoding='utf-8').read()
+    check(html == source_shell, '已发布外壳逐字匹配当前真身，不遗留旧高亮/悬浮逻辑')
+    for beat in ('beat_injured_rider', 'beat_dark_alley_stabber'):
+        text = open(os.path.join(out, 'data', beat + '.js'), encoding='utf-8').read()
+        snapshot = json.loads(text[text.index('=') + 1:].strip().rstrip(';'))
+        bad = source_violations(beat, snapshot)
+        check(not bad, beat + '源码/函数索引逐行对齐（含struct尺寸注释返回型）' + (str(bad[:3]) if bad else ''))
+        expected = {fn: line for line, fn in source_functions(snapshot)}
+        check(snapshot.get('funcs') == expected, beat + '函数索引含__SCRIPT且不漏函数')
+        check(snapshot.get('names') == names.get(beat, {}), beat + '命名/字段/精确证据快照与当前真身一致')
 
     print()
     if FAIL:

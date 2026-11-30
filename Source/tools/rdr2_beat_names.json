@@ -5,72 +5,75 @@
       "iLocal_887": "外层阶段",
       "iLocal_885": "开场资源加载",
       "iLocal_659": "监测轮询位",
-      "iLocal_310": "首次遇到",
+      "iLocal_310": "特定变体的记录门槛分支",
       "uLocal_860": "伤者与坐骑",
       "sLocal_423": "事件参数包",
       "iLocal_654": "事件进度位",
-      "iLocal_1002": "对白步骤号",
-      "iLocal_889": "最近查询对象行为",
+      "iLocal_1002": "呼叫交互与回应阶段",
+      "iLocal_889": "最近命中的反应原因码",
       "sLocal_126": "演出场景句柄",
-      "sLocal_333": "玩家人物引用",
+      "sLocal_333": "医生动态注视请求配置",
       "iLocal_1001": "已播台词位",
-      "uLocal_957": "10秒闸门B",
+      "uLocal_957": "入口车辆及额外马短等待计时",
       "iLocal_867": "地图标记",
       "iLocal_620": "任务序列句柄",
       "iLocal_655": "剧情标志位组2",
       "sLocal_1003": "交互状态数据",
-      "uLocal_903": "催话冷却计时",
+      "uLocal_903": "运送中遮挡放弃检测计时",
+      "uLocal_927": "医生退出演出后的善后计时",
       "uLocal_951": "伤者落地提示计时",
+      "uLocal_963": "送医放弃检测计时",
       "uLocal_966": "放下伤者等待计时",
-      "uLocal_0": "7.5秒冷却计时",
+      "uLocal_0": "附加间隔冷却计时",
       "sLocal_103": "动画字典与片段表",
       "iLocal_892": "门A",
       "iLocal_893": "门B",
       "sLocal_358": "生成条件表",
       "iLocal_870": "区域组",
-      "iLocal_986": "首次接近提醒",
+      "iLocal_986": "接近人物时可再次提醒",
       "iLocal_863": "人物标记组",
       "uLocal_915": "伤者呼救计时",
       "iLocal_866": "医生目标标记",
       "fLocal_679": "伤者距离基准",
       "uLocal_306": "提示台词计时",
       "iLocal_657": "台词提示步号",
-      "sLocal_621": "下马任务状态结构",
+      "sLocal_621": "玩家演出前就位与搬放流程记录",
       "iLocal_666": "场景台词步号",
       "iLocal_891": "演出段变体号",
-      "iLocal_982": "玩家控制已恢复",
+      "iLocal_982": "玩家控制无需再恢复的记录",
       "iLocal_994": "诊所搜刮点已开",
       "iLocal_881": "动物禁刷区域",
-      "iLocal_1116": "医生互动已触发",
+      "iLocal_1116": "玩家已选择呼叫回应",
       "iLocal_1119": "诊所汇总区域",
       "iLocal_661": "惊吓事件句柄",
       "iLocal_664": "伤者呼救步号",
-      "iLocal_987": "玩家在医生附近",
+      "iLocal_987": "玩家在跟踪人物七米内",
       "iLocal_990": "长椅场景已禁用",
       "uLocal_14": "动画字典请求",
       "iLocal_883": "马车检查区域",
-      "sLocal_684": "手术落点坐标",
-      "uLocal_711": "人物状态数据",
+      "sLocal_684": "搬放演出中的玩家站位与朝向",
+      "uLocal_711": "伤者反应检测缓存",
       "vLocal_972": "伤者位置快照",
+      "vLocal_969": "诊所固定参考坐标",
       "bLocal_1000": "强制清理已发生",
-      "iLocal_985": "惊吓事件刷新标志",
+      "iLocal_985": "上次处理的伤者搬运相关状态",
       "iLocal_978": "拾取按键已启用",
       "bLocal_976": "开场已初始化",
       "fLocal_680": "伤者动画阶段",
       "iLocal_1117": "当前跟踪人物",
       "iLocal_662": "血迹贴花序号",
       "iLocal_739": "椅子场景点",
-      "iLocal_984": "搬运看护伤者标志",
+      "iLocal_984": "伤者搬运相关状态检测记录",
       "iLocal_996": "演出段已设置",
-      "iLocal_998": "13号道具已生成",
-      "uLocal_945": "3秒计时",
+      "iLocal_998": "医生道具相关动画节拍已到",
+      "uLocal_945": "伤者落马后声呐提示等待计时",
       "vLocal_708": "最近地点坐标",
       "iLocal_656": "交通动作步号",
-      "iLocal_658": "血迹贴花计数",
+      "iLocal_658": "诊所参考点查询节流计数",
       "fLocal_617": "提示间隔",
       "fLocal_681": "贴花缩放下限",
       "fLocal_682": "贴花缩放上限",
-      "iLocal_1118": "医生场景点",
+      "iLocal_1118": "医生区域注册槽索引",
       "iLocal_859": "全局标记索引",
       "iLocal_981": "医生IK看向开关",
       "iLocal_989": "标记清理开始",
@@ -79,11 +82,12 @@
     "funcs": {
       "func_42": "主事件机",
       "func_10": "检查开场资源",
-      "func_9": "延迟回调",
+      "func_9": "按清理与淡出条件执行回调",
       "func_21": "检查进度位",
-      "func_589": "判断天气雾",
+      "func_62": "按事件记录配置两小时冷却",
+      "func_589": "检查传入天气是否为雾",
       "func_155": "视线判断",
-      "func_302": "坐标表",
+      "func_302": "读取指定事件位置坐标",
       "func_700": "槽位编号表",
       "func_13": "查朝向角",
       "func_15": "取事件变体",
@@ -98,84 +102,1144 @@
       "func_14": "回调取朝向"
     },
     "notes": {
-      "iLocal_310": "1 = 第一次遇到（V2 台词、活人版奖励）；0 = 以前完成过（V1 台词、尸体版奖励）",
+      "iLocal_310": "仅func_15返回变体0或2且func_295(30,0)+func_295(30,2)<1时为1；记录和>=1或其他所有变体均为0（L4657–4671）。下游据此选V1/V2等配置；0不能无条件译成以前完成过，1也只说明该源码配置谓词满足。记录字段业务含义及外部生成可达性待核，不宣称实际首遇/复访已证。",
       "iLocal_659": "监测轮询位：0 查马 / 1 查伤者 / 2 查医生（每帧轮换，不是阶段推进）",
       "iLocal_887": "外层阶段：0 加载 / 1 初始化 / 3 布置 / 4 主事件",
-      "iLocal_1002": "对白步骤号：3390 置 8 后播医生台词；7838/7857 的 3/4 是回应，不是催话",
-      "iLocal_889": "func_25 返回的“最近一次被查询对象”的行为状态：马 / 伤者 / 医生共用这个 out 参数，不是医生专用",
+      "iLocal_1002": "选择呼叫交互及回应阶段，不只选台词。L3390设8后func_192把跟踪人物切医生并开放交互（L8428–8436），并非立即播医生台词；需医生交互选中才播玩家ILO_DOC_POS，再由func_178回应。3/4也是交互回应阶段，不是催话。",
+      "iLocal_889": "func_25命中反应/伤害/威胁条件时写出的原因码；马、伤者、医生共用该输出。检测返回false不保证清零，可能保留更早命中结果；func_40才无条件清0。不是医生专用行为状态，也不是每次查询必刷新。",
       "iLocal_885": "开场资源加载：0 发请求，1 等 clipset / soundset / 模型 / 可背起配置",
       "uLocal_860": "[0] 伤者、[1] 坐骑（1282 SET_PED_ONTO_MOUNT；1287 偷马罪；4687 马模型）",
       "iVar4": "仅主线程 352–626 行：本帧医生演出算不算被打断（战斗/倒地/着火/ func_37/38）",
       "sLocal_126": "医生办公室那场演出的 ANIM SCENE 句柄（不是普通“演出标记”），全脚本 176 处都用它",
-      "sLocal_333": "struct<23>，f_3 存的是 Global_35（玩家 ped），不是 IK 目标；名字不要写 IK",
+      "sLocal_333": "医生的IK注视请求配置：L7437把整组配置传给医生的注视请求；f_3初始/异常时设玩家，但L2878在玩家按“放下”提示、搬放演出开始前改为伤者。注视目标动态切换，不是玩家专用引用。",
       "iLocal_867": "医生点那个地图标记（BLIP）",
       "iLocal_1001": "已播台词位：7632–8002 记录哪些对白已经播过",
-      "uLocal_957": "10 秒闸门B：附近有马/车时先压住，别立刻进下一阶段；与 uLocal_927 是两个不同闸门",
+      "uLocal_957": "入口场地区域检索到车辆或额外马时，首次未起表才启动；经过不足10秒会暂把本帧就绪清0（L2382–2392）。车辆/额外马清空或时间已满即不再由本段阻止推进；排除伤者坐骑和玩家最后坐骑，不是每辆车各重等10秒，也不是有马可用才继续。车辆helper字面循环有缺损疑点，不据此宣称原游戏必循环。",
       "iLocal_620": "任务序列句柄：2050 TASK::OPEN_SEQUENCE_TASK(&iLocal_620)",
       "iLocal_655": "剧情标志位组2：台词/交互/放尸位（539/557/3035/3408/3424）",
       "sLocal_1003": "交互状态数据：7617/7699 传给 func_420 的 int*，func_633 读 f_2/f_13",
-      "uLocal_903": "催话冷却计时：2612/2621 10 秒冷却，8060 超过 25 秒触发 TOO_SLOW",
-      "uLocal_951": "伤者落地提示计时：2454 伤者死亡/倒地起表，3232 2 秒后播 RIDER_FALLS",
-      "uLocal_966": "放下伤者等待计时：2535 阶段 18 起表，3014 <2 秒压住放下，3043 >1.5 秒才 ragdoll",
-      "uLocal_0": "7.5 秒冷却计时：只用于冷却，不是通用计时器",
-      "sLocal_103": "动画字典 + 片段名表：struct<2>[11]，16640 TASK_PLAY_ANIM 用它",
+      "uLocal_903": "运送中放弃检测计时：L2612/L2621把已用时间设10秒（并非从0等10秒）；L8052–8063在计时有效、伤者存在、已用>25秒、伤者没语音且当前被遮挡时写18。搬运相关状态会重置，但可见时不重置，故不是连续遮挡25秒。TOO_SLOW还需L8064–8072附加条件。",
+      "uLocal_927": "医生退出演出后L3399起表；已用>10秒且事件未打断、玩家/医生均无语音时推进善后对白和医生移动任务（L3406–3451）。L3442将已用时间设−25秒；无其他重置时需再过35秒才重新>10，不是固定十秒闸门。",
+      "uLocal_951": "伤者落地相关提示计时：L2451包含死亡/倒地或不在马上且无任何任务等条件才在2454起表；RIDER_FALLS还需首次标志为0、计时有效且未处理、坐标画面检查等（L3223–3232）。经过2秒不是无条件播放，条件不成立可停表。",
+      "uLocal_963": "送医放弃检测计时：L2503经过时间>360秒记放弃；另一出口需伤者距诊所比快照距诊所更远，且伤者距快照>150米（L2507–2514）。func_644 L22397–22404把已过时间减20秒、最小0并更新伤者位置快照；不是固定六分钟倒数，也不是伤者离开视野计时。",
+      "uLocal_966": "强制搬放过程等待计时：阶段18起表；经过不足2秒时只是暂不进19，L3017–3023仍可主动下达放下伤者任务并重置计时；超过1.5秒的另一分支处理倒地。不是禁止玩家放下的闸门。",
+      "uLocal_0": "func_437 L16569用来判断冷却：阈值为7.5秒加传入的附加秒数，不是恒定7.5秒；func_642另有可直接返回true的分支。",
+      "sLocal_103": "11组动画字典/片段名配置；L2339/L2343等实际播放对应片段，L16640是检查是否正在播放，不是播放动作。表内登记不证明全部11组都会在本事件播放。",
       "iLocal_892": "door58x^0；只证是门道具，左右未证，故用门A",
       "iLocal_893": "door58x；只证是门道具，左右未证，故用门B",
       "sLocal_358": "生成条件表：模型/哈希/外观相关字段，坐标字段未全核",
       "iLocal_870": "7 个区域句柄，索引 4/5/6 用于检查玩家/医生是否在区域内",
-      "iLocal_986": "阶段 11 / func_192 会置 1；玩家首次靠近时读它决定是否提醒并重置，不是“首次接近时置 1”",
+      "iLocal_986": "阶段11/func_192设1，玩家从远处进入当前跟踪人物7米范围时可据此重开提醒；func_180 L8014–8018在冷却3秒后也把接近记录清0并设本记录为1，因此能再次触发，不是仅首次提醒。",
       "iLocal_863": "人物标记组：[0] 伤者 BLIP（BLIP_STYLE_FRIENDLY），脚本多处按存在性增删",
       "uLocal_915": "伤者呼救计时：说话人是 uLocal_860[0] 伤者，阈值 3/5/8/10/12/6，分别播 DOCTOR / LOITER_B / LOITER_C 等",
       "iLocal_866": "医生目标标记：RE_IR_OBJ_DOCTOR 的目标 BLIP",
       "fLocal_679": "伤者距离基准：func_186(uLocal_860[0], vLocal_969, 1) 的结果，用于按比例分档",
       "uLocal_306": "提示/台词计时：func_209 计时，到点播 EXERT_HIGH/声呐提示；台词推进时重置，不走镜头",
       "iLocal_657": "台词/提示步号：0–7 按距离比例播 COUGH/RIDING_A 等台词并递增，不走镜头",
-      "sLocal_621": "下马任务状态结构：struct<24>，f_1 ped、f_8 坐标；func_235 用于玩家控制/下马/任务状态机",
+      "sLocal_621": "演出前就位与搬放流程记录：f_1为人物，f_8为目标坐标；func_235先限制玩家控制，再按需下马/下车、放携带物、进入演出或移动到目标点（L9585/L9615/L9631/L9694/L9713/L9730–9739）。不能只称下马流程。",
       "iLocal_666": "场景台词步号：0 玩家 RIDING_C/RIDING_C_ALT（可跳过），1 医生 DOC_BUSY，2 玩家 BROUGHT_RIDER，3 医生 DOC_GET_HIM",
-      "iLocal_891": "演出段变体号：0/1/2 对应 sLocal_311 的三个播放列表",
-      "iLocal_982": "玩家控制已恢复：1 = SET_PLAYER_CONTROL(true) 已执行；0 = 被锁",
+      "iLocal_891": "演出播放列表选择：0/1/2选择相应播放列表；L367初始值3表示尚未选择，不能把0–2写成完整值域。",
+      "iLocal_982": "脚本的玩家控制开放/无需恢复记录：L373初始1不证明本轮执行过开放控制；L9531–9532锁控制并记0，L2958–2959恢复控制并记1。不能把1直接解释为本帧调用已经执行。",
       "iLocal_994": "诊所搜刮点已开：1 = 四个 RANSACK 场景点 enabled；0 = disabled",
       "iLocal_881": "40 米球形 volume（AnimalRestriction）；func_113 创建的是 SPHERE，不是圆柱",
-      "iLocal_1116": "func_420 返回 0 时置 1（医生互动可用）；func_178 只在它为 1 时继续",
+      "iLocal_1116": "func_177对伤者检测交互，选正面选项0或负面选项1均置1（L7617–7620/L7662–7664）；func_178据此允许伤者/医生回应，func_192清0。不是医生专用，也不是按钮可用性。",
       "iLocal_1119": "诊所汇总区域：_CREATE_VOLUME_AGGREGATE(\"SHOP_AGGREGATE\")，加入 iLocal_870[5]/[6]",
       "iLocal_661": "惊吓事件句柄：EVENT::ADD_SHOCKING_EVENT_FOR_ENTITY(EVENT_SHOCKING_BEAT_SURPRISING_NEW) 的返回值",
       "iLocal_664": "伤者呼救步号：0–5 递增，阈值 3/5/8/10/12/6 秒；说话人是 uLocal_860[0] 伤者",
-      "iLocal_987": "玩家在医生附近：距离 <=7 米时置 1，>7 米清 0",
+      "iLocal_987": "仅首次遇到且当前跟踪人物iLocal_1117存在时刷新（L7596）：玩家与该人物相距>7米清0，否则由0改1（L7598–7608）。人物先为伤者、后为医生；不满足刷新前提时保留旧值，不是全时的医生附近判定。",
       "iLocal_990": "长椅场景已禁用：1 = PROP_HUMAN_SEAT_BENCH 已关闭，0 = 已恢复",
-      "uLocal_14": "动画字典请求：func_300 逐条登记 sLocal_103 的动画字典，func_89 检查是否加载",
+      "uLocal_14": "动画字典加载请求记录：L4788–4792仅登记sLocal_103的索引0/6/10/7及dr_office字典，func_89检查所登记字典是否加载；不能说11组表项均逐一登记或播放。",
       "iLocal_883": "马车检查区域：func_114 建 5×6.5×5 的 volWagonCheck，跟伤者走",
-      "sLocal_684": "手术落点坐标：GET_ANIM_SCENE_ENTITY_LOCATION_DATA(PBL_SURGERY_DROPOFF) 的位置/朝向",
-      "uLocal_711": "人物状态数据：func_4–7 初始化，func_25 填 iLocal_889（行为状态）",
+      "sLocal_684": "L2769查询PBL_SURGERY_DROPOFF中角色player的位置/朝向；L9535–9537写入玩家就位流程的目标坐标/朝向。它是玩家角色站位，不是伤者最终落点。",
+      "uLocal_711": "伤者反应检测的输入/输出缓存：L510传给func_25检测伤者；马和医生检测复用的是sLocal_423.f_5（L488/L580）。检测结果另写iLocal_889，不要把这组缓存泛称全事件参数。",
       "vLocal_972": "伤者位置快照：只在 2567 / 22403 两处赋值（送医起点/台词步推进），不是每帧；2507/2509 只读它算距离",
+      "vLocal_969": "L368固定为(2731.156,-1230.262,50.3739)，用作诊所参考距离基准；L2507–2509分别比较位置快照/当前伤者与此坐标的距离。它不是事件随机生成坐标sLocal_423.f_51，也不是伤者/玩家当前坐标。",
       "bLocal_1000": "强制清理已发生：PLAYER::HAS_FORCE_CLEANUP_OCCURRED(523) 时置 true，主循环据此退出",
-      "iLocal_985": "惊吓事件刷新标志：1=已挂；0=刚被 func_53 移除并准备重挂，1/0 都可能有事件（8247–8251）",
+      "iLocal_985": "func_185记录上次处理的伤者搬运相关状态。与iLocal_984不同时同步为0或1，两方向都先删再建惊吓事件（L8236–8251）；若事件进度第9位成立，L8231–8234只删事件并返回、不更新缓存。初值1不证明事件存在，0也不是待重挂。",
       "iLocal_978": "拾取按键已启用：1=func_52(1) 打开 DROP/PICKUP，0=func_52(0) 关闭",
       "bLocal_976": "开场已初始化：初始化块置 true，后续分支据此走已初始化路径",
-      "fLocal_680": "伤者动画阶段：0–4，AUDIO 的 Game.Mission.InjuredPed.AnimStage 参数",
+      "fLocal_680": "伤者音频动画阶段记录：医生动画事件发生后L7442无条件加1，仅新值<=4时才L7445更新音频Game.Mission.InjuredPed.AnimStage。0–4是音频写入范围，不是变量被夹在4以内的证据。",
       "iLocal_1117": "当前跟踪人物：先设伤者 uLocal_860[0]，后设医生 sLocal_740.f_101，用 7 米距离判断",
-      "iLocal_662": "血迹贴花序号：0–8，写 iLocal_668[iLocal_662] 的 ADD_DECAL",
+      "iLocal_662": "血迹贴花写入游标：0–8用于索引iLocal_668并保存ADD_DECAL结果；L9837最后递增到9，L9825在>=9时停止写入。9为已用尽，不是合法数组下标。",
       "iLocal_739": "椅子场景点：CREATE_SCENARIO_POINT_HASH_ATTACHED_TO_ENTITY(PROP_HUMAN_SEAT_CHAIR) 的句柄",
-      "iLocal_984": "1=玩家在搬运/看护伤者（func_205 或 carriable state 7/8）；func_185 据此挂/重挂惊吓事件；0=不在该状态",
+      "iLocal_984": "人物有效时刷新：玩家正在搬运伤者，或伤者可搬运状态为7/8，L8143记1；否则L8146记0。7/8分支不检查搬运者身份，不能归因于玩家看护。人物无效时L8149只返回0、不清旧记录；func_185用它检测变化并重建惊吓事件。",
       "iLocal_996": "演出段已设置：SET_ANIM_SCENE_PLAY_LIST 后置 1，9357 据此播 MY_ARM",
-      "iLocal_998": "13号道具已生成：sLocal_134[13].f_8 存在且已置 1",
-      "uLocal_945": "3 秒计时：func_33 >3.0 秒触发，func_35/36 重置",
+      "iLocal_998": "1=医生触发动画事件1847182761（L7448–7450）；后续操作第13号道具时另查实体是否存在。该标记不证明道具已生成，也不保证实体存在；动画节拍的具体剧情含义尚未证实。",
+      "uLocal_945": "L2369/L2422起表；func_27 L2077–2081在伤者下马/摔落相关分支检查经过时间>3秒才发声呐提示，随后停表。不是所有状态通用的三秒等待。",
       "vLocal_708": "最近地点坐标：在 CHURCH SIDE/SHOP/ALLEY 三点中选最近，距离 <1m 不更新",
       "iLocal_656": "交通动作步号：0 TASK_MOVE_IN_TRAFFIC_TO_DESTINATION，1 TASK_MOVE_IN_TRAFFIC",
-      "iLocal_658": "血迹贴花计数：0 起，每贴一块 ++，>=15 且离 45m 内归零",
+      "iLocal_658": "func_208查询节流计数：L9042在未满足查询条件时递增；达到15且玩家距诊所事件点vLocal_969小于45米时，L8998归零并在CHURCH SIDE/SHOP/ALLEY三点选最近参考坐标写入vLocal_708；存在地图标记的分支为空，不能据此宣称更新导航。不是贴花数量。",
       "fLocal_617": "提示间隔：初始 10 秒，触发后随机 10–30 秒",
       "fLocal_681": "贴花缩放下限：0.4 起，每次 +0.1",
       "fLocal_682": "贴花缩放上限：0.5 起，每次 +0.1",
-      "iLocal_1118": "医生场景点：func_459(sLocal_740.f_101, 汇总区域, 20) 的结果；func_247 用它做收尾统计",
+      "iLocal_1118": "func_459把医生、区域、当前线程登记到Global_1954750后返回的槽下标；0–3为合法槽，-1为失败/未注册（L16984–17011）。func_247修改该槽的控制掩码（L10225–10227），func_60清槽并写回-1。不是SCENARIO_POINT或统计编号。",
       "iLocal_859": "全局标记索引：func_63/64/65 把 iLocal_859 当 Global_1914319.f_15614 的下标，按位读/清/重置；39 是本脚本用的槽位",
       "iLocal_981": "医生 IK 看向开关：7435 为 1 时 _INVERSE_KINEMATICS_REQUEST_LOOK_AT；2939/3076 离开阶段清 0",
       "iLocal_989": "标记清理开始：2438/3373 先置 1，再清 iLocal_863/866/867 的 blip；713 为 0 时才调 func_54",
       "iLocal_668": "血迹贴花句柄组：int[9]，索引 0–8 存 GRAPHICS::ADD_DECAL 的返回值"
     },
     "func_notes": {
+      "func_21": "只读测试输入整数与掩码是否至少一位相交：L1583返回(iParam0 & iParam1)!=0，不修改输入；不是要求掩码中所有位都已设置。掩码0时固定false。",
+      "func_62": "仅当输入事件记录f_48为真且f_45为0时，L4344登记32并L4345对事件类型f_3配置2小时冷却；否则不做事。不是检查玩家已到目的地，也不直接结束事件。",
+      "func_589": "只读测试传入天气hash是否为FOG：匹配返回true，其余一律false（L21269–21276）；不查询当前天气，也不修改天气。",
+      "func_302": "按事件类型和组内位置下标，从Global_1310750.f_13358返回对应Vector3；下标为负、类型无效/无位置或合成下标>=892时返回零向量（L12865–12882），无副作用。",
+      "func_107": "给实体配置现金战利品：存在且为人物时经func_324写CURRENCY_CASH，其他路径写loot_money整数装饰，返回底层写入是否成功（L5217–5222）。不是立即给玩家加钱；func_324继续把原值当CURRENCY_CASH数量传给游戏功能，本helper没有单位换算，不能直接译为美元。",
+      "func_9": "bParam0为true且清理原因不要求淡出或屏幕已经淡出时，本帧执行传入回调；bParam2=true强制要求屏幕淡出，false仍需按清理原因判断。不会建立延迟排程。",
       "func_111": "读 honor_block 后会把合并值写回（不是只读）",
       "func_14": "用 Stack.Invoke 取回调返回的 z，写进 f_51.f_3",
       "func_108": "只打开 7 号搜刮开关，不建“格”",
-      "func_15": "返回 Global_1897952.f_41（事件变体号），下游用它选模型 / 战利品 / 台词前缀"
+      "func_15": "返回 Global_1897952.f_41（事件变体号），下游用它选模型 / 战利品 / 台词前缀",
+      "func_10": "按 iLocal_885 的加载状态推进开场资源检查：0 发请求/检查，就绪返回 true；只读状态并驱动初始化。",
+      "func_13": "按传入变体/步骤返回预设朝向角向量；纯查表，无副作用。",
+      "func_17": "按 iLocal_888 的生成检查状态推进；命中条件返回 true，否则 false。",
+      "func_18": "开场摆人：按玩家朝向与预设点把人物/道具摆到位；只在本帧初始化时执行。",
+      "func_42": "主事件机：按 iLocal_886 的 switch 逐阶段推进，读写事件位并派发任务/演出。",
+      "func_101": "给人物打开 HAS_VOICE 并设环境语音名；bParam2 为真或人物有效时才做，无返回值。",
+      "func_110": "建/重置事件区域：取事件点区域句柄，清理后按 f_3 重新注册。",
+      "func_112": "放开人物交互：按需注销锁定提示、置 PCF_AllowNonTempExceptionEvents 并注册交互；返回注册结果。",
+      "func_155": "视线判断：目标在场、面朝玩家且有清晰视线时返回 true。",
+      "func_700": "槽位编号表：按传入槽位序号返回对应的 SLOTID 哈希。"
+    },
+    "fields": {
+      "script::sLocal_333.f_3": {
+        "alias": "医生当前注视人物",
+        "note": "医生IK请求的目标人物；初始/异常为玩家，按放下提示触发搬放演出前改为伤者，不能固定命名为玩家。"
+      },
+      "script::sLocal_423.f_5": {
+        "alias": "马与医生共用反应检测缓存",
+        "note": "马和医生分别把这组缓存交给func_25；伤者用另一组uLocal_711，清理时func_40复位此缓存及输出结果。"
+      },
+      "script::sLocal_423.f_45": {
+        "alias": "跳过特定两小时冷却的条件记录",
+        "note": "布尔条件而非结局原因码：L2648等写0；func_62仅在f_48为真且本字段为0时记32并配置2小时冷却（L4342–4345）。1只是使该特定冷却分支不执行，不代表事件成功。"
+      },
+      "script::sLocal_423.f_46": {
+        "alias": "异常中断处理已记录",
+        "note": "AUX命中异常后写1（L534/L552/L602），使L464监视器停查并改变诊所交互/搜刮等分支（L8308）；正常主步骤19仍可能为0。不是是否进入19或线程结束的同义值。"
+      },
+      "func_62::uParam0.f_45": {
+        "alias": "跳过该冷却分支的条件",
+        "note": "输入布尔：与f_48合取检查，本字段为0且f_48真才配置两小时冷却，非多值结局原因。"
+      },
+      "func_62::uParam0.f_48": {
+        "alias": "允许进入该冷却分支的条件",
+        "note": "输入布尔：只有本字段真且f_45为0才登记32并配置两小时冷却；本函数没有进一步证明其通用剧情含义。"
+      },
+      "func_62::uParam0.f_3": {
+        "alias": "被配置冷却的事件类型",
+        "note": "输入事件类型，传给func_70作为冷却记录的索引选择，不是冷却秒数或主事件阶段。"
+      }
+    },
+    "evidence": {
+      "func_62::func_62": [
+        {
+          "line": 4342,
+          "text": "if (uParam0->f_48 && !uParam0->f_45)",
+          "function": "func_62"
+        },
+        {
+          "line": 4345,
+          "text": "func_70(uParam0->f_3, 1, 0, 0, 2, 0, 0, 1);",
+          "function": "func_62"
+        }
+      ],
+      "func_62::uParam0": [
+        {
+          "line": 4342,
+          "text": "if (uParam0->f_48 && !uParam0->f_45)"
+        }
+      ],
+      "func_62::uParam0.f_45": [
+        {
+          "line": 4342,
+          "text": "if (uParam0->f_48 && !uParam0->f_45)"
+        }
+      ],
+      "func_62::uParam0.f_48": [
+        {
+          "line": 4342,
+          "text": "if (uParam0->f_48 && !uParam0->f_45)"
+        }
+      ],
+      "func_62::uParam0.f_3": [
+        {
+          "line": 4345,
+          "text": "func_70(uParam0->f_3, 1, 0, 0, 2, 0, 0, 1);"
+        }
+      ],
+      "script::sLocal_423.f_45": [
+        {
+          "line": 2648,
+          "text": "sLocal_423.f_45 = 0;"
+        }
+      ],
+      "script::sLocal_423.f_46": [
+        {
+          "line": 464,
+          "text": "if (!sLocal_423.f_46)"
+        },
+        {
+          "line": 534,
+          "text": "sLocal_423.f_46 = 1;"
+        },
+        {
+          "line": 8308,
+          "text": "if (func_179() && sLocal_423.f_46 == 0)"
+        }
+      ],
+      "func_21::func_21": [
+        {
+          "line": 1583,
+          "text": "return (iParam0 & iParam1) != 0;",
+          "function": "func_21"
+        }
+      ],
+      "func_21::iParam0": [
+        {
+          "line": 1583,
+          "text": "return (iParam0 & iParam1) != 0;"
+        }
+      ],
+      "func_21::iParam1": [
+        {
+          "line": 1583,
+          "text": "return (iParam0 & iParam1) != 0;"
+        }
+      ],
+      "func_589::func_589": [
+        {
+          "line": 21271,
+          "text": "case joaat(\"FOG\"):",
+          "function": "func_589"
+        }
+      ],
+      "func_302::func_302": [
+        {
+          "line": 12882,
+          "text": "return Global_1310750.f_13358[iVar0 /*3*/];",
+          "function": "func_302"
+        }
+      ],
+      "func_107::func_107": [
+        {
+          "line": 5220,
+          "text": "return func_324(iParam0, joaat(\"CURRENCY_CASH\") /* GXT: Money */, iParam1, iVar0);",
+          "function": "func_107"
+        }
+      ],
+      "func_9::func_9": [
+        {
+          "line": 863,
+          "text": "if (!func_77(bParam2) || CAMERA::IS_SCREEN_FADED_OUT())",
+          "function": "func_9"
+        }
+      ],
+      "func_9::bParam2": [
+        {
+          "line": 863,
+          "text": "if (!func_77(bParam2) || CAMERA::IS_SCREEN_FADED_OUT())"
+        }
+      ],
+      "script::uLocal_927": [
+        {
+          "line": 3399,
+          "text": "func_36(&uLocal_927, 0);"
+        },
+        {
+          "line": 3406,
+          "text": "if (((func_33(&uLocal_927) > 10.0f && sLocal_423.f_46 == 0) && !AUDIO::IS_ANY_SPEECH_PLAYING(Global_35)) && !AUDIO::IS_ANY_SPEECH_PLAYING(sLocal_740.f_101))"
+        },
+        {
+          "line": 3442,
+          "text": "func_213(&uLocal_927, -25.0f);"
+        }
+      ],
+      "script::uLocal_963": [
+        {
+          "line": 2503,
+          "text": "if (func_204(&uLocal_963) > 360.0f)"
+        },
+        {
+          "line": 22397,
+          "text": "fVar0 = func_33(&uLocal_963);"
+        },
+        {
+          "line": 22404,
+          "text": "func_213(&uLocal_963, fVar0);"
+        }
+      ],
+      "script::sLocal_333": [
+        {
+          "line": 2878,
+          "text": "sLocal_333.f_3 = uLocal_860[0];"
+        },
+        {
+          "line": 7437,
+          "text": "IK::_INVERSE_KINEMATICS_REQUEST_LOOK_AT(sLocal_740.f_101, &sLocal_333);"
+        }
+      ],
+      "script::sLocal_333.f_3": [
+        {
+          "line": 2878,
+          "text": "sLocal_333.f_3 = uLocal_860[0];"
+        }
+      ],
+      "script::sLocal_423.f_5": [
+        {
+          "line": 488,
+          "text": "if (func_25(uLocal_860[1], 0, &(sLocal_423.f_5), &iLocal_889, 0, 0))"
+        },
+        {
+          "line": 589,
+          "text": "func_40(&(sLocal_423.f_5), &iLocal_889);"
+        }
+      ],
+      "script::uLocal_711": [
+        {
+          "line": 510,
+          "text": "if (func_25(uLocal_860[0], 0, &uLocal_711, &iLocal_889, 0, 0))"
+        }
+      ],
+      "script::iLocal_889": [
+        {
+          "line": 488,
+          "text": "if (func_25(uLocal_860[1], 0, &(sLocal_423.f_5), &iLocal_889, 0, 0))"
+        },
+        {
+          "line": 510,
+          "text": "if (func_25(uLocal_860[0], 0, &uLocal_711, &iLocal_889, 0, 0))"
+        },
+        {
+          "line": 589,
+          "text": "func_40(&(sLocal_423.f_5), &iLocal_889);"
+        }
+      ],
+      "script::iLocal_310": [
+        {
+          "line": 4662,
+          "text": "iLocal_310 = 0;"
+        },
+        {
+          "line": 4666,
+          "text": "iLocal_310 = 1;"
+        },
+        {
+          "line": 4671,
+          "text": "iLocal_310 = 0;"
+        }
+      ],
+      "script::vLocal_969": [
+        {
+          "line": 368,
+          "text": "vLocal_969 = { 2731.156f, -1230.262f, 50.3739f /*3*/ };"
+        },
+        {
+          "line": 2508,
+          "text": "fVar8 = func_186(uLocal_860[0], vLocal_969, 1);"
+        }
+      ],
+      "script::uLocal_860": [
+        {
+          "line": 1282,
+          "text": "PED::SET_PED_ONTO_MOUNT(uLocal_860[0], uLocal_860[1], -1, true);"
+        }
+      ],
+      "script::iLocal_892": [
+        {
+          "line": 2663,
+          "text": "ANIMSCENE::SET_ANIM_SCENE_ENTITY(sLocal_126.f_0, \"p_door58x^0\", iLocal_892, 0);"
+        }
+      ],
+      "script::iLocal_893": [
+        {
+          "line": 2669,
+          "text": "ANIMSCENE::SET_ANIM_SCENE_ENTITY(sLocal_126.f_0, \"p_door58x\", iLocal_893, 0);"
+        }
+      ],
+      "script::iLocal_739": [
+        {
+          "line": 2978,
+          "text": "iLocal_739 = TASK::CREATE_SCENARIO_POINT_HASH_ATTACHED_TO_ENTITY(sLocal_134[9 /*12*/].f_8, joaat(\"PROP_HUMAN_SEAT_CHAIR\"), 0.0f, 0.0f, 0.0f, 0.0f, 0, 0, true);"
+        }
+      ],
+      "script::iLocal_668": [
+        {
+          "line": 9836,
+          "text": "iLocal_668[iLocal_662] = GRAPHICS::ADD_DECAL(-199919112, vVar0, vVar3, vVar6, fVar9, fVar9, 0.0f, 0.2f, 0.0f, 0.0f, 1.0f, -1.0f, 0, 0, 1, 0);"
+        }
+      ],
+      "script::fLocal_681": [
+        {
+          "line": 9835,
+          "text": "fVar9 = (1.0f * MISC::GET_RANDOM_FLOAT_IN_RANGE(fLocal_681, fLocal_682));"
+        },
+        {
+          "line": 9839,
+          "text": "fLocal_681 += 0.1f;"
+        }
+      ],
+      "script::fLocal_682": [
+        {
+          "line": 9835,
+          "text": "fVar9 = (1.0f * MISC::GET_RANDOM_FLOAT_IN_RANGE(fLocal_681, fLocal_682));"
+        },
+        {
+          "line": 9840,
+          "text": "fLocal_682 += 0.1f;"
+        }
+      ],
+      "script::iLocal_990": [
+        {
+          "line": 8033,
+          "text": "if (iLocal_990 == 0)"
+        },
+        {
+          "line": 8036,
+          "text": "iLocal_990 = 1;"
+        },
+        {
+          "line": 8043,
+          "text": "iLocal_990 = 0;"
+        }
+      ],
+      "script::iLocal_658": [
+        {
+          "line": 8996,
+          "text": "if (iLocal_658 >= 15 && func_444(vLocal_969, 1) < 45.0f)"
+        },
+        {
+          "line": 8998,
+          "text": "iLocal_658 = 0;"
+        },
+        {
+          "line": 9042,
+          "text": "iLocal_658++;"
+        }
+      ],
+      "script::iLocal_987": [
+        {
+          "line": 7600,
+          "text": "if (iLocal_987 == 1)"
+        },
+        {
+          "line": 7602,
+          "text": "iLocal_987 = 0;"
+        },
+        {
+          "line": 7608,
+          "text": "iLocal_987 = 1;"
+        }
+      ],
+      "script::iLocal_998": [
+        {
+          "line": 7450,
+          "text": "iLocal_998 = 1;"
+        }
+      ],
+      "script::iLocal_1116": [
+        {
+          "line": 7620,
+          "text": "iLocal_1116 = 1;"
+        },
+        {
+          "line": 7664,
+          "text": "iLocal_1116 = 1;"
+        }
+      ],
+      "func_155::iParam1": [
+        {
+          "kind": "unused-in-function",
+          "claim": "source-no-explicit-reference-only",
+          "storage_flags": [],
+          "function": "func_155",
+          "line": 7000,
+          "body_start_line": 7001,
+          "end_line": 7014,
+          "text": "bool func_155(int iParam0, int iParam1)",
+          "body_sha256": "0459f5489648c7440f9b5677fc059c066cb7de351975b247fc377dda9a39964d"
+        }
+      ],
+      "func_41::iParam0": [
+        {
+          "line": 2245,
+          "text": "AUDIO::STOP_CURRENT_PLAYING_AMBIENT_SPEECH(iParam0, iParam1);"
+        },
+        {
+          "line": 2246,
+          "text": "AUDIO::STOP_CURRENT_PLAYING_SPEECH(iParam0, iParam1);"
+        }
+      ],
+      "func_40::iParam0": [
+        {
+          "line": 2225,
+          "text": "if (iParam0->f_16 != 0 || *iParam1 != 0)"
+        },
+        {
+          "line": 2231,
+          "text": "iParam0->f_8 = func_150();"
+        }
+      ],
+      "func_40::iParam1": [
+        {
+          "line": 2225,
+          "text": "if (iParam0->f_16 != 0 || *iParam1 != 0)"
+        },
+        {
+          "line": 2239,
+          "text": "*iParam1 = 0;"
+        }
+      ],
+      "func_10::func_10": [
+        {
+          "line": 874,
+          "text": "switch (iLocal_885)",
+          "function": "func_10"
+        }
+      ],
+      "func_13::func_13": [
+        {
+          "line": 1148,
+          "text": "return { 0.0f, 0.0f, 60.1106f };",
+          "function": "func_13"
+        }
+      ],
+      "func_17::func_17": [
+        {
+          "line": 1219,
+          "text": "switch (iLocal_888)",
+          "function": "func_17"
+        }
+      ],
+      "func_18::func_18": [
+        {
+          "line": 1240,
+          "text": "fVar0 = ENTITY::GET_ENTITY_HEADING(Global_35);",
+          "function": "func_18"
+        }
+      ],
+      "func_42::func_42": [
+        {
+          "line": 2331,
+          "text": "switch (iLocal_886)",
+          "function": "func_42"
+        }
+      ],
+      "func_101::func_101": [
+        {
+          "line": 5141,
+          "text": "DECORATOR::DECOR_SET_BOOL(iParam0, \"HAS_VOICE\", true);",
+          "function": "func_101"
+        }
+      ],
+      "func_110::func_110": [
+        {
+          "line": 5274,
+          "text": "func_326(uParam0->f_51, 0);",
+          "function": "func_110"
+        }
+      ],
+      "func_112::func_112": [
+        {
+          "line": 5301,
+          "text": "MISC::UNREGISTER_INTERACTION_LOCKON_PROMPT(iParam0);",
+          "function": "func_112"
+        }
+      ],
+      "func_155::func_155": [
+        {
+          "line": 7006,
+          "text": "if (PED::IS_PED_FACING_PED(iParam0, Global_35, 90.0f))",
+          "function": "func_155"
+        }
+      ],
+      "func_700::func_700": [
+        {
+          "line": 23444,
+          "text": "return joaat(\"SLOTID_ACTIVE_HORSE\");",
+          "function": "func_700"
+        }
+      ],
+      "script::iLocal_886": [
+        {
+          "line": 496,
+          "text": "iLocal_886 = 11;"
+        }
+      ],
+      "script::iLocal_887": [
+        {
+          "line": 406,
+          "text": "switch (iLocal_887)"
+        }
+      ],
+      "script::iLocal_885": [
+        {
+          "line": 874,
+          "text": "switch (iLocal_885)"
+        }
+      ],
+      "script::iLocal_659": [
+        {
+          "line": 481,
+          "text": "switch (iLocal_659)"
+        }
+      ],
+      "script::sLocal_423": [
+        {
+          "line": 378,
+          "text": "sLocal_423.f_3 = func_1(&vScriptParam_0);"
+        }
+      ],
+      "script::iLocal_654": [
+        {
+          "line": 421,
+          "text": "func_16(&iLocal_654, 16);"
+        }
+      ],
+      "script::iLocal_1002": [
+        {
+          "line": 3390,
+          "text": "iLocal_1002 = 8;"
+        }
+      ],
+      "script::sLocal_126": [
+        {
+          "line": 741,
+          "text": "ANIMSCENE::REMOVE_ANIM_SCENE_ENTITY(sLocal_126.f_0, \"Dr\", sLocal_740.f_101);"
+        }
+      ],
+      "script::iLocal_1001": [
+        {
+          "line": 7632,
+          "text": "func_16(&iLocal_1001, (1 << 15));"
+        }
+      ],
+      "script::uLocal_957": [
+        {
+          "line": 2386,
+          "text": "if (!func_168(&uLocal_957))"
+        }
+      ],
+      "script::iLocal_867": [
+        {
+          "line": 840,
+          "text": "MAP::REMOVE_BLIP(&iLocal_867);"
+        }
+      ],
+      "script::iLocal_620": [
+        {
+          "line": 2050,
+          "text": "TASK::OPEN_SEQUENCE_TASK(&iLocal_620);"
+        }
+      ],
+      "script::iLocal_655": [
+        {
+          "line": 539,
+          "text": "if (!func_21(iLocal_655, 8))"
+        }
+      ],
+      "script::sLocal_1003": [
+        {
+          "line": 3379,
+          "text": "func_244(&(sLocal_1003[0 /*21*/]), &sLocal_1046);"
+        }
+      ],
+      "script::uLocal_903": [
+        {
+          "line": 2612,
+          "text": "func_213(&uLocal_903, 10.0f);"
+        }
+      ],
+      "script::uLocal_951": [
+        {
+          "line": 2454,
+          "text": "if (!func_168(&uLocal_951))"
+        }
+      ],
+      "script::uLocal_966": [
+        {
+          "line": 2535,
+          "text": "func_36(&uLocal_966, 0);"
+        }
+      ],
+      "script::uLocal_0": [
+        {
+          "line": 16569,
+          "text": "if (func_168(&uLocal_0) && !func_209(&uLocal_0, (7.5f + fParam0)))"
+        }
+      ],
+      "script::sLocal_103": [
+        {
+          "line": 2339,
+          "text": "TASK::TASK_PLAY_ANIM(uLocal_860[0], sLocal_103[0 /*2*/], sLocal_103[0 /*2*/].f_1, 8.0f, -2.0f, -1, 25, 0.0f, false, 0, false, 0, false);"
+        }
+      ],
+      "script::sLocal_358": [
+        {
+          "line": 929,
+          "text": "if (!STREAMING::HAS_MODEL_LOADED(sLocal_358[iVar0 /*32*/].f_1))"
+        }
+      ],
+      "script::iLocal_870": [
+        {
+          "line": 735,
+          "text": "if (VOLUME::DOES_VOLUME_EXIST(iLocal_870[4]))"
+        }
+      ],
+      "script::iLocal_986": [
+        {
+          "line": 2482,
+          "text": "iLocal_986 = 1;"
+        }
+      ],
+      "script::iLocal_863": [
+        {
+          "line": 853,
+          "text": "func_29(&(iLocal_863[0]));"
+        }
+      ],
+      "script::uLocal_915": [
+        {
+          "line": 8893,
+          "text": "if (!func_168(&uLocal_915))"
+        }
+      ],
+      "script::iLocal_866": [
+        {
+          "line": 533,
+          "text": "func_29(&iLocal_866);"
+        }
+      ],
+      "script::fLocal_679": [
+        {
+          "line": 2475,
+          "text": "fLocal_679 = func_186(uLocal_860[0], vLocal_969, 1);"
+        }
+      ],
+      "script::uLocal_306": [
+        {
+          "line": 8963,
+          "text": "if (func_199(0, 1, 0, 0) && !func_168(&uLocal_306))"
+        }
+      ],
+      "script::iLocal_657": [
+        {
+          "line": 16638,
+          "text": "if (func_22(uLocal_860[0], 0, 1) && iLocal_657 <= 7)"
+        }
+      ],
+      "script::sLocal_621": [
+        {
+          "line": 2925,
+          "text": "if ((func_235(&sLocal_621, 106) || iVar13 == 1) && iVar14 == 1)"
+        }
+      ],
+      "script::iLocal_666": [
+        {
+          "line": 8829,
+          "text": "switch (iLocal_666)"
+        }
+      ],
+      "script::iLocal_891": [
+        {
+          "line": 367,
+          "text": "iLocal_891 = 3;"
+        }
+      ],
+      "script::iLocal_982": [
+        {
+          "line": 373,
+          "text": "iLocal_982 = 1;"
+        }
+      ],
+      "script::iLocal_994": [
+        {
+          "line": 375,
+          "text": "iLocal_994 = 1;"
+        }
+      ],
+      "script::iLocal_881": [
+        {
+          "line": 843,
+          "text": "if (VOLUME::DOES_VOLUME_EXIST(iLocal_881))"
+        }
+      ],
+      "script::iLocal_1119": [
+        {
+          "line": 8354,
+          "text": "if ((((func_57(Global_35, iLocal_870[3], 1, 0) || func_57(Global_35, iLocal_870[4], 1, 0)) || func_57(Global_35, iLocal_870[5], 1, 0)) || func_57(Global_35, iLocal_870[6], 1, 0)) || func_57(Global_35, iLocal_1119, 1, 0))"
+        }
+      ],
+      "script::iLocal_661": [
+        {
+          "line": 702,
+          "text": "func_53(&iLocal_661);"
+        }
+      ],
+      "script::iLocal_664": [
+        {
+          "line": 8897,
+          "text": "switch (iLocal_664)"
+        }
+      ],
+      "script::uLocal_14": [
+        {
+          "line": 4788,
+          "text": "func_300(sLocal_103[0 /*2*/], &uLocal_14);"
+        }
+      ],
+      "script::iLocal_883": [
+        {
+          "line": 1368,
+          "text": "func_114(&iLocal_883, sLocal_423.f_51, 0.0f, 0.0f, 0.0f, 5.0f, 6.5f, 5.0f, \"volWagonCheck\");"
+        }
+      ],
+      "script::sLocal_684": [
+        {
+          "line": 2769,
+          "text": "if (ANIMSCENE::GET_ANIM_SCENE_ENTITY_LOCATION_DATA(sLocal_126.f_0, \"player\", &sLocal_684, true, \"PBL_SURGERY_DROPOFF\", 2))"
+        }
+      ],
+      "script::vLocal_972": [
+        {
+          "line": 369,
+          "text": "vLocal_972 = { 0.0f, 0.0f, 0.0f /*3*/ };"
+        }
+      ],
+      "script::bLocal_1000": [
+        {
+          "line": 382,
+          "text": "bLocal_1000 = true;"
+        }
+      ],
+      "script::iLocal_985": [
+        {
+          "line": 374,
+          "text": "iLocal_985 = 1;"
+        }
+      ],
+      "script::iLocal_978": [
+        {
+          "line": 371,
+          "text": "iLocal_978 = 1;"
+        }
+      ],
+      "script::bLocal_976": [
+        {
+          "line": 395,
+          "text": "bLocal_976 = true;"
+        }
+      ],
+      "script::fLocal_680": [
+        {
+          "line": 7442,
+          "text": "fLocal_680 += 1.0f;"
+        }
+      ],
+      "script::iLocal_1117": [
+        {
+          "line": 7596,
+          "text": "if (iLocal_310 == 1 && ENTITY::DOES_ENTITY_EXIST(iLocal_1117))"
+        }
+      ],
+      "script::iLocal_662": [
+        {
+          "line": 9837,
+          "text": "iLocal_662++;"
+        }
+      ],
+      "script::iLocal_984": [
+        {
+          "line": 8143,
+          "text": "iLocal_984 = 1;"
+        }
+      ],
+      "script::iLocal_996": [
+        {
+          "line": 9319,
+          "text": "iLocal_996 = 1;"
+        }
+      ],
+      "script::uLocal_945": [
+        {
+          "line": 2369,
+          "text": "func_36(&uLocal_945, 0);"
+        }
+      ],
+      "script::vLocal_708": [
+        {
+          "line": 366,
+          "text": "vLocal_708 = { 0.0f, 0.0f, 0.0f /*3*/ };"
+        }
+      ],
+      "script::iLocal_656": [
+        {
+          "line": 8443,
+          "text": "switch (iLocal_656)"
+        }
+      ],
+      "script::fLocal_617": [
+        {
+          "line": 360,
+          "text": "fLocal_617 = 10.0f;"
+        }
+      ],
+      "script::iLocal_1118": [
+        {
+          "line": 377,
+          "text": "iLocal_1118 = -1;"
+        }
+      ],
+      "script::iLocal_859": [
+        {
+          "line": 780,
+          "text": "if (func_21(iLocal_654, (1 << 17)) && func_63(iLocal_859, 1))"
+        }
+      ],
+      "script::iLocal_981": [
+        {
+          "line": 372,
+          "text": "iLocal_981 = 1;"
+        }
+      ],
+      "script::iLocal_989": [
+        {
+          "line": 713,
+          "text": "if ((func_21(iLocal_654, (1 << 25)) && iLocal_989 == 0) && iLocal_886 < 16)"
+        }
+      ],
+      "main::iVar4": [
+        {
+          "line": 582,
+          "text": "iVar4 = 1;"
+        }
+      ],
+      "global::Global_36": [
+        {
+          "line": 1748,
+          "text": "iParam2->f_12 = BUILTIN::VDIST(Global_36, ENTITY::GET_ENTITY_COORDS(iParam0, true, false));"
+        }
+      ],
+      "script::uLocal_303": [
+        {
+          "line": 2460,
+          "text": "func_173(&uLocal_303);"
+        }
+      ],
+      "script::uLocal_936": [
+        {
+          "line": 2541,
+          "text": "if (func_209(&uLocal_936, 6.0f))"
+        }
+      ],
+      "script::uLocal_948": [
+        {
+          "line": 3328,
+          "text": "if (!func_168(&uLocal_948))"
+        }
+      ],
+      "func_101::bParam2": [
+        {
+          "line": 5139,
+          "text": "if (bParam2 || func_22(iParam0, 0, 0))",
+          "function": "func_101"
+        }
+      ],
+      "func_101::iParam0": [
+        {
+          "line": 5139,
+          "text": "if (bParam2 || func_22(iParam0, 0, 0))",
+          "function": "func_101"
+        }
+      ],
+      "func_101::sParam1": [
+        {
+          "line": 5142,
+          "text": "AUDIO::SET_AMBIENT_VOICE_NAME(iParam0, sParam1);",
+          "function": "func_101"
+        }
+      ],
+      "func_107::iParam0": [
+        {
+          "line": 5217,
+          "text": "if (ENTITY::DOES_ENTITY_EXIST(iParam0) && ENTITY::IS_ENTITY_A_PED(iParam0))",
+          "function": "func_107"
+        }
+      ],
+      "func_107::iParam1": [
+        {
+          "line": 5220,
+          "text": "return func_324(iParam0, joaat(\"CURRENCY_CASH\") /* GXT: Money */, iParam1, iVar0);",
+          "function": "func_107"
+        }
+      ],
+      "func_108::iParam0": [
+        {
+          "line": 5229,
+          "text": "if (!ENTITY::DOES_ENTITY_EXIST(iParam0))",
+          "function": "func_108"
+        }
+      ],
+      "func_110::iParam1": [
+        {
+          "line": 5278,
+          "text": "uParam0->f_51.f_11 = func_330(iVar2, func_329(uParam0->f_3), 1, iParam1, 8, 0, bVar1);",
+          "function": "func_110"
+        }
+      ],
+      "func_110::uParam0": [
+        {
+          "line": 5272,
+          "text": "if (func_325(uParam0->f_51))",
+          "function": "func_110"
+        }
+      ],
+      "func_111::iParam0": [
+        {
+          "line": 5286,
+          "text": "if (ENTITY::DOES_ENTITY_EXIST(iParam0))",
+          "function": "func_111"
+        }
+      ],
+      "func_111::iParam1": [
+        {
+          "line": 5292,
+          "text": "iVar0 |= func_126(iParam1);",
+          "function": "func_111"
+        }
+      ],
+      "func_112::bParam2": [
+        {
+          "line": 5299,
+          "text": "if (bParam2)",
+          "function": "func_112"
+        }
+      ],
+      "func_112::bParam3": [
+        {
+          "line": 5327,
+          "text": "if (bParam2 && bParam3)",
+          "function": "func_112"
+        }
+      ],
+      "func_112::fParam1": [
+        {
+          "line": 5329,
+          "text": "if (MISC::REGISTER_INTERACTION_LOCKON_PROMPT(iParam0, \"INTERACT_LOCKON\" /* GXT: Interact */, fParam1, 0.0f, 0, 0.0f, 0.0f, 0, false, -1))",
+          "function": "func_112"
+        }
+      ],
+      "func_112::iParam0": [
+        {
+          "line": 5301,
+          "text": "MISC::UNREGISTER_INTERACTION_LOCKON_PROMPT(iParam0);",
+          "function": "func_112"
+        }
+      ],
+      "func_14::iParam2": [
+        {
+          "line": 1202,
+          "text": "Stack.Invoke(iParam2, uParam1, uParam0->f_51.f_4);",
+          "function": "func_14"
+        }
+      ],
+      "func_14::uParam0": [
+        {
+          "line": 1202,
+          "text": "Stack.Invoke(iParam2, uParam1, uParam0->f_51.f_4);",
+          "function": "func_14"
+        }
+      ],
+      "func_14::uParam1": [
+        {
+          "line": 1202,
+          "text": "Stack.Invoke(iParam2, uParam1, uParam0->f_51.f_4);",
+          "function": "func_14"
+        }
+      ],
+      "func_155::iParam0": [
+        {
+          "line": 7006,
+          "text": "if (PED::IS_PED_FACING_PED(iParam0, Global_35, 90.0f))",
+          "function": "func_155"
+        }
+      ],
+      "func_302::iParam0": [
+        {
+          "line": 12869,
+          "text": "if (!func_255(iParam0))",
+          "function": "func_302"
+        }
+      ],
+      "func_302::iParam1": [
+        {
+          "line": 12865,
+          "text": "if (iParam1 < 0)",
+          "function": "func_302"
+        }
+      ],
+      "func_39::iParam0": [
+        {
+          "line": 2215,
+          "text": "if (Global_1914319.f_16855 == iParam0)",
+          "function": "func_39"
+        }
+      ],
+      "func_589::iParam0": [
+        {
+          "line": 21269,
+          "text": "switch (iParam0)",
+          "function": "func_589"
+        }
+      ],
+      "func_700::iParam0": [
+        {
+          "line": 23441,
+          "text": "switch (iParam0)",
+          "function": "func_700"
+        }
+      ],
+      "func_9::bParam0": [
+        {
+          "line": 861,
+          "text": "if (bParam0)",
+          "function": "func_9"
+        }
+      ],
+      "func_9::iParam1": [
+        {
+          "line": 865,
+          "text": "Stack.Invoke(iParam1);",
+          "function": "func_9"
+        }
+      ],
+      "func_14::func_14": [
+        {
+          "line": 1200,
+          "text": "Vector3 vVar0;",
+          "function": "func_14"
+        }
+      ],
+      "func_15::func_15": [
+        {
+          "line": 1209,
+          "text": "return Global_1897952.f_41;",
+          "function": "func_15"
+        }
+      ],
+      "func_108::func_108": [
+        {
+          "line": 5227,
+          "text": "int iVar0;",
+          "function": "func_108"
+        }
+      ],
+      "func_111::func_111": [
+        {
+          "line": 5284,
+          "text": "int iVar0;",
+          "function": "func_111"
+        }
+      ]
     },
     "scopes": [
       {
@@ -191,24 +1255,24 @@
         "vars": {
           "bParam0": "是否执行",
           "iParam1": "回调函数",
-          "bParam2": "等淡出"
+          "bParam2": "强制等待画面淡出"
         },
         "notes": {
           "bParam0": "是否执行（true 才调回调）",
           "iParam1": "要调的回调函数",
-          "bParam2": "是否先等淡出"
+          "bParam2": "true使func_77固定返回true，必须等屏幕淡出才执行；false仍由最近强制清理原因决定是否需要等淡出（L4618–4631）。本函数不排程延迟，只在本帧条件满足时执行。"
         }
       },
       {
         "from": 1140,
         "to": 1197,
         "vars": {
-          "iParam0": "变体号",
-          "iParam1": "组内步号"
+          "iParam0": "待核_iParam0",
+          "iParam1": "待核_iParam1"
         },
         "notes": {
-          "iParam0": "变体号/演出组号（表结构推断，无调用点）",
-          "iParam1": "组内步号"
+          "iParam0": "待核：函数按此值分组查表，但当前未找到调用点；仅凭表结构不能确认为事件变体或演出组。",
+          "iParam1": "待核：用于组内查表，当前未找到调用点，无法确认枚举各值对应哪个玩法步骤；不能把查表下标当成已核剧情阶段。"
         }
       },
       {
@@ -251,22 +1315,34 @@
         "from": 2223,
         "to": 2242,
         "vars": {
-          "iParam0": "事件数据",
-          "iParam1": "参数指针"
+          "iParam0": "反应检测缓存",
+          "iParam1": "检测结果读写引用"
         },
         "notes": {
-          "iParam0": "事件数据指针（写 f_8/f_16 等）",
-          "iParam1": "参数指针（读 *iParam1）"
+          "iParam0": "输入/输出：反应检测缓存。L589实参为sLocal_423.f_5，不是完整事件数据；L2225读f_16，L2231更新f_8并清多项检测记录，L2240清f_16。",
+          "iParam1": "输入/输出：L2225读取此前检测结果，非零时连同事件数据触发全局检测记录清理；L2239无条件把该检测结果清为0。不是只读。"
         }
       },
       {
         "from": 2243,
         "to": 2248,
         "vars": {
-          "iParam0": "人物"
+          "iParam0": "停止说话的人物",
+          "iParam1": "待核_iParam1"
         },
         "notes": {
-          "iParam0": "人物"
+          "iParam0": "输入人物：L2245/L2246连续停止该人物当前环境对白及当前语音，不修改人物引用。",
+          "iParam1": "待核：L2245/L2246原样传入两个停止语音功能的第二项；当前源码没有解释其值域与具体模式，不能编成淡出或强制开关。"
+        }
+      },
+      {
+        "from": 4340,
+        "to": 4348,
+        "vars": {
+          "uParam0": "事件冷却控制记录"
+        },
+        "notes": {
+          "uParam0": "输入记录：读取f_48/f_45决定是否配置2小时冷却，读取f_3选择事件类型；本函数不修改该记录，只更新相关全局冷却记忆。三个字段分别有源码证据，其他通用字段不在本函数解释范围。"
         }
       },
       {
@@ -287,12 +1363,12 @@
         "from": 5213,
         "to": 5224,
         "vars": {
-          "iParam0": "目标人物",
-          "iParam1": "金额"
+          "iParam0": "配置现金战利品的实体",
+          "iParam1": "现金战利品原始数量"
         },
         "notes": {
-          "iParam0": "目标人物/尸体",
-          "iParam1": "金额"
+          "iParam0": "输入实体：存在且为人物时经func_323选战利品槽并由func_324配置现金；其他路径用loot_money装饰写入，不能仅命名为人物/尸体。",
+          "iParam1": "输入现金原始数量：本helper不换算单位，原值传给CURRENCY_CASH数量或loot_money装饰；不能直接称美元，也不是立即给玩家增加的报酬。"
         }
       },
       {
@@ -350,11 +1426,11 @@
         "to": 7015,
         "vars": {
           "iParam0": "观察者",
-          "iParam1": "未用参数"
+          "iParam1": "源码未显式引用_iParam1"
         },
         "notes": {
           "iParam0": "观察者（看的人），Global_35 是目标",
-          "iParam1": "未用参数"
+          "iParam1": "此1491.50反编译函数体L7001–7014未显式引用该形参符号，完整花括号体及SHA已核；只登记此窄源码事实，不证明物理ABI未读取，也不意味着调用实参表达式没有副作用。"
         }
       },
       {
@@ -384,11 +1460,11 @@
         "to": 24669,
         "vars": {
           "iParam0": "槽位序号",
-          "iParam1": "未用参数"
+          "iParam1": "待核_iParam1"
         },
         "notes": {
-          "iParam0": "槽位序号",
-          "iParam1": "未用参数"
+          "iParam0": "输入查询序号：switch按序号查表返回槽位配置；完整枚举所属玩法系统仍须回溯调用者。",
+          "iParam1": "待核：默认分支L24660/L24664确有>=1条件读取，并非未使用；条件块为空且后接StackVal，反编译缺损，现有源码不足以确认该控制值的具体玩法作用。"
         }
       }
     ]
@@ -398,28 +1474,28 @@
       "iLocal_647": "事件状态",
       "iLocal_648": "外层阶段",
       "uLocal_798": "凶手与被害者",
-      "sLocal_357": "演出数据",
+      "sLocal_357": "主行凶与交钱两套演出配置",
       "sLocal_163": "事件参数包",
-      "iLocal_365": "复访标志",
+      "iLocal_365": "主行凶或解除武装演出配置",
       "iLocal_402": "事件标志位",
       "sLocal_391": "IK注视参数结构",
       "sLocal_28": "场景摆位数据",
       "sLocal_117": "动画字典片段表",
       "sLocal_52": "凶手与被害者事件数据",
       "sLocal_694": "交互提示数据",
-      "sLocal_150": "可搬物体数据",
+      "sLocal_150": "报酬钱袋对象配置",
       "iLocal_804": "任务序列句柄",
       "sLocal_729": "交互提示数据2",
       "iLocal_812": "挡路区域",
       "iLocal_404": "事件标志位2",
-      "iLocal_650": "人物行为状态",
-      "iLocal_857": "交互提示启用",
+      "iLocal_650": "最近命中的反应原因码",
+      "iLocal_857": "互动检测配置选择",
       "uLocal_822": "对话计时",
-      "iLocal_15": "事件变体号",
+      "iLocal_15": "位置变体派生的事件分组",
       "uLocal_801": "被害者标记",
       "iLocal_861": "凶手逃跑已下令",
       "iLocal_431": "对话选择阶段",
-      "vLocal_871": "逃跑坐标",
+      "vLocal_871": "人物逃离的威胁坐标",
       "iLocal_807": "禁刷区域",
       "iLocal_818": "惊吓事件句柄",
       "sLocal_765": "任务状态结构",
@@ -435,45 +1511,45 @@
       "uLocal_837": "3.5秒计时",
       "uLocal_849": "受惊台词计时",
       "uLocal_828": "交互冷却计时",
-      "iLocal_859": "交互已结束",
+      "iLocal_859": "特殊交互限制已撤的记录",
       "iLocal_813": "马匹检测区域",
       "iLocal_821": "标记跟踪点",
       "uLocal_809": "事件区域句柄3",
       "uLocal_843": "追逐交互提示计时"
     },
     "funcs": {
-      "func_195": "收尾逃跑",
+      "func_195": "被害者受玩家伤害后逃跑",
       "func_21": "注册交互提示",
       "func_62": "变体分组表",
-      "func_68": "语音行参数表",
+      "func_68": "按事件类型取语音配置值",
       "func_39": "量距离"
     },
     "notes": {
-      "iLocal_647": "事件状态：0 开场 / 1 求助 / 3 接近·退场 / 4 主事件·凶手逃跑 / 7 被干预后凶手逃跑（→8）/ 14 收场；7 不是外层接回",
+      "iLocal_647": "内层事件阶段：显式case只有0/1/3/4/7，分别为载入行凶演出、左右播放列表与逼迫对白、可见性/计时后激活动作、行凶/解除武装、受干预后的逃离分流。func_195可先命令受害者逃离再写7，不是外层接回。8–14为源码写入目标但无显式case标签，Jump控制流缺损，不能伪称完整case语义。",
       "iLocal_648": "外层阶段：0 加载 / 1 定位 / 3 布置 / 4 主事件",
-      "iLocal_365": "复访标志：0 = 没做过，1 = 复访（做过）；极性与 050 的首次遇到相反",
+      "iLocal_365": "func_5仅在分组3或1中选择：对应地区记录func_63(82,3/1)==0且!func_64(0)时设0，其他这些分组内路径设1；未匹配分组没有该函数赋值（L754–796）。0选main资源、1选disarm资源（L1019–1026）；func_64还含PLAYER_THREE与任务槽58进度门，不能把1等同必复访，亦不证明某条件组合在外部生成器中可达。",
       "iLocal_402": "事件标志位：受伤 / 逃跑 / 演出等",
       "sLocal_163": "193 字段事件参数包：f_3 / f_161 / f_43 / f_5 等；与 050 的 sLocal_423 同构",
-      "sLocal_357": "struct<8>：f_3 是 ANIM SCENE 句柄；f_4 / f_7 是演出段名（script@beat@town@darkAlleyStab@main|handover）",
+      "sLocal_357": "两套演出配置：f_0为主行凶/解除武装演出对象，f_3为交钱演出对象；f_4是main/disarm资源路径，f_7是handover资源路径（L1258/L1266）。资源路径不是PBL播放列表名称，PBL_EXIT_LEFT等另传。",
       "uLocal_798": "[0] 凶手（PED_STABBER）、[1] 被害者（PED_VICTIM）",
       "sLocal_391": "struct<5>：f_4 存注视 ped，f_3/f_4 供 IK 注视用",
       "sLocal_28": "场景摆位数据：struct<22>，f_18/f_21 是 TASK_FOLLOW_NAV_MESH_TO_COORD 的坐标，f_6/f_9/f_12 供 func_116",
       "sLocal_117": "动画字典片段表：16 组 (字典, 片段名)，TASK_PLAY_ANIM / TASK_PLAY_UPPER_ANIM 用",
-      "sLocal_52": "[0] 凶手、[1] 被害者（两个都是男性模型）；f_9 朝向、f_23 台词",
-      "sLocal_694": "交互提示数据：[0] Greet、[1] Intervene，func_114/115 注册/启用",
-      "sLocal_150": "可搬物体数据：f_8 是被搬的实体，DETACH/VISIBLE/CARRIABLE 都用它",
+      "sLocal_52": "[0]凶手、[1]被害者（两个都是男性模型）；f_9为朝向，f_23为环境声线配置名，经func_111交给SET_AMBIENT_VOICE_NAME（L1223/L1236），不是一句具体台词。",
+      "sLocal_694": "两项随阶段换义的交互配置：初始为Greet/Intervene，L2909/L2910改Accept/Decline报酬选项，L2928/L2929再改Greet/Antagonize。创建与启用由func_114/115分别控制，不能固定译成问候/介入。",
+      "sLocal_150": "报酬钱袋配置：L4043 f_7为S_INV_COINPURSE01X模型；L1262 f_8保存创建的钱袋实体，L2942绑定COINPURSE演出角色，后续控制解绑/可见/可搬运。不是任意可搬物体容器。",
       "iLocal_804": "任务序列句柄：TASK::OPEN_SEQUENCE_TASK / CLEAR_SEQUENCE_TASK / func_46 都用它",
       "sLocal_729": "交互提示数据2：[0] Greet、[1] Intervene/Antagonize，func_114/115/187 用",
       "iLocal_812": "挡路区域：NAV_BLOCKER，PATH::_ADD/REMOVE_NAVMESH_BLOCKING_VOLUME",
       "iLocal_404": "事件标志位2：func_34/func_47 按位读写（16/32/64/128…）",
-      "iLocal_650": "人物行为状态：func_32 的 out 参数，值 4/8/256 等",
-      "iLocal_857": "交互提示启用：1=交互提示 flags 开（func_354 用 1），0=2905 关闭（用 346）；不是一次性事件启动",
-      "uLocal_822": "对话计时：func_45 重置、func_35 读取、func_185 设阈值",
-      "iLocal_15": "事件变体号：func_15 填，func_62/68 映射分组/语音行，func_87 也用它",
+      "iLocal_650": "func_32命中伤害/威胁等检测时写出的原因码，false时可能保留旧结果，func_36才清零。已核分支：4为玩家近旁开枪感知；256为范围内非消音/载具武器近期射击；16为爆炸/火灾/潜在爆炸感知（L1619–1651及相关helper）。不是人物当前行为枚举，其他原因码/native细节仍须逐项核清。",
+      "iLocal_857": "让func_354按当前阶段为func_355选择检测配置（L12908–12919），不是按钮启用状态。L6466设1后L6469/6470仍关闭两选项；实际选项可用性另由func_115控制。不能用1直接证明玩家可按交互。",
+      "uLocal_822": "逼迫/后续对白间隔计时：func_45重置、func_35读取；func_185第二项是是否强制重置的布尔，不是时间阈值。1/4.5/3/6/4秒等阈值由L6622–6661各对白分支直接比较，不能说本计时只设一个固定等待。",
+      "iLocal_15": "func_15按位置变体派生分组：位置0–7对应组0，位置8对应组4并把位置重写0（L1033–1069）；用于func_62分组统计及func_87清理。func_68的输入是事件类型sLocal_163.f_3，不是这个分组号，不能混用。",
       "uLocal_801": "[1] 被害者 BLIP（2289 func_184 创建）；[0] 未创建，只在 846 被 func_58 清理",
       "iLocal_861": "凶手逃跑已下令：TASK_FLEE_PED + TASK_PERFORM_SEQUENCE 后置 1",
-      "iLocal_431": "对话选择阶段：0 喊话 / 1 YOU_OK / 2–3 后续交互",
-      "vLocal_871": "逃跑坐标：TASK_FLEE_COORD 的目标点，2981/3017/6517/6952 都用它",
+      "iLocal_431": "交互选项阶段：0喊话、1询问YOU_OK；L2907设2开放接受/拒绝钱袋，正面选择准备交钱后写主事件12（L6457–6477），负面选择把钱留给被害者并写14（L6508–6524）；3为后续寒暄/挑衅。并非仅台词步号。",
+      "vLocal_871": "TASK_FLEE_COORD要求人物远离的威胁位置，不是逃往的目的地。func_198 L7137–7145优先取凶手位置，凶手无效时退回事件点；L2981/L3017/L6517/L6952按100或150米逃离距离使用。",
       "iLocal_807": "禁刷区域：func_116 建 volume，POPULATION 的 avoidance/spawn restriction 用",
       "iLocal_818": "惊吓事件句柄：2343 是 EVENT_SHOCKING_BEAT_ALARMING_NEW，13048 是 EVENT_SHOCKING_BEAT_DISTURBING_NEW；911/2171 REMOVE",
       "sLocal_765": "任务状态结构：struct<24>，f_1 ped、f_8 坐标；func_206/520 初始化",
@@ -489,16 +1565,566 @@
       "uLocal_837": "3.5 秒计时：func_35 <3.5 时走分支，func_45 重置",
       "uLocal_849": "受惊台词计时：func_185 起表，>3 秒且无语音时播受惊台词",
       "uLocal_828": "交互冷却计时：func_185 重置，func_35 >1 秒后允许下一步",
-      "iLocal_859": "交互已结束：703/2567/2642 置 1；6337/6401 只在为 0 时禁用控制/建区域",
-      "iLocal_813": "马匹检测区域：2908 名 volHorseCheck；6413–6416 用 _GET_LAST_MOUNT(Global_35) 检查最后坐骑是否在 volume；玩家条件另在 6421",
+      "iLocal_859": "func_179在L6337/L6401仅以0判定是否施加控键/报酬站位相关限制，设1可跳过这些限制；L6438互动检测及L6482–6486后续正面对话仍可继续。不是全部交互已经结束。",
+      "iLocal_813": "报酬站位中的坐骑检测区域：创建名volHorseCheck；L6405–6411把中心更新为玩家与被害者中点，水平半径为两人距离一半、高5；L6413–6418检查玩家最后坐骑，参与L6421是否关闭报酬选项的条件。不是恒定5米半径区域。",
       "iLocal_821": "标记跟踪点：CREATE_TRACKED_POINT 创建，SET_TRACKED_POINT_INFO 设坐标，DESTROY_TRACKED_POINT 销毁",
       "uLocal_809": "事件区域句柄3：func_26 当 volume 指针，第三区域；func_31 清理",
       "uLocal_843": "追逐交互提示计时：>1 秒且无语音后，iLocal_857=1、func_79 重置提示、func_115 开选项、func_172 重置计时；不播台词"
     },
     "func_notes": {
       "func_195": "被害者被打/套/绑后：被害者逃跑、清任务、撤导航阻挡、状态置 7（不是凶手逃跑）",
-      "func_62": "按变体返回 0–5 分组号，供 func_63 统计完成次数",
-      "func_68": "返回 30 / 50 / 60，写进语音行配置 f_72"
+      "func_62": "按变体返回0–5分组号，供func_63统计完成次数；未匹配的变体在L3366返回-1，调用方必须区分无分组。",
+      "func_68": "按事件类型sLocal_163.f_3（经L433/L806传递）返回30/50/60并写语音配置f_72；未匹配类型在L3538返回0。它不读取iLocal_15的位置派生分组，不能把常规三值当完整值域。",
+      "func_21": "注册本事件的交互提示：给两套交互表登记 Greet/Intervene 及锁定输入，并启用提示。",
+      "func_39": "量两个实体间距离；实体不存在时按 bParam3 返回 0，存在则取坐标算距离。"
+    },
+    "fields": {
+      "script::sLocal_357.f_0": {
+        "alias": "主行凶及解除武装演出对象",
+        "note": "L1258从f_4资源创建；绑定凶手和被害者，PBL_EXIT_LEFT为初始播放列表；这不是交钱演出。"
+      },
+      "script::sLocal_357.f_3": {
+        "alias": "交钱演出对象",
+        "note": "L1266从f_7资源创建，随后绑定被害者Victim；与f_0主行凶演出分别加载和播放。"
+      },
+      "script::sLocal_357.f_4": {
+        "alias": "主行凶及解除武装演出资源路径",
+        "note": "创建f_0时使用的资源路径，不是PBL播放列表名称；左右/干预播放列表另选。"
+      },
+      "script::sLocal_357.f_7": {
+        "alias": "交钱演出资源路径",
+        "note": "创建f_3时使用的handover资源路径，不是交钱进度或播放列表。"
+      }
+    },
+    "evidence": {
+      "script::iLocal_365": [
+        {
+          "line": 761,
+          "text": "iLocal_365 = 0;"
+        },
+        {
+          "line": 765,
+          "text": "iLocal_365 = 1;"
+        },
+        {
+          "line": 780,
+          "text": "iLocal_365 = 0;"
+        },
+        {
+          "line": 784,
+          "text": "iLocal_365 = 1;"
+        },
+        {
+          "line": 1019,
+          "text": "if (iLocal_365 == 0)"
+        },
+        {
+          "line": 1024,
+          "text": "else if (iLocal_365 == 1)"
+        }
+      ],
+      "script::uLocal_798": [
+        {
+          "line": 1260,
+          "text": "ANIMSCENE::SET_ANIM_SCENE_ENTITY(sLocal_357.f_0, \"PED_STABBER\", uLocal_798[0], 0);"
+        },
+        {
+          "line": 1261,
+          "text": "ANIMSCENE::SET_ANIM_SCENE_ENTITY(sLocal_357.f_0, \"PED_VICTIM\", uLocal_798[1], 0);"
+        }
+      ],
+      "script::iLocal_821": [
+        {
+          "line": 508,
+          "text": "iLocal_821 = GRAPHICS::CREATE_TRACKED_POINT();"
+        }
+      ],
+      "func_32::iParam0": [
+        {
+          "line": 1573,
+          "text": "func_132(iParam0, iParam2, *iParam3);"
+        }
+      ],
+      "func_32::iParam1": [
+        {
+          "line": 1587,
+          "text": "else if (func_134(iParam0, iParam1, iParam2))"
+        }
+      ],
+      "func_32::iParam2": [
+        {
+          "line": 1554,
+          "text": "if (iVar0 > iParam2->f_5)"
+        },
+        {
+          "line": 1556,
+          "text": "func_130(iParam2, 1, iVar0);"
+        },
+        {
+          "line": 1562,
+          "text": "iParam2->f_12 = fParam5;"
+        }
+      ],
+      "func_32::iParam3": [
+        {
+          "line": 1572,
+          "text": "*iParam3 = 128;"
+        }
+      ],
+      "func_32::fParam5": [
+        {
+          "line": 1560,
+          "text": "if (fParam5 > 0.0f)"
+        },
+        {
+          "line": 1562,
+          "text": "iParam2->f_12 = fParam5;"
+        }
+      ],
+      "func_32::iParam4": [
+        {
+          "kind": "unused-in-function",
+          "claim": "source-no-explicit-reference-only",
+          "storage_flags": [
+            "其他形参本身取址：潜在跨槽访问需人工复核"
+          ],
+          "function": "func_32",
+          "line": 1549,
+          "body_start_line": 1550,
+          "end_line": 1851,
+          "text": "bool func_32(int iParam0, int iParam1, int iParam2, int iParam3, int iParam4, float fParam5)",
+          "body_sha256": "6c7792d5c08bd8072daf58ff9802d2a82654d4d9650a6e60ceb9cb66b1b07329"
+        }
+      ],
+      "func_195::func_195": [
+        {
+          "line": 7066,
+          "text": "if ((ENTITY::HAS_ENTITY_BEEN_DAMAGED_BY_ENTITY(uLocal_798[1], Global_35, true, true) || PED::IS_PED_LASSOED(uLocal_798[1])) || PED::IS_PED_HOGTIED(uLocal_798[1]))",
+          "function": "func_195"
+        },
+        {
+          "line": 7070,
+          "text": "TASK::TASK_FLEE_PED(uLocal_798[1], Global_35, 4, 0, -1.0f, -1, 0);",
+          "function": "func_195"
+        },
+        {
+          "line": 7084,
+          "text": "iLocal_647 = 7;",
+          "function": "func_195"
+        }
+      ],
+      "script::sLocal_357": [
+        {
+          "line": 1258,
+          "text": "sLocal_357.f_0 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_4, 64, \"PBL_EXIT_LEFT\", false, true);"
+        },
+        {
+          "line": 1266,
+          "text": "sLocal_357.f_3 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_7, 0, 0, false, true);"
+        }
+      ],
+      "script::sLocal_357.f_0": [
+        {
+          "line": 1258,
+          "text": "sLocal_357.f_0 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_4, 64, \"PBL_EXIT_LEFT\", false, true);"
+        }
+      ],
+      "script::sLocal_357.f_4": [
+        {
+          "line": 1258,
+          "text": "sLocal_357.f_0 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_4, 64, \"PBL_EXIT_LEFT\", false, true);"
+        }
+      ],
+      "script::sLocal_357.f_3": [
+        {
+          "line": 1266,
+          "text": "sLocal_357.f_3 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_7, 0, 0, false, true);"
+        }
+      ],
+      "script::sLocal_357.f_7": [
+        {
+          "line": 1266,
+          "text": "sLocal_357.f_3 = ANIMSCENE::_CREATE_ANIM_SCENE(sLocal_357.f_7, 0, 0, false, true);"
+        }
+      ],
+      "func_21::func_21": [
+        {
+          "line": 1247,
+          "text": "func_114(&(sLocal_694[1 /*17*/]), \"RE_DAS_INTERVENE\" /* GXT: Intervene */, 0, joaat(\"INPUT_INTERACT_LOCKON_NEG\"), 0, 0, 0, 1, 0);",
+          "function": "func_21"
+        }
+      ],
+      "func_39::func_39": [
+        {
+          "line": 1943,
+          "text": "if (!ENTITY::DOES_ENTITY_EXIST(iParam0) && bParam3)",
+          "function": "func_39"
+        }
+      ],
+      "script::iLocal_647": [
+        {
+          "line": 553,
+          "text": "iLocal_647 = 7;"
+        }
+      ],
+      "script::iLocal_648": [
+        {
+          "line": 448,
+          "text": "switch (iLocal_648)"
+        }
+      ],
+      "script::sLocal_163": [
+        {
+          "line": 420,
+          "text": "sLocal_163.f_3 = func_1(&vScriptParam_0);"
+        }
+      ],
+      "script::iLocal_402": [
+        {
+          "line": 523,
+          "text": "if (((func_32(uLocal_798[0], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0) || func_32(uLocal_798[1], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0)) || ((func_33() && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25)))) || ((func_35(&uLocal_828) > 1.0f && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25))))"
+        }
+      ],
+      "script::sLocal_391": [
+        {
+          "line": 7159,
+          "text": "sLocal_391.f_4 = iParam0;"
+        }
+      ],
+      "script::sLocal_28": [
+        {
+          "line": 672,
+          "text": "if (!func_55(sLocal_28.f_18))"
+        }
+      ],
+      "script::sLocal_117": [
+        {
+          "line": 591,
+          "text": "TASK::TASK_PLAY_UPPER_ANIM_FACING_ENTITY(0, sLocal_117[7 /*2*/], sLocal_117[7 /*2*/].f_1, Global_35, 3700, 4.0f, -4.0f, 0, 0.0f, false, false, -1.0f, 0, 0, -1.0f);"
+        }
+      ],
+      "script::sLocal_52": [
+        {
+          "line": 1223,
+          "text": "func_111(uLocal_798[0], &(sLocal_52[0 /*32*/].f_23), 0);"
+        }
+      ],
+      "script::sLocal_694": [
+        {
+          "line": 2909,
+          "text": "func_187(&(sLocal_694[0 /*17*/]), \"BEAT_GRT_POS\" /* GXT: Accept */);"
+        }
+      ],
+      "script::sLocal_150": [
+        {
+          "line": 4043,
+          "text": "sLocal_150[0 /*12*/].f_7 = joaat(\"S_INV_COINPURSE01X\");"
+        }
+      ],
+      "script::iLocal_804": [
+        {
+          "line": 583,
+          "text": "TASK::CLEAR_SEQUENCE_TASK(&iLocal_804);"
+        }
+      ],
+      "script::sLocal_729": [
+        {
+          "line": 1248,
+          "text": "func_114(&(sLocal_729[0 /*17*/]), \"RE_INTER_POS\" /* GXT: Greet */, 0, joaat(\"INPUT_INTERACT_LOCKON_POS\"), 0, 0, 0, 1, 0);"
+        }
+      ],
+      "script::iLocal_812": [
+        {
+          "line": 507,
+          "text": "func_28(&iLocal_812, sLocal_163.f_51, 0.0f, 0.0f, sLocal_163.f_51.f_3, 10.0f, 2.0f, 5.0f, \"NAV_BLOCKER\");"
+        }
+      ],
+      "script::iLocal_404": [
+        {
+          "line": 6348,
+          "text": "if (func_34(iLocal_404, 16) && !func_34(iLocal_404, 64))"
+        }
+      ],
+      "script::iLocal_650": [
+        {
+          "line": 523,
+          "text": "if (((func_32(uLocal_798[0], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0) || func_32(uLocal_798[1], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0)) || ((func_33() && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25)))) || ((func_35(&uLocal_828) > 1.0f && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25))))"
+        }
+      ],
+      "script::iLocal_857": [
+        {
+          "line": 12908,
+          "text": "if (iLocal_857 == 1)"
+        }
+      ],
+      "script::uLocal_822": [
+        {
+          "line": 6622,
+          "text": "if ((!AUDIO::IS_ANY_SPEECH_PLAYING(uLocal_798[1]) && !AUDIO::IS_ANY_SPEECH_PLAYING(uLocal_798[0])) && func_35(&uLocal_822) > 1.0f)"
+        }
+      ],
+      "script::iLocal_15": [
+        {
+          "line": 464,
+          "text": "func_15(&sLocal_163, &iLocal_15, &(sLocal_163.f_51.f_4));"
+        }
+      ],
+      "script::uLocal_801": [
+        {
+          "line": 706,
+          "text": "func_58(&(uLocal_801[1]));"
+        }
+      ],
+      "script::iLocal_861": [
+        {
+          "line": 2380,
+          "text": "iLocal_861 = 1;"
+        }
+      ],
+      "script::iLocal_431": [
+        {
+          "line": 2907,
+          "text": "iLocal_431 = 2;"
+        }
+      ],
+      "script::vLocal_871": [
+        {
+          "line": 7137,
+          "text": "if (func_55(vLocal_871))"
+        }
+      ],
+      "script::iLocal_807": [
+        {
+          "line": 917,
+          "text": "if (VOLUME::DOES_VOLUME_EXIST(iLocal_807))"
+        }
+      ],
+      "script::iLocal_818": [
+        {
+          "line": 909,
+          "text": "if (iLocal_818 != 0)"
+        }
+      ],
+      "script::sLocal_765": [
+        {
+          "line": 2940,
+          "text": "if (func_206(&sLocal_765, 106))"
+        }
+      ],
+      "script::uLocal_834": [
+        {
+          "line": 3049,
+          "text": "if (!func_160(&uLocal_834))"
+        }
+      ],
+      "script::iLocal_856": [
+        {
+          "line": 414,
+          "text": "iLocal_856 = 1;"
+        }
+      ],
+      "script::iLocal_817": [
+        {
+          "line": 905,
+          "text": "if (iLocal_817 != 0)"
+        }
+      ],
+      "script::iLocal_819": [
+        {
+          "line": 913,
+          "text": "if (iLocal_819 != 0)"
+        }
+      ],
+      "script::iLocal_816": [
+        {
+          "line": 6608,
+          "text": "switch (iLocal_816)"
+        }
+      ],
+      "script::sLocal_651": [
+        {
+          "line": 856,
+          "text": "func_79(&(sLocal_651[0 /*21*/]), 0);"
+        }
+      ],
+      "script::sLocal_366": [
+        {
+          "line": 811,
+          "text": "sLocal_366 = { 0.0f, 0.0f, 0.0f /*3*/ };"
+        }
+      ],
+      "script::iLocal_805": [
+        {
+          "line": 484,
+          "text": "func_25(&iLocal_805, &uLocal_814, 2643.559f, -1213.411f, 52.216f, 0.0f, 0.0f, 0.0f, 40.74f, 12.423f, 16.333f, 1, 0, 1, 2, 0);"
+        }
+      ],
+      "script::uLocal_808": [
+        {
+          "line": 485,
+          "text": "func_26(&uLocal_808, 2643.559f, -1213.411f, 52.216f, 0.0f, 0.0f, 0.0f, 40.74f, 12.423f, 16.333f, 1, (1 << 14), 0);"
+        }
+      ],
+      "script::uLocal_837": [
+        {
+          "line": 1971,
+          "text": "if (func_160(&uLocal_837))"
+        }
+      ],
+      "script::uLocal_849": [
+        {
+          "line": 7095,
+          "text": "if (!func_160(&uLocal_849))"
+        }
+      ],
+      "script::uLocal_828": [
+        {
+          "line": 523,
+          "text": "if (((func_32(uLocal_798[0], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0) || func_32(uLocal_798[1], 0, &(sLocal_163.f_5), &iLocal_650, 0, 0)) || ((func_33() && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25)))) || ((func_35(&uLocal_828) > 1.0f && !func_34(iLocal_402, (1 << 15))) && !func_34(iLocal_402, (1 << 25))))"
+        }
+      ],
+      "script::iLocal_859": [
+        {
+          "line": 6337,
+          "text": "if (iLocal_859 == 0)"
+        }
+      ],
+      "script::iLocal_813": [
+        {
+          "line": 2908,
+          "text": "func_203(&iLocal_813, sLocal_163.f_51, 0.0f, 0.0f, 0.0f, 5.0f, 5.0f, 5.0f, \"volHorseCheck\");"
+        }
+      ],
+      "script::uLocal_809": [
+        {
+          "line": 486,
+          "text": "func_26(&uLocal_809, 2643.559f, -1213.411f, 52.216f, 0.0f, 0.0f, 0.0f, 40.74f, 12.423f, 16.333f, 1, 10208, 0);"
+        }
+      ],
+      "script::uLocal_843": [
+        {
+          "line": 2968,
+          "text": "func_185(&uLocal_843, 0);"
+        }
+      ],
+      "global::Global_36": [
+        {
+          "line": 1566,
+          "text": "iParam2->f_12 = BUILTIN::VDIST(Global_36, ENTITY::GET_ENTITY_COORDS(iParam0, true, false));"
+        }
+      ],
+      "func_182::iParam0": [
+        {
+          "line": 6689,
+          "text": "if (func_53(iParam0, 0, 1))",
+          "function": "func_182"
+        }
+      ],
+      "func_182::iParam1": [
+        {
+          "line": 6685,
+          "text": "if (func_53(iParam1, 0, 1))",
+          "function": "func_182"
+        }
+      ],
+      "func_34::iParam0": [
+        {
+          "line": 1877,
+          "text": "return (iParam0 & iParam1) != 0;",
+          "function": "func_34"
+        }
+      ],
+      "func_34::iParam1": [
+        {
+          "line": 1877,
+          "text": "return (iParam0 & iParam1) != 0;",
+          "function": "func_34"
+        }
+      ],
+      "func_39::bParam2": [
+        {
+          "line": 1951,
+          "text": "return MISC::GET_DISTANCE_BETWEEN_COORDS(ENTITY::GET_ENTITY_COORDS(iParam0, false, false), ENTITY::GET_ENTITY_COORDS(iParam1, false, false), bParam2);",
+          "function": "func_39"
+        }
+      ],
+      "func_39::bParam3": [
+        {
+          "line": 1943,
+          "text": "if (!ENTITY::DOES_ENTITY_EXIST(iParam0) && bParam3)",
+          "function": "func_39"
+        }
+      ],
+      "func_39::iParam0": [
+        {
+          "line": 1943,
+          "text": "if (!ENTITY::DOES_ENTITY_EXIST(iParam0) && bParam3)",
+          "function": "func_39"
+        }
+      ],
+      "func_39::iParam1": [
+        {
+          "line": 1947,
+          "text": "if (!ENTITY::DOES_ENTITY_EXIST(iParam1) && bParam3)",
+          "function": "func_39"
+        }
+      ],
+      "func_42::iParam0": [
+        {
+          "line": 1989,
+          "text": "if (ENTITY::DOES_ENTITY_EXIST(iParam0))",
+          "function": "func_42"
+        }
+      ],
+      "func_42::iParam1": [
+        {
+          "line": 1993,
+          "text": "if (iParam1 == joaat(\"SCRIPT_TASK_DRIVE_BY\") && TASK::IS_DRIVEBY_TASK_UNDERNEATH_DRIVING_TASK(iParam0))",
+          "function": "func_42"
+        }
+      ],
+      "func_47::iParam0": [
+        {
+          "line": 2059,
+          "text": "func_168(iParam0, iParam1);",
+          "function": "func_47"
+        }
+      ],
+      "func_47::iParam1": [
+        {
+          "line": 2059,
+          "text": "func_168(iParam0, iParam1);",
+          "function": "func_47"
+        }
+      ],
+      "func_62::iParam0": [
+        {
+          "line": 3338,
+          "text": "switch (iParam0)",
+          "function": "func_62"
+        }
+      ],
+      "func_68::iParam0": [
+        {
+          "line": 3461,
+          "text": "switch (iParam0)",
+          "function": "func_68"
+        }
+      ],
+      "func_62::func_62": [
+        {
+          "line": 3338,
+          "text": "switch (iParam0)",
+          "function": "func_62"
+        }
+      ],
+      "func_68::func_68": [
+        {
+          "line": 3461,
+          "text": "switch (iParam0)",
+          "function": "func_68"
+        }
+      ]
     },
     "scopes": [
       {
@@ -589,20 +2215,20 @@
         "from": 1549,
         "to": 1852,
         "vars": {
-          "iParam0": "实体",
-          "iParam1": "目标实体",
-          "iParam2": "事件数据",
-          "iParam3": "输出状态",
-          "iParam4": "未用参数",
-          "fParam5": "距离"
+          "iParam0": "受检反应人物",
+          "iParam1": "可选附加反应对象",
+          "iParam2": "反应检测缓存",
+          "iParam3": "命中原因输出",
+          "iParam4": "源码未显式引用_iParam4",
+          "fParam5": "受检人物到玩家的距离覆盖值"
         },
         "notes": {
-          "iParam0": "实体（要判断反应的人）",
-          "iParam1": "目标实体（攻击者/对方）",
-          "iParam2": "事件数据（f_1/f_5/f_12 等）",
-          "iParam3": "输出状态（写 128/8/64 等）",
-          "iParam4": "未用参数",
-          "fParam5": "距离（<=0 时用 VDIST 算）"
+          "iParam0": "本次反应检测的人物；命中时由func_132记录该受检人物，不能把它当肇事者。",
+          "iParam1": "可选附加反应对象：0/无效/死亡时func_134直接false，本分支不默认玩家；该对象被玩家伤害也能令受检人物反应，不是固定攻击者。",
+          "iParam2": "输入/输出反应缓存，实参为sLocal_163.f_5而非整份事件数据；f_1是按原因关闭检测的掩码，f_5是帧刷新记录，f_12是受检人物到玩家距离。刷新helper可提前返回，不保证每次都更新。",
+          "iParam3": "输出检测命中原因码（如128/8/4/16/256等）；命中才写并返回true，false路径不保证清旧值，不是主事件阶段；清理helper另清0。",
+          "iParam4": "此1491.50反编译函数体L1550–1851未显式引用该形参符号；存在对其他形参取址（L1671/L1815），只登记窄源码事实，间接ABI用途待核，不推导实际运行未读，也不代表调用实参表达式无副作用。",
+          "fParam5": "输入玩家到受检人物的距离覆盖值：>0时L1562直接写缓存f_12；否则L1566以Global_36与受检人物当前位置计算VDIST。不是iParam0与可选附加对象iParam1的两者距离。"
         }
       }
     ]

@@ -1,0 +1,16 @@
+{
+  "machine_names": {"iLocal_1179": "牢房女囚台词推进机"},
+  "machine_copy": {
+    "iLocal_1179": {
+      "0": ["0 女囚说 A 句", ["JAILED_WOMAN_A，间隔 5.5 秒（L9787–9788）"]],
+      "1": ["1 女囚说 B 句", ["JAILED_WOMAN_B，仍等 5.5 秒（L9798–9804）"]],
+      "2": ["2 女囚说 C 句", ["JAILED_WOMAN_C，间隔 7.0 秒（L9808–9809）"]],
+      "3": ["3 女囚说 D 句", ["JAILED_WOMAN_D，间隔 9.0 秒（L9819–9820）"]],
+      "4": ["4 女囚说 E 句", ["JAILED_WOMAN_E，仍等 9.0 秒（L9830–9836）"]],
+      "5": ["5 女囚说 F 句", ["JAILED_WOMAN_F，置 bit32 标记已说（L9840–9841）"]]
+    }
+  },
+  "init_notes": {"iLocal_1179": "初值 0：女囚还没说第一句 A；需被捆且与玩家同在牢房体积"},
+  "machine_notes": {"iLocal_1179": "纯氛围语音：每帧最多加 1 句，间隔由 fLocal_1189 控制；不改任务阶段。"},
+  "increment_edges": {}
+}
