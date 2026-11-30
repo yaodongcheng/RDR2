@@ -683,20 +683,53 @@ function renderDialogue(data) {
         en.appendChild(document.createTextNode("EN  ")); en.appendChild(highlight(h.en, q)); card.appendChild(en);
       }
       const row = document.createElement("div"); row.className = "metaRow";
-      row.insertAdjacentHTML("beforeend", badge(h.tasks && h.tasks.length ? "任务字幕" : "游戏本地化 · 无任务映射"));
+      row.insertAdjacentHTML("beforeend", badge(h.events && h.events.length ? "随机事件台词" : ((h.tasks && h.tasks.length) || (h.missions && h.missions.length) ? "任务字幕" : "游戏本地化 · 无任务映射")));
       if (h.key) row.insertAdjacentHTML("beforeend", "<span>key <code>" + esc(h.key) + "</code></span>");
       if (h.offset) row.insertAdjacentHTML("beforeend", "<span>offset <code>" + esc(h.offset) + "</code></span>");
       row.insertAdjacentHTML("beforeend", "<span>bank <code>" + esc(h.bank) + "</code></span>");
+      if (h.conversation) row.insertAdjacentHTML("beforeend", "<span>对话 <code>" + esc(h.conversation) + "</code></span>");
       card.appendChild(row);
       renderAudio(card, h);
-      if (h.tasks && h.tasks.length) {
-        h.tasks.slice(0, 4).forEach((t) => {
+      if (!h.audio) {
+        const na = document.createElement("div"); na.className = "metaRow";
+        na.style.cssText = "color:#8b949f;font-size:10.5px";
+        na.textContent = "无音频定位：该行未进 dialogue_audio / 事件精确索引，也没有 ASR 匹配。";
+        card.appendChild(na);
+      }
+      if (h.events && h.events.length) {
+        h.events.slice(0, 6).forEach((e) => {
+          const tr = document.createElement("div"); tr.className = "metaRow";
+          if (e.context === "BANK") {
+            tr.insertAdjacentHTML("beforeend", badge(e.title || e.beat || "随机事件", "event") +
+              "<span>整库归属（事件专属语音库，未在调用点表里的备用/未触发行）</span>");
+          } else {
+            tr.insertAdjacentHTML("beforeend", badge(e.title || e.beat || "随机事件", "event") +
+              "<span>context <code>" + esc(e.context || "") + "</code></span>" +
+              "<span>行 <code>" + esc(e.line || "") + "</code></span>" +
+              (e.state ? "<span>" + esc(e.state) + "</span>" : ""));
+          }
+          card.appendChild(tr);
+        });
+      }
+      if (h.missions && h.missions.length) {
+        h.missions.slice(0, 4).forEach((m) => {
+          const tr = document.createElement("div"); tr.className = "metaRow";
+          tr.insertAdjacentHTML("beforeend", badge(m.id || "任务", "task") +
+            "<span>" + esc(m.title || "") + "</span>" +
+            (m.chapter ? "<span>" + esc(m.chapter) + "</span>" : ""));
+          card.appendChild(tr);
+        });
+      }
+      const seenMission = new Set((h.missions || []).map((m) => m.id));
+      const extraTasks = (h.tasks || []).filter((t) => !seenMission.has(t.id));
+      if (extraTasks.length) {
+        extraTasks.slice(0, 4).forEach((t) => {
           const tr = document.createElement("div"); tr.className = "metaRow";
           tr.insertAdjacentHTML("beforeend", badge(t.id || "任务", "task") + "<span>" + esc(t.title || "") + "</span>");
           if (t.script) tr.insertAdjacentHTML("beforeend", "<span>脚本 <code>" + esc(t.script) + "</code></span>");
           card.appendChild(tr);
         });
-      } else {
+      } else if (!(h.events && h.events.length) && !(h.missions && h.missions.length)) {
         const r2 = document.createElement("div"); r2.className = "metaRow";
         r2.insertAdjacentHTML("beforeend", badge("无任务映射，不是文本缺失", "event") + "<span>该 bank 是游戏本地化文本，只是没进任务表 / OCR 表</span>");
         card.appendChild(r2);
@@ -727,6 +760,13 @@ function renderAudio(card, h) {
   const box = document.createElement("div"); box.className = "metaRow audioBox";
   box.insertAdjacentHTML("beforeend", '<div class="audioTitle">音频</div>');
   const row = document.createElement("div"); row.className = "metaRow"; row.style.marginTop = "1px";
+  if (a.awc) {
+    const label = a.source === "asr_text" ? "ASR 匹配 stream" : (a.source === "mission_audio" ? "任务音频 stream" : "精确 stream");
+    row.insertAdjacentHTML("beforeend", "<span>" + label + " <code>" + esc(a.awc.split("/").pop()) + " #" + esc(String(a.stream)) + "</code></span>");
+    if (a.line_name) row.insertAdjacentHTML("beforeend", "<span>行名 <code>" + esc(a.line_name) + "</code></span>");
+    if (a.asr) row.insertAdjacentHTML("beforeend", "<span>ASR <code>" + esc(a.asr) + "</code></span>");
+    if (a.score) row.insertAdjacentHTML("beforeend", "<span>" + (a.source === "asr_text" ? "相似度" : "哈希命中") + " <code>" + esc(String(a.score)) + "</code></span>");
+  }
   if (a.wave) {
     const w = document.createElement("span"); w.appendChild(document.createTextNode("wave "));
     a.wave.split(";").filter(Boolean).forEach((x) => {
@@ -754,7 +794,9 @@ function renderAudio(card, h) {
     au.style.cssText = "height:30px;width:100%;max-width:420px"; box.appendChild(au);
   } else {
     const note = document.createElement("div"); note.style.cssText = "color:#8b949f;font-size:10.5px";
-    note.textContent = "波形未导出：语音包已定位，包内 stream↔文本映射仍需 speech2.dat14.rel";
+    note.textContent = a.awc
+      ? "精确音频定位到了，但解码失败（检查 vgmstream-cli 是否存在）"
+      : "仅语音包定位：包内 stream↔文本映射未解出，无法精确播放";
     box.appendChild(note);
   }
   card.appendChild(box);

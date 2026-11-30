@@ -461,6 +461,13 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(ds.search(q, limit=limit, bank=bank, exact=exact, source=source))
             if path == "/api/dialogue/audio":
                 return self.send_json(ds.audio_for((qs.get("key") or [""])[0]) or {})
+            if path.startswith("/audio/"):
+                name = unquote(path[len("/audio/"):]).lstrip("/")
+                for base in (ds.WEB / "audio", ROOT / "export" / "story" / "audio"):
+                    target = (base / name).resolve()
+                    if str(target).startswith(str(base.resolve())) and target.exists() and target.is_file():
+                        return self.send_bytes(target.read_bytes(), "audio/wav")
+                return self.send_json({"ok": False, "error": "audio not found"}, 404)
             if path.startswith("/graph/png/"):
                 name = unquote(path[len("/graph/png/"):])
                 m = _PNG_RE.match(name)

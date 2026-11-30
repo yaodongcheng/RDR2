@@ -34,8 +34,63 @@ INDEX = SHELL if SHELL.exists() else FALLBACK
 
 # ---- 音频定位（2026-11-28）：台词 → wave 名 / 语音包 .awc / 包内条目哈希 ----
 AUDIO_JSON = ROOT / "export" / "story" / "dialogue_audio.json"
+AUDIO_EXACT_JSON = ROOT / "export" / "story" / "dialogue_audio_exact.json"
+ATTR_JSON = ROOT / "export" / "story" / "dialogue_attribution.json"
 AUDIO_DIRS = [WEB / "audio", ROOT / "export" / "story" / "audio", ROOT / "export" / "story" / "audio_banks"]
+VGM = ROOT / "_scratch" / "speech" / "vgmstream" / "vgmstream-cli.exe"
 _AUDIO: dict | None = None
+_EXACT: dict | None = None
+_ATTR: dict | None = None
+
+
+def attribution() -> dict:
+    global _ATTR
+    if _ATTR is None:
+        try:
+            _ATTR = json.loads(ATTR_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            _ATTR = {}
+    return _ATTR
+
+
+def exact_audio() -> dict:
+    global _EXACT
+    if _EXACT is None:
+        try:
+            _EXACT = json.loads(AUDIO_EXACT_JSON.read_text(encoding="utf-8"))
+        except Exception:
+            _EXACT = {}
+    return _EXACT
+
+
+def _decode_exact(k: str, ex: dict) -> Path | None:
+    """把 AWC 里指定 stream 解成 export/dialogue_search/audio/<key>.wav。"""
+    out = WEB / "audio" / (k + ".wav")
+    if out.exists() and out.stat().st_size > 1000:
+        return out
+    if not VGM.exists():
+        return None
+    awc = ROOT / ex.get("awc", "")
+    if not awc.exists():
+        return None
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".awc")
+    try:
+        if not tmp.exists() or tmp.stat().st_size != awc.stat().st_size:
+            tmp.write_bytes(awc.read_bytes())
+        import subprocess
+        r = subprocess.run([str(VGM), "-s", str(ex["stream"]), "-o", str(out), str(tmp)],
+                           capture_output=True, timeout=60)
+        if r.returncode != 0 or not out.exists():
+            return None
+        return out
+    except Exception:
+        return None
+    finally:
+        try:
+            tmp.unlink()
+        except Exception:
+            pass
 
 
 def audio_index() -> dict:
@@ -49,10 +104,18 @@ def audio_index() -> dict:
 
 
 def audio_for(key: str) -> dict | None:
-    """给一个 yldb key 补音频信息：wave 名、语音包、条目哈希、可播文件（若已导出）。"""
+    """给一个 yldb key 补音频信息：优先精确 stream，其次旧 wave/包定位。"""
     k = (key or "").upper().replace("0X", "").strip()
     if not k:
         return None
+    ex = exact_audio().get(k)
+    if ex:
+        out = dict(ex)
+        p = _decode_exact(k, ex)
+        if p:
+            out["src"] = "/audio/" + p.name
+            out["bytes"] = p.stat().st_size
+        return out
     a = audio_index().get(k)
     if not a:
         return None
@@ -227,6 +290,8 @@ def search(q: str, limit: int = 60, bank: str = "", exact: bool = False, source:
         yldb = []
         for _, _, r in out:
             info = line_info(r["bank"], r["text"], r["offset"])
+            kk = (info.get("key", "") or "").upper().replace("0X", "").strip()
+            attr = attribution().get(kk, {})
             yldb.append({
                 "bank": r["bank"],
                 "offset": r["offset"],
@@ -236,6 +301,9 @@ def search(q: str, limit: int = 60, bank: str = "", exact: bool = False, source:
                 "key": info.get("key", ""),
                 "en": info.get("en", ""),
                 "audio": audio_for(info.get("key", "")),
+                "events": attr.get("events", []),
+                "missions": attr.get("missions", []),
+                "conversation": attr.get("conversation", ""),
             })
     else:
         total = 0
@@ -331,6 +399,9 @@ class Handler(BaseHTTPRequestHandler):
             ".js": "application/javascript; charset=utf-8",
             ".png": "image/png",
             ".svg": "image/svg+xml",
+            ".wav": "audio/wav",
+            ".ogg": "audio/ogg",
+            ".mp3": "audio/mpeg",
         }.get(p.suffix.lower(), "application/octet-stream")
         raw = p.read_bytes()
         self.send_response(200)

@@ -236,6 +236,8 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 
 - `tools/rdr2_event_studio.py`
 - `tools/rdr2_event_studio_shell.html`
+- `tools/build_dialogue_attribution.py`（2026-11-30 新增：台词归属 + 精确音频索引）
+- `tools/_check_dialogue_lookup.py`（2026-11-30 新增：台词检索闸门）
 - `tools/rdr2_state_graph.py`
 - `tools/rdr2_state_diagram_023.py`（023 静态兜底图）
 - `tools/rdr2_state_graph_023.py`（023 JSON 生成）
@@ -251,3 +253,64 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 
 产物（不进 git）：`export/script_viewer/`、`export/story/state_graph_050.json`、
 `_scratch/studio_20261128/` 截图、`_logs/event_studio*.log`。
+
+## 8. 台词检索升级：中文 → 英文 + 事件/任务 + 精确音频（2026-11-30）
+
+### 8.1 新增能力
+
+- **中文 → 英文**：沿用 yldb 的 key/hash 反查；命中卡显示 `EN` 行。
+- **所属随机事件**：050/023/025 的台词按 `sub_key` 归到事件，显示 `050 截肢男 / 023 暗巷捅人 / 025 死去的约翰` + context + 脚本行 + 阶段。
+- **整库归属**：`reir_rider.yldb` / `redj_woman1.yldb` 这类**事件专属语音库**，整库所有行都归到对应事件；这样“没进调用点表的备用/未触发行”也不会显示成“无任务映射”。
+- **所属任务（全 bank）**：不只 `missions_story.csv`，还加载 `dialogue_bank_map.csv` / `mission_dialogue_index.csv` 的全部 302 个 audio bank；`PHM5` 这种 `UNMATCHED_AUD` 也会显示 `PHM5 · 未匹配任务`，不再掉进“无任务映射”。
+- **所属任务（对话前缀）**：对话台词按 `speech_name` 前缀（如 `BRT3_...` → `BRT3`）匹配 `missions_story.csv`，显示任务名 + 章节；同时保留原 bank→任务映射。
+- **任务音频（全量桥接）**：AWC stream ID = `joaat(<line_id>_01) & 0x1FFFFFFF`。全量扫 3,788 个 AWC bank / 112,231 个 stream，**38,040 条任务台词**命中（唯一 38,023 条）；PHM5、BRT3 已验证音频内容。
+- **ASR 文本匹配音频**：非调用点/备用行，用 yldb 文本与事件 ASR 转写做相似匹配，找到同一句的 stream；卡片会明确标 `ASR 匹配` + ASR 原文 + 相似度，不和“调用点精确 stream”混为一谈。
+- **无精确音频时**：任务台词显示 `wave / 说话人 / 语音包 / 条目` 元数据，并明确写“仅语音包定位”；不再伪造可播文件。
+
+### 8.2 数据文件
+
+| 文件 | 内容 |
+|---|---|
+| `export/story/dialogue_attribution.json` | `key -> {events, missions, conversation}`；71,875 个 key（348 个事件 key、51,423 个任务 key） |
+| `export/story/dialogue_audio_exact.json` | `key -> {awc, stream, line_name, beat, context}`；**38,251** 个可播 key（事件 237 + 任务 38,023，重叠时事件优先） |
+| `export/story/dialogue_audio_mission.csv` | 任务台词逐句音频：key / line_id / speech_name / bank / stream / match_name / hits |
+| `export/story/awc_stream_index.json` | 全量 AWC 反查索引：`sid29 -> [[bank, stream], ...]`；3,788 bank / 112,231 stream |
+| `export/story/dialogue_audio_asr.csv` | ASR 文本匹配明细：key / bank / stream / ASR / score / ratio / suffix |
+| `export/story/dialogue_audio.json` | 旧的任务台词语音包定位（58,975 条，仅元数据） |
+
+生成：`python -X utf8 tools\build_asr_audio_matches.py` → `python -X utf8 tools\build_awc_stream_index.py` → `python -X utf8 tools\build_dialogue_attribution.py`。
+
+### 8.3 服务端接口变化
+
+- `GET /api/dialogue/search` 的每条 yldb 命中新增 `events` / `missions` / `conversation`；`audio` 优先精确 stream。
+- 新增 `GET /audio/<key>.wav`：按需用 `vgmstream-cli` 解码 AWC stream，返回 `audio/wav`；只允许读取 `export/dialogue_search/audio` 与 `export/story/audio`。
+- `dialogue_server.py`（8790 独立版）同步支持 `events/missions` 与精确音频。
+
+### 8.4 验收
+
+```powershell
+python -X utf8 tools\_check_dialogue_lookup.py --url http://127.0.0.1:8792
+```
+
+六条固定用例：
+
+| 中文 | key | 事件/任务 | 音频 |
+|---|---|---|---|
+| 我的胳膊 | `0x511BB0E5` | 050 截肢男 / `MY_ARM` | 4.43 s WAV |
+| 你们男人都一个样 | `0xA626C4CF` | 025 死去的约翰 / `RE_DJ_VAL_V1_AGGRO` | 1.47 s WAV |
+| 谁来救救我 | `0xCEC182AC` | 023 暗巷捅人 / `HELP` | 1.40 s WAV |
+| 嘿，先生（用户截图行） | `0xD2617374` | 025 死去的约翰 / 整库归属 | 3.73 s WAV（ASR 匹配 `0x71165FFF #29`） |
+| 把你找到的东西…（PHM5） | `0xA3CD7ACD` | PHM5 · 未匹配任务 | **2.82 s WAV**（`PRHM5_BOAA_01` → `SS_NZ/0xB40C3D10 #81`） |
+| 我发誓…（BRT3） | `0xAF3552EC` | BRT3 古恨今仇 | 2.99 s WAV（`BRT3_BJAB_01` → `SS_AM/0xFCD4EAB3 #169`） |
+
+预期最后一行：`DIALOGUE LOOKUP: PASS`。
+
+### 8.5 已知边界
+
+- 任务音频覆盖 **38,023 / 71,522 条对话台词（53.1%）**：用 `<line_id>_01` 哈希在 3,788 个 AWC bank 里唯一命中；PHM5 / BRT3 已用 Whisper 复核音频内容。
+- 剩余 33,499 条对话台词没有唯一哈希命中（`hits != 1` 或候选名不在 AWC 里），或根本不在 `conversation_lines.csv`（泛用 ped/ambient 行）；这些行不会伪造音频。
+- 事件音频 237 个 key：154 个调用点精确 stream + 107 个 ASR 文本匹配；ASR 匹配是**推断**（卡片带 ASR 原文和相似度），不是 100% 精确映射。
+- 任务字幕覆盖 **51,423 个 key / 302 个 audio bank**；未匹配标题的 bank（如 PHM5）标 `未匹配任务（UNMATCHED_AUD）`，但音频仍按 `line_id` 找到了。
+- 中文检索是**子串**匹配，不做分词/拼音；长句建议只输入关键词。
+- 事件归属按 `sub_key` 精确匹配；事件专属 bank（`reir_rider` / `redj_woman1`）按整库归属，共享 bank（`john_player` / `arthur`）不做整库归属。
+

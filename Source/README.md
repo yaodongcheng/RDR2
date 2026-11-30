@@ -27,6 +27,19 @@
 >
 > 🔴 **050/023最新状态见下方「本轮严格补缺」**：下面11-28及早先11-29的行数、图规模、PASS都是历史快照，不是当前验收结论。
 >
+> 🟢 **2026-11-30 台词调用链突破（新增）**：随机事件的台词名不是字面量，而是
+> `func_31 → func_30 → func_164` 运行时拼出的 `RE_<事件>_<地区>_V<n>_<语境>`；
+> 全量 119 个 beat 已提取 **3,436 个调用点 / 6,719 个 speech name**，其中 **8,717 行**
+> 命中真实 AWC 语音行名。工具 `tools/rdr2_speech_trace.py` + 闸门
+> `tools/_check_speech_trace.py`；报告 [`docs/任务与剧情/RDR2_随机事件台词调用链.md`](docs/任务与剧情/RDR2_随机事件台词调用链.md)。
+> 尚未闭环：ambient 字幕键（`speech2.dat14.rel` 的 bit-packed 表），报告 §8/§10 已写明证据与下一步。
+>
+> 🟢 **2026-11-30 续：050 bark 字幕已实证**。AWC → `vgmstream` → Whisper → 全量 yldb 匹配：
+> 050 **113 个调用点全部对上**（112 有字幕 + 1 仅惨叫）；025 **54/54**；023 **32/32**
+> （通用 bark 由 PEDS 语音 bank 的 ASR 补齐）。产物
+> `export/story/beat_injured_rider_callsite_text_final.csv`、`beat_dead_john_callsite_text_filled.csv`、
+> `beat_dark_alley_stabber_callsite_text_filled.csv`；报告 §12。
+>
 > 🟡 **2026-11-28 脚本阅读器 / 050 注释整改（历史，未完成）**：
 > 阅读器已改成 **116 事件清单**（序号/中文名/英文名/人工状态；`↩ 返回`、角色/坐标赋值悬浮）；
 > 050 截肢男 **7,123 条全量注释**、**6,506 条**独立监督修正；
@@ -36,6 +49,9 @@
 >
 > 🟢 **2026-11-28 晚：三个工具已合成统一工作台**（台词检索 / 脚本解读 / 状态机三 tab）：
 > 启动 `python -X utf8 tools\rdr2_event_studio.py --open` → `http://127.0.0.1:8792/`；
+> **2026-11-30 台词检索升级**：中文 → 英文 + 随机事件/任务归属 + 精确音频播放；
+> 已桥接 **3,788 个 AWC bank / 38,023 条任务台词**的逐句音频（`<line_id>_01` 哈希），
+> PHM5 / BRT3 / 050 均已实测播放；闸门 `python -X utf8 tools\_check_dialogue_lookup.py --url http://127.0.0.1:8792`。
 > 说明 [`docs/任务与剧情/RDR2_随机事件工作台.md`](docs/任务与剧情/RDR2_随机事件工作台.md)；
 > 体检 `python -X utf8 tools\_check_event_studio.py`（静态 58 项）；在线 116 项需先启动 8792 再加 `--url`。
 >

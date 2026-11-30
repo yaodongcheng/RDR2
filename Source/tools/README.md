@@ -684,13 +684,30 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
     `export/story/state_graph_023.json`（023 状态机；`rdr2_state_graph_023.py` 生成）、
     `大镖客2随机事件分析/03_成品/状态图/sm_001..116.png`
   - 输出/接口：`/` 外壳；`/api/health`、`/api/events`、`/api/graph?beat=`、
-    `/api/dialogue/search`、`/api/dialogue/stats`、`/api/dialogue/audio`；
+    `/api/dialogue/search`、`/api/dialogue/stats`、`/api/dialogue/audio`、`/audio/<key>.wav`；
     `/script/*` 阅读器静态；`/graph/png/sm_NNN.png` 静态图
   - 只绑 `127.0.0.1`；`--port` 默认 8792；`--skip-dialogue-index` 只用于调 UI
   - 类别：本地服务（启动加载索引约 10 s；页面真身 = `rdr2_event_studio_shell.html`）
 
+- `build_asr_audio_matches.py`  **事件语音 bank → ASR 文本匹配**：把 `reir_rider.yldb` / `redj_woman1.yldb`
+  的台词与 050/025 的 ASR 转写做相似匹配，补“非调用点/备用行”的精确音频；
+  输出 `export/story/dialogue_audio_asr.csv`（含 ASR/相似度，卡片标“ASR 匹配”）。
+
+- `build_awc_stream_index.py`  **全量 AWC stream 索引 + 任务台词音频匹配**：扫 3,788 个 AWC bank / 112,231 个 stream，
+  用 `<line_id>_01` / `<speech_name>_01` 的 `joaat & 0x1FFFFFFF` 唯一匹配；输出
+  `export/story/awc_stream_index.json`、`export/story/dialogue_audio_mission.csv`（38,040 行，唯一 38,023）。
+
+- `build_dialogue_attribution.py`  **台词归属索引**：把 050/023/025 的事件行、事件专属 bank 的整库归属、
+  `dialogue_bank_map.csv` 的 302 个任务 bank（含 `UNMATCHED_AUD`）、任务对话行合成
+  `export/story/dialogue_attribution.json`；同时把调用点精确 AWC + 任务 `<line_id>_01` 音频 + ASR 匹配写成
+  `export/story/dialogue_audio_exact.json`（38,251 个可播 key）。台词检索 tab 用它显示“随机事件 / 任务 + 音频”。
+
+- `_check_dialogue_lookup.py`  **台词检索闸门**：中文→英文、事件/任务归属、精确音频 HTTP 播放。
+  - 用法：`python -X utf8 tools\_check_dialogue_lookup.py --url http://127.0.0.1:8792`
+  - 类别：只读断言（PASS = 050/025/023 + 用户截图行 + PHM5 未匹配任务都能查到英文、归属、音频/无音频说明）
+
 - `rdr2_event_studio_shell.html`  **统一工作台外壳**（单文件 CSS/JS，无外链）。
-  - 三 tab：台词检索（真实 yldb/OCR 搜索 + 筛选 + 音频块）/ 脚本解读（iframe 嵌入阅读器，
+  - 三 tab：台词检索（中文→英文 + 随机事件/任务归属 + 精确音频播放）/ 脚本解读（iframe 嵌入阅读器，
     `?embed=1` 隐藏第二套标题与事件选择器）/ 状态机（050 + 023 交互 JSON；其余 114 个事件静态 PNG 兜底；
     工具栏 `JSON | 静态图` 可切换）
   - 统一：一个 appbar、一套 `:root` token、侧栏/工具栏同宽同色；脚本 iframe 通过 `postMessage`
@@ -845,3 +862,21 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
 
 新增语义覆盖必须在阅读器构建链末尾应用，不能再被旧监督快照或通用清洗覆盖。
 函数编号解释必须带beat作用域；不同事件同号函数不共享玩法意义。
+
+## 随机事件台词调用链（2026-11-30 突破）
+
+| 脚本 | 输入 | 输出 | 类别 |
+|---|---|---|---|
+| [rdr2_speech_trace.py](rdr2_speech_trace.py) | `大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c` + `raw/story/speech/audio_banks.lua` | `export/story/beat_speech_trace.csv`（调用点×候选名）、`beat_speech_callsites.csv`（调用点）、`speech_trace_stats.json` | 正式解析（符号求值 func_31→func_30→func_164） |
+| [rdr2_speech_report.py](rdr2_speech_report.py) | 上述 CSV/JSON | `docs/任务与剧情/RDR2_随机事件台词调用链.md` | 正式生成（报告） |
+| [_check_speech_trace.py](_check_speech_trace.py) | `export/story/beat_speech_callsites.csv` + 源脚本 | 行号/函数/名字/统计/关键事件覆盖/负例 | 只读闸门（改过 trace/report 必跑） |
+| [rdr2_bark_asr.py](rdr2_bark_asr.py) | 某 beat 的 `beat_speech_trace.csv` 名字 + `raw/story/speech/S_RE` 的 AWC | `export/story/<beat>_bark_raw.csv`（bank/stream/line_name/Whisper 转写） | 需 GPU；依赖 `_scratch/speech/vgmstream/vgmstream-cli.exe` |
+| [rdr2_bark_match.py](rdr2_bark_match.py) | 上一步 raw CSV + 全量 `raw/story/lang/american/*.yldb` | `<beat>_bark_global.csv`（转写→字幕，优先事件库） | 全量字幕模糊匹配；154k 条约 1 分钟 |
+| [rdr2_bark_join.py](rdr2_bark_join.py) | call site CSV + `<beat>_bark_global.csv` | `<beat>_callsite_text.csv`（逐调用点字幕） | context 归一 + 模糊回退 |
+| [rdr2_bark_generic.py](rdr2_bark_generic.py) | PEDS 语音 bank（含 `VICTIMIZED_REACT`/`GENERIC_*` 等通用 bark） | `export/story/generic_bark_text.csv` | 通用 bark ASR；需 GPU |
+| [rdr2_bark_fill.py](rdr2_bark_fill.py) | 上一步通用 bark 表 + `<beat>_callsite_text.csv` | `<beat>_callsite_text_filled.csv` | 用通用 bark 补 023/025 缺口 |
+| [_check_bark_map.py](_check_bark_map.py) | 050/023/025 的 callsite_text CSV | 行数/有文本数/非语言标记/行号/context | 只读闸门（改过 bark 映射必跑） |
+
+> 关键：台词名不是字面量，是 `func_164` 运行时拼的 `RE_<事件>_<地区>_V<n>_<语境>`；
+> 旧 `rdr2_speech_link.py` 抓字面量，故 3,641/5,484 对不上。新工具已对 108 个 beat
+> 产出 3,436 个调用点、6,719 个不同 speech name，详见报告。
