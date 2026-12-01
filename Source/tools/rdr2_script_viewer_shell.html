@@ -75,7 +75,7 @@ header{display:flex;gap:8px;align-items:center;padding:6px 12px;background:linea
 .pk-sep{padding:7px 10px 3px;color:var(--dim);font-size:11px;border-top:1px solid #1b222b;margin-top:4px}
 .pk-foot{padding:6px 10px;border-top:1px solid #1b222b;color:#5f6b78;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
 @media (max-width:1180px){#hint{display:none}}
-@media (max-width:980px){#only,#notes,#funcs{display:none}#q{width:150px}#back span{display:none}#olresize,#colresize{display:none!important}}
+@media (max-width:980px){#only,#notes,#funcs,#bwrap{display:none}#q{width:150px}#back span{display:none}#olresize,#colresize{display:none!important}}
 @media (max-width:760px){#q{width:104px}#pick{max-width:210px}#stat{display:none}}
 @media (max-width:620px){#title .tlong{display:none}#title .tshort{display:inline}#q{width:96px}#prev,#next{padding:2px 6px}
   #pickwrap{flex:1 1 auto;max-width:none}#picktype{display:none}#dec,#inc{display:none}
@@ -139,6 +139,10 @@ body.side-on #olresize{display:block}
 #colresize:hover,#colresize.on{background:#79a8d666}
 body.no-notes #colresize{display:none}
 #notes.on{color:var(--gold);border-color:var(--gold)}
+#bwrap{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#8b98a5;flex:0 0 auto}
+#bwrap.on span{color:var(--gold)}
+#bwrap label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;user-select:none}
+#bwrap input{accent-color:#d9a441;width:12px;height:12px;margin:0}
 #rn.on{color:var(--gold);border-color:var(--gold)}
 body.side-on .ln{position:static}
 #side h4{margin:10px 12px 4px;color:var(--dim);font-size:11px;letter-spacing:1px;position:sticky;top:0;background:#10141a;padding:4px 0;z-index:1}
@@ -147,6 +151,9 @@ body.side-on .ln{position:static}
 #side #olf{width:calc(100% - 16px);margin:2px 8px 6px;padding:2px 6px;font-size:11.5px}
 #side .olhint{margin:4px 10px 6px;padding:5px 7px;color:#9aa7b4;font-size:10.5px;line-height:1.55;background:#0d1218;border-left:2px solid #3a4a5a}
 #side .olbar{margin:0 8px 4px}
+#side .olw{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 8px 6px;font-size:11px;color:#9aa7b4}
+#side .olw label{display:inline-flex;align-items:center;gap:3px;cursor:pointer;user-select:none}
+#side .olw input{accent-color:#d9a441;width:12px;height:12px;margin:0}
 #side #olmode{width:100%;padding:2px 4px;font-size:11px}
 #side .olsec{margin:4px 6px 2px;border-left:2px solid #2a3540;padding-left:4px}
 #side .olsec>summary{color:var(--gold);font-weight:600;font-size:11.5px}
@@ -187,11 +194,12 @@ kbd{background:#1c232c;border:1px solid #333d48;border-radius:4px;padding:0 4px;
   <button id="back" title="返回跳转前的位置（b）" disabled>↩<span> 返回</span></button>
   <input id="q" placeholder="搜索 / 正则，Enter 下一个">
   <button id="only">只看有注释</button>
+  <span id="bwrap" title="按函数分类筛选：勾掉的分类，右侧代码与左侧大纲都不显示；快捷键 m = 只看核心"><span>函数</span><label title="主驱动·状态机（含按 switch(iLocal_) 自动识别的状态分派函数）/ 生成与摆放 / 判定与前置条件 / 结局与结算"><input type="checkbox" data-w="core" checked>核心</label><label title="演出 / 语音 / UI / 提示 / AI / 镜头 / 地图标记"><input type="checkbox" data-w="show" checked>表现</label><label title="全局区 / 资源装载 / 辅助工具 / 未归类"><input type="checkbox" data-w="skip" checked>其他</label></span>
 <button id="notes" title="显示/隐藏右侧注释，给代码让出宽度（c）">注释</button>
 <button id="rn" title="切换中文可读名 / 反编译原名（r）">原名</button>
   <button id="funcs" title="左侧函数大纲：函数 / 状态迁移，可折叠（o）">大纲</button>
   <button id="dec">A−</button><button id="inc">A+</button>
-  <span id="hint"><kbd>/</kbd>搜索 <kbd>n</kbd>下一个 <kbd>g</kbd>跳行 <kbd>[</kbd><kbd>]</kbd>换事件 <kbd>b</kbd>返回 <kbd>i</kbd>看整行</span>
+  <span id="hint"><kbd>/</kbd>搜索 <kbd>n</kbd>下一个 <kbd>g</kbd>跳行 <kbd>[</kbd><kbd>]</kbd>换事件 <kbd>b</kbd>返回 <kbd>i</kbd>看整行 <kbd>m</kbd>只看核心</span>
   <span id="stat"></span>
 </header>
 <div id="pk">
@@ -215,6 +223,12 @@ const $=s=>document.querySelector(s);
 let DATA=null,ROWS=[],NOTES={},FUNC={};
 let VIEW=[];                 // 过滤后要显示的行号（升序）
 let ROW_H=22, FONTSZ=12.5, onlyAnnotated=false;
+let LINEW=null, BCOUNT=null, BCORR=null, BSUM=null;   // 函数分类 → 逐行权重（LINEW 0=其他 1=表现 2=核心）
+let BW={core:true,show:true,skip:true};     // 大纲分类勾选：核心 / 表现 / 其他
+try{const _bw=JSON.parse(localStorage.getItem('rdr2.bw')||'null');
+  if(_bw&&typeof _bw==='object') BW={core:_bw.core!==false,show:_bw.show!==false,skip:_bw.skip!==false};}catch(e){}
+try{const _bwp=new URLSearchParams(location.search).get('bw');
+  if(_bwp!==null){const _s=new Set(_bwp.split(',')); BW={core:_s.has('core'),show:_s.has('show'),skip:_s.has('skip')};}}catch(e){}
 let hits=[],hitIdx=-1,cur=-1,seqNo=0;
 let MAN=[];                  // manifest.js：116 个事件 + 3 个工具脚本
 let FOLD_END={},FOLD_FUNC={},FOLDED=new Set(),HIDDEN=null;
@@ -493,7 +507,7 @@ function probeTip(name){
 
 /* ---------- 虚拟滚动：任何脚本切换/拖动都是常数级渲染 ---------- */
 function renderWindow(){
-  if(!VIEW.length){$('#rows').innerHTML='';return;}
+  if(!VIEW.length){$('#rows').innerHTML='';$('#stat').textContent=statText()+' · 没有可显示的行（三个分类都勾掉了吗）';return;}
   const sc=$('#scroll'), vh=sc.clientHeight||600, st=sc.scrollTop;
   const per=Math.ceil(vh/ROW_H);
   const start=Math.max(0,Math.min(VIEW.length-per, Math.floor(st/ROW_H)-4));
@@ -558,15 +572,88 @@ function toggleFold(ln){
 function buildView(){
   VIEW=[];
   for(let i=1;i<=ROWS.length;i++)
-    if((!HIDDEN||!HIDDEN[i])&&(!onlyAnnotated||NOTES[i])) VIEW.push(i);
+    if((!HIDDEN||!HIDDEN[i])&&(!onlyAnnotated||NOTES[i])&&bucketOK(i)) VIEW.push(i);
+}
+/* ---------- 玩法分块过滤：只显示核心玩法/剧情 ----------
+   DATA.buckets / DATA.funcbucket 由 tools/rdr2_beat_gameplay_map.py 生成：
+   8 个语义桶带 weight（core 玩法核心 / show 表现层 / skip 可跳过）。
+   这里把「函数 → 桶权重」展开成逐行的 LINEW，供 buildView 过滤。 */
+function buildBuckets(){
+  LINEW=null; BCOUNT=null; BCORR=null; BSUM=null;
+  const fb=(DATA&&DATA.funcbucket)||{};
+  if(!ROWS.length||!Object.keys(fb).length) return;   // 工具脚本没有分块数据：不过滤
+  const wOf={}, has={};
+  for(const b of ((DATA&&DATA.buckets)||[])) if(b&&b.name){wOf[b.name]=(b.weight||'skip'); has[b.name]=1;}
+  const w=new Uint8Array(ROWS.length+1);
+  const corr={}, sum={};
+  const DRIVER='主驱动 · 状态机';
+  const fs=[];
+  for(const n in FUNC){const l=+FUNC[n];if(l>0)fs.push([l,n]);}
+  fs.sort((a,b)=>a[0]-b[0]);
+  for(let k=0;k<fs.length;k++){
+    const l=fs[k][0], name=fs[k][1];
+    let e=FOLD_FUNC[l]||(k+1<fs.length?fs[k+1][0]-1:ROWS.length);
+    if(e<l) e=l;
+    let bn=fb[name]||'';
+    // 状态分派函数（switch(iLocal_xxx)）强制归「主驱动」：分桶器按主流 native 判桶，
+    // 会把 func_670（押送机）/func_255（警长尸体机）/__SCRIPT（根机）误判进表现层或资源装载。
+    const disp=/switch\s*\(\s*iLocal_/.test(ROWS.slice(l-1,e).join('\n'));
+    if(disp&&has[DRIVER]) bn=DRIVER;
+    corr[name]=bn;
+    const wt=wOf[bn]||(disp?'core':'skip');
+    const code=wt==='core'?2:(wt==='show'?1:0);
+    for(let i=l;i<=e&&i<=ROWS.length;i++) w[i]=code;
+    if(bn){
+      const s=sum[bn]||(sum[bn]={lines:0,funcs:0,first:0});
+      s.lines+=e-l+1; s.funcs++; if(!s.first) s.first=l;
+    }
+  }
+  LINEW=w; BCORR=corr; BSUM=sum;
+  let core=0,show=0,skip=0;
+  for(let i=1;i<=ROWS.length;i++){const c=w[i];if(c===2)core++;else if(c===1)show++;else skip++;}
+  BCOUNT={core:core,show:show,skip:skip,total:ROWS.length};
+}
+function weightName(i){
+  return LINEW ? (LINEW[i]===2?'core':(LINEW[i]===1?'show':'skip')) : 'core';
+}
+function bucketOK(i){
+  if(!LINEW) return true;
+  return !!BW[weightName(i)];
+}
+function visibleLines(){
+  if(!LINEW||!BCOUNT) return ROWS.length;
+  return (BW.core?BCOUNT.core:0)+(BW.show?BCOUNT.show:0)+(BW.skip?BCOUNT.skip:0);
+}
+function paintBW(){
+  const w=document.getElementById('bwrap'); if(!w) return;
+  w.querySelectorAll('input[data-w]').forEach(cb=>{cb.checked=!!BW[cb.dataset.w];});
+  w.classList.toggle('on',!(BW.core&&BW.show&&BW.skip));
+}
+function refreshView(){
+  paintBW(); buildView(); buildSide();
+  $('#scroll').scrollTop=0; renderWindow();
+}
+function setBW(k,on){
+  if(k==='core'||k==='show'||k==='skip') BW[k]=!!on;
+  try{localStorage.setItem('rdr2.bw',JSON.stringify(BW));}catch(e){}
+  refreshView();
+}
+function onlyCore(){
+  const on=BW.core&&!BW.show&&!BW.skip;
+  BW=on?{core:true,show:true,skip:true}:{core:true,show:false,skip:false};
+  try{localStorage.setItem('rdr2.bw',JSON.stringify(BW));}catch(e){}
+  refreshView();
 }
 function apply(name,d){
   DATA=d; ROWS=d.rows; NOTES=d.notes||{}; FUNC=d.funcs||{};
+  const _bwq=new URLSearchParams(location.search).get('bw');
+  if(_bwq!==null){const _s=new Set(_bwq.split(',')); BW={core:_s.has('core'),show:_s.has('show'),skip:_s.has('skip')};}
   buildRename();
   HIST.length=0; updateBackBtn();
   FONTSZ=12.5; setRowH();
   FOLDED=new Set();
   computeFolds(); rebuildHidden();
+  buildBuckets(); paintBW();
   buildView();
   $('#scroll').scrollTop=0;
   renderWindow(); buildSide();
@@ -603,7 +690,7 @@ function renderChips(){
   $('#chips').innerHTML=bs.map(b=>{
     const tip=((b.what||'')+'（点一下跳到该块第一个函数，不是连续区段）').replace(/"/g,'&quot;');
     return '<span class="chip '+(b.weight||'')+'" data-line="'+(b.first_line||1)+'" title="'+tip+'">'
-      +b.dot+' '+b.name+' <em>'+b.lines+' 行</em></span>';
+      +b.dot+' '+b.name+' <em>'+((BSUM&&BSUM[b.name])?BSUM[b.name].lines:b.lines)+' 行</em></span>';
   }).join('');
   $('#chips').querySelectorAll('.chip').forEach(c=>c.onclick=()=>gotoSmart(+c.dataset.line));
 }
@@ -628,6 +715,11 @@ function statText(){
   if(m&&m.cur) bits.push('人工登记校订 '+m.cur+' 条（不等于已验收）');
   if((DATA.quality||{}).status==='draft') bits.unshift('草稿 · 监督未通过');
   bits.push(Object.keys(NOTES).length.toLocaleString()+' 行有注释（仅覆盖计数）');
+  if(LINEW&&BCOUNT&&!(BW.core&&BW.show&&BW.skip)){
+    const vis=visibleLines();
+    const nm=[BW.core?'核心':'',BW.show?'表现':'',BW.skip?'其他':''].filter(Boolean).join('+');
+    bits.unshift('🔴 只看'+nm+' '+vis.toLocaleString()+'/'+BCOUNT.total.toLocaleString()+' 行（略过 '+(BCOUNT.total-vis).toLocaleString()+'）');
+  }
   return bits.join(' · ')+(onlyAnnotated?'（已过滤）':'');
 }
 function setPick(name){
@@ -806,6 +898,10 @@ function skipDecls(ln){
 function gotoSmart(ln, noHist){
   ln=skipDecls(ln);
   if(goto(ln, !noHist))return;
+  if(LINEW&&!bucketOK(ln)){
+    BW={core:true,show:true,skip:true}; paintBW(); buildView(); buildSide();
+    if(goto(ln, !noHist)){$('#stat').textContent=statText()+' · 该行所在分类被勾掉，已临时全部显示';return;}
+  }
   if(onlyAnnotated){onlyAnnotated=false;$('#only').style.color='';buildView();if(goto(ln, !noHist))return;}
   $('#stat').textContent='第 '+ln+' 行没有注释（关掉"只看有注释"再看）';
 }
@@ -866,33 +962,41 @@ function buildSide(){
   for(const name in FUNC){const l=+FUNC[name];if(l>0)fs.push({l,name});}
   fs.sort((a,b)=>a.l-b.l);
   const covered=new Set();
-  let h='<h4>函数大纲（'+fs.length+'）<span id="olclose" title="关闭">×</span></h4>';
-  h+='<div class="olhint">建议顺序：<b>① 主驱动·状态机</b> → <b>② 判定与前置条件</b> → <b>③ 结局与结算</b> → ④ 表现层；辅助/数据表最后看。</div>';
-  h+='<input id="olf" placeholder="过滤 func_ / 行号 / 注释">';
-  h+='<div class="olbar"><select id="olmode"><option value="block"'+(OL_MODE!=='line'?' selected':'')+'>按区块分组</option><option value="line"'+(OL_MODE==='line'?' selected':'')+'>按行号</option></select></div>';
   const bs=(DATA.buckets||[]).filter(b=>b.lines);
-  if(OL_MODE==='line'||!bs.length||!DATA.funcbucket||!Object.keys(DATA.funcbucket).length){
-    h+=fs.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+  const useBuckets=!(OL_MODE==='line'||!bs.length||!DATA.funcbucket||!Object.keys(DATA.funcbucket).length);
+  let body='', shown=0;
+  if(!useBuckets){
+    body=fs.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+    shown=fs.length;
   } else {
-    const groups=new Map(); bs.forEach(b=>groups.set(b.name,[]));
+    const vis=bs.filter(b=>BW[b.weight||'skip']);
+    const groups=new Map(); vis.forEach(b=>groups.set(b.name,[]));
     const un=[];
-    for(const it of fs){const g=DATA.funcbucket[it.name]; (groups.get(g)||un).push(it);}
-    for(const b of bs){
+    for(const it of fs){const g=(BCORR&&BCORR[it.name])||DATA.funcbucket[it.name]; (groups.get(g)||un).push(it);}
+    for(const b of vis){
       const arr=groups.get(b.name)||[];
       if(!arr.length) continue;
       const open=(b.name.indexOf('主驱动')>=0)?' open':'';
-      h+='<details class="olsec"'+open+'><summary title="'+escAttr(b.what||b.name)+'">'
+      const ln=(BSUM&&BSUM[b.name])?BSUM[b.name].lines:b.lines;
+      body+='<details class="olsec"'+open+'><summary title="'+escAttr(b.what||b.name)+'">'
         +'<span class="olsecname">'+(OL_ORDER[b.name]||'')+' '+b.dot+' '+esc(b.name)+'</span>'
-        +'<span class="olsecn">'+arr.length+' 个 / '+b.lines+' 行</span></summary>';
-      h+=arr.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
-      h+='</details>';
+        +'<span class="olsecn">'+arr.length+' 个 / '+ln+' 行</span></summary>';
+      body+=arr.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+      body+='</details>';
+      shown+=arr.length;
     }
-    if(un.length){
-      h+='<details class="olsec"><summary><span class="olsecname">⚪ 未归类（全局/数据表）</span><span class="olsecn">'+un.length+' 个</span></summary>';
-      h+=un.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
-      h+='</details>';
+    if(un.length&&BW.skip){
+      body+='<details class="olsec"><summary><span class="olsecname">⚪ 未归类（全局/数据表）</span><span class="olsecn">'+un.length+' 个</span></summary>';
+      body+=un.map(it=>funcBlock(it.l,it.name,fs,covered)).join('');
+      body+='</details>';
+      shown+=un.length;
     }
   }
+  let h='<h4>函数大纲（'+shown+(shown!==fs.length?'/'+fs.length:'')+'）<span id="olclose" title="关闭">×</span></h4>';
+  h+='<div class="olhint">建议顺序：<b>① 主驱动·状态机</b> → <b>② 判定与前置条件</b> → <b>③ 结局与结算</b> → ④ 表现层；辅助/数据表最后看。</div>';
+  h+='<input id="olf" placeholder="过滤 func_ / 行号 / 注释">';
+  h+='<div class="olbar"><select id="olmode"><option value="block"'+(OL_MODE!=='line'?' selected':'')+'>按区块分组</option><option value="line"'+(OL_MODE==='line'?' selected':'')+'>按行号</option></select></div>';
+  h+=body;
   const gx=[];
   for(const k in NOTES){const n=NOTES[k];if(n&&n[0]==='X'&&!covered.has(+k))gx.push([+k,n[1]]);}
   if(gx.length){
@@ -957,6 +1061,7 @@ $('#q').oninput=e=>{if(e.target.value.length>=2)find(e.target.value,false);};
 $('#q').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find(e.target.value,true);}};
 $('#only').onclick=()=>{onlyAnnotated=!onlyAnnotated;$('#only').style.color=onlyAnnotated?'#d9a441':'';
   buildView();$('#scroll').scrollTop=0;renderWindow();};
+$('#bwrap').querySelectorAll('input[data-w]').forEach(cb=>{cb.onchange=()=>setBW(cb.dataset.w,cb.checked);});
 $('#funcs').onclick=()=>{const s=$('#side');s.classList.toggle('on');document.body.classList.toggle('side-on',s.classList.contains('on'));setTimeout(positionCol,0);};
 /* 大纲宽度：拖动右边缘，双击复位 */
 const OLW_KEY='rdr2.olw';
@@ -1058,6 +1163,7 @@ document.addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
   if(e.key==='o'){e.preventDefault();$('#funcs').click();return;}
   if(e.key==='c'){e.preventDefault();$('#notes').click();return;}
+  if(e.key==='m'){e.preventDefault();onlyCore();return;}
   if(e.key==='r'){e.preventDefault();$('#rn').click();return;}
   if(e.key==='/'){e.preventDefault();$('#q').focus();}
   if(e.key==='n'&&hits.length)find($('#q').value,true);
