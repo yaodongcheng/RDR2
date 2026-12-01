@@ -568,6 +568,14 @@ cmd /c 'tools\run.cmd D:\BrainMaker\大镖客2解包分析\_scratch\railcheck\wi
 - **命名唯一真身**：`tools/rdr2_beat_names.json`（进 git：vars / funcs / notes / func_notes / scopes）；`data/<beat>.js` 里的 `names` 只是构建快照。
 - **逐行人工注释唯一真身**：`tools/rdr2_beat_curated.py`（进 git）；自动注释规则在 `rdr2_script_viewer.py`；`export/script_viewer/data/*.js` 是生成物（D 盘，不进 git）。
 - `rdr2_var_audit.py` **变量命名审计**：把 known / auto / placeholder 分列，输出 `_scratch/var_audit_<beat>.csv` 和 `var_audit_summary.md`，不修改文件。
+- `rdr2_func_dossier.py` **逐函数命名档案生成器**（2026-12-01 新增，050/025 全量定名用）：
+  按源码函数边界切块，给足全文/原生调用/本地调用/字段/状态写入/现有自动注释，输出 `_scratch/names_<事件>/chunk_*.json`；
+  只作作者上下文，不写命名表。用法 `--beat <beat> --out <目录> [--only func_4,func_5] [--max-lines 600]`。
+- `rdr2_var_dossier.py` **脚本级变量定名档案**（2026-12-01 新增）：给 iLocal/uLocal/sLocal/Global 生成声明行 + 采样使用行，按 50 个一块输出 `_scratch/vars_<事件>/chunk_*.json`；配合 `rdr2_names_merge.py` 的 vars 段做定名。
+- `rdr2_names_merge.py` **命名批次合并 + 回源校验**（2026-12-01 新增）：吃作者的逐函数 JSON，
+  校验证据行是否逐字回源、是否声明行/签名行、别名/说明是否占位或含术语，自动生成 `scopes`，
+  跑 `rdr2_var_audit.py` 的 strict 二次校验后写 `tools/rdr2_beat_names.json`（备份到 `_scratch/names_backup/`）。
+  默认 dry-run，`--apply` 才写盘；`--force` 才覆盖已有 known。
   左上角「事件清单」列出 **116 个事件（序号 001–116 + 类型 + 中文名 + 人工/自动）** 和 3 个空脚本；
   可按序号/中文/英文/`beat_` 搜索、按类型筛选，`‹ ›` 或 `[` `]` 按序号换事件。
   - 用法：`--all`（重新注释 119 个）/ `--beat <名>`（单个，会合并进 manifest）
@@ -876,6 +884,7 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
 | 脚本 | 输入 | 输出 | 类别 |
 |---|---|---|---|
 | [rdr2_speech_trace.py](rdr2_speech_trace.py) | `大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c` + `raw/story/speech/audio_banks.lua` | `export/story/beat_speech_trace.csv`（调用点×候选名）、`beat_speech_callsites.csv`（调用点）、`speech_trace_stats.json` | 正式解析（符号求值 func_31→func_30→func_164） |
+| [build_speech_classification.py](build_speech_classification.py) | `export/story/beat_speech_calls.csv`（分母）+ `beat_speech_callsites_<beat>.csv` + 已 ASR 的填充表 + `yldb_index.csv` | `export/story/speech_classification_<beat>.csv`（每行：kind/说话人/候选名/audio bank/sub key+EN+ZH/检索证明） | 正式交付表（2026-12-01 新增；050=123 行、025=219 行，分母不去重不抽样） |
 | [rdr2_speech_report.py](rdr2_speech_report.py) | 上述 CSV/JSON | `docs/任务与剧情/RDR2_随机事件台词调用链.md` | 正式生成（报告） |
 | [_check_speech_trace.py](_check_speech_trace.py) | `export/story/beat_speech_callsites.csv` + 源脚本 | 行号/函数/名字/统计/关键事件覆盖/负例 | 只读闸门（改过 trace/report 必跑） |
 | [rdr2_bark_asr.py](rdr2_bark_asr.py) | 某 beat 的 `beat_speech_trace.csv` 名字 + `raw/story/speech/S_RE` 的 AWC | `export/story/<beat>_bark_raw.csv`（bank/stream/line_name/Whisper 转写） | 需 GPU；依赖 `_scratch/speech/vgmstream/vgmstream-cli.exe` |

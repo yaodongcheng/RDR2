@@ -135,7 +135,7 @@ NS_FALLBACK = [
     ('GRAPHICS::', '系统处理画面或灯光'),
     ('PLAYER::', '系统设置玩家的状态'),
     ('MISC::', '系统做一项杂项处理'),
-    ('PED::', '系统设置这个人物的状态'),
+    ('PED::', '系统调整这个人物的原版参数'),
 ]
 
 
@@ -170,6 +170,44 @@ NAMED_NATIVE_ACTIONS = {
     'HUD::GET_HUD_SCREEN_POSITION_FROM_WORLD_POSITION': '系统将世界位置换算成屏幕位置，并取得换算结果',
     'SCRIPT::GET_NUMBER_OF_EVENTS': '系统读取指定事件组中待处理事件的数量',
     'EVENT::_SET_EVENT_TRACKER_FOR_PED': '系统给指定角色登记事件跟踪器',
+    'LAW::_LAW_WITNESS_RESPONSE_TASK': '系统让执法系统记录目击者对案件的回应，并按指控罪名立案',
+    'DECORATOR::DECOR_SET_FLOAT': '系统给这个实体写一个浮点装饰值',
+    'PED::FORCE_PED_AI_AND_ANIMATION_UPDATE': '系统立刻刷新这个人物的动作与 AI 状态',
+    'PED::CLEAR_PED_ENV_DIRT': '系统清掉人物身上的环境脏污',
+    'PED::SET_PED_USING_ACTION_MODE': '系统让人物进入或退出动作模式',
+    'PED::SET_PED_COMBAT_ATTRIBUTES': '系统设置人物的战斗属性',
+    'PED::SET_PED_SHOULD_PLAY_COMBAT_SCENARIO_EXIT': '系统让人物播放战斗待机退出动作',
+    'PED::_HAS_PED_EMOTIONAL_PRESET_LOADED': '系统检查这个人物的情绪预设是否已经加载',
+    'PED::_PED_CLEAR_LOCO_MOTION': '系统清掉人物当前的移动动作',
+    'OBJECT::GET_CLOSEST_OBJECT_OF_TYPE': '系统在附近找出指定类型的物件',
+    'ENTITY::GET_ANIM_DURATION': '系统读取这段动画的时长',
+    'VOLUME::CREATE_VOLUME_AGGREGATE': '系统创建一组区域，供后面的范围判断使用',
+    'TASK::_TASK_USE_NEAREST_SCENARIO_TO_COORD': '系统让人物到最近的场景点执行动作',
+    'ENTITY::GET_ENTITY_SPEED': '系统读取这个实体的当前速度',
+    'PATH::_ADD_NAVMESH_BLOCKING_VOLUME': '系统加一块挡住导航的区域',
+    'GRAPHICS::_ADD_BLOOD_POOL': '系统在地面加一摊血',
+    'VOLUME::_CREATE_ANTI_GRIEF_VOLUME': '系统创建一个防止恶意干扰的区域',
+    'TASK::MAKE_OBJECT_NOT_CARRIABLE': '系统把这件道具设成不能捡起',
+    'PERSCHAR::_GET_PERSCHAR_INDEX_FROM_PED_INDEX': '系统按人物查出常驻人物编号',
+    'VOLUME::_ADD_CYLINDER_VOLUME_TO_VOLUME_AGGREGATE': '系统往区域组里加一个圆柱区域',
+    'HUD::_JOURNAL_WRITE_ENTRY': '系统往日志里写一条记录',
+    'TASK::GET_RANSACK_SCENARIO_POINT_PED_IS_USING': '系统读取人物正在翻找的场景点',
+    'MAP::_BLIP_SET_STYLE': '系统设置这个地图标记的样式',
+    'BUILTIN::SIN': '系统算出这个角度的正弦值',
+    'BUILTIN::COS': '系统算出这个角度的余弦值',
+    'UILOG::_UILOG_POST_NOTIFICATION': '系统弹一条日志通知',
+    'UIFEED::_UI_FEED_POST_SAMPLE_TOAST': '系统弹一条提示条',
+    'PED::GET_PED_BONE_INDEX': '系统取这个人物的骨头编号',
+    'PED::SET_PED_LASSO_HOGTIE_FLAG': '系统打开或清掉这个人物的套索捆绑标记',
+    'PED::SET_RAGDOLL_BLOCKING_FLAGS': '系统设置这个人物的倒地阻挡标记',
+    'PED::SET_PED_SHOULD_PLAY_NORMAL_SCENARIO_EXIT': '系统让人物播放普通待机退出动作',
+    'PED::DETACH_CARRIABLE_ENTITY': '系统把这个人从背负或拖拽状态解下',
+    'PED::IS_TRACKED_PED_VISIBLE': '系统检查这个人物的可见性跟踪结果',
+    'PED::_IS_PED_VISIBILITY_TRACKED': '系统检查是否正在跟踪这个人物的可见性',
+    'PED::IS_PED_USING_SCENARIO_HASH': '系统检查人物是否正在用这个场景',
+    'PED::_GET_PED_MELEE_ACTION_PHASE': '系统读取人物近战动作进行到哪一阶段',
+    'PED::_PED_EMOTIONAL_PRESET_LOCO_MOTION': '系统给人物套上情绪预设的移动动作',
+    'ENTITY::ATTACH_ENTITY_TO_ENTITY_PHYSICALLY': '系统把两个实体按物理方式绑在一起',
 }
 
 
@@ -189,7 +227,7 @@ def readable_fallback(code, core=False, beat=None):
         'beat_injured_rider': {16: '打开', 49: '打开', 50: '清掉', 21: '检查'},
         'beat_dark_alley_stabber': {47: '打开', 49: '清掉', 34: '检查'},
     }.get(beat, {})
-    helper = re.search(r'\bfunc_(16|21|34|47|49|50)\([^,]+,\s*(.*?)\)\s*;?$', code.strip())
+    helper = re.search(r'\bfunc_(16|21|34|47|49|50)\(\s*([^,()]+),\s*([^,()]+)\)\s*;?$', code.strip())
     if helper:
         number, value = int(helper[1]), helper[2].strip()
         if beat == 'beat_injured_rider' and number == 47:
@@ -201,7 +239,7 @@ def readable_fallback(code, core=False, beat=None):
         if number in scoped:
             return '系统%s指定的进度记号' % scoped[number]
         if beat not in ('beat_injured_rider', 'beat_dark_alley_stabber'):
-            return '待核：未指定已核事件，不能确定同号函数的开关或检查含义'
+            return ''
     wanted = re.search(r'PED::SET_PED_CONFIG_FLAG\([^,]+,\s*6\s*(?:/\*.*?\*/)?\s*,\s*([^,)]+)', code)
     if wanted:
         enabled = wanted[1].strip()
@@ -218,24 +256,32 @@ def readable_fallback(code, core=False, beat=None):
         if enabled == 'false':
             return '系统关闭指定实体的碰撞'
         return '系统按本次条件打开或关闭指定实体的碰撞'
+    carry = re.search(r'ENTITY::_SET_ENTITY_CARRYING_FLAG\(\s*[^,]+,\s*(\d+)\s*,\s*(true|false)\s*\)', code)
+    if carry:
+        return '系统把指定角色身上第 %s 号搬运标记%s' % (carry.group(1), '打开' if carry.group(2) == 'true' else '清掉')
     for rx, txt in FALLBACK:
         if rx.startswith('func_'):
             continue  # Viewer LOCAL_PURPOSE is already beat-scoped; never reuse this mixed legacy table.
         if re.search(rx, code):
             return txt
+    # 具名原生函数先按已核动作表回答，避免被“源码只给哈希 / 只改内部值”误判成未知。
+    for _name, _text in named_native_actions(code):
+        return _text
     for token, txt in NS_FALLBACK:
         if token in code:
             return txt
     # 兜底：只保留能落到具体值的规则；条件/局部调用交给 viewer 的上下文填充层
     if not core:
         return ''
+    # 谓词直接返回：写清"检查条件、把真假交给调用方"，不冒充已知剧情后果。
+    if re.match(r'^return\b', code) and re.search(r'[A-Z][A-Z0-9_]*::[A-Za-z_]\w*\s*\(', code):
+        return '系统检查这个条件，把真假交给调用方'
     if re.search(r'\b(?:MISC|TASK)::_0x[0-9A-Fa-f]+', code):
         return '系统执行一个原版任务设置'
-    m = re.match(r'^\s*(?:[iufbsv]Local_\d+|iVar\d+)\s*=\s*(.+?);?\s*$', code)
-    if m:
-        val = m.group(1).strip()
-        if re.fullmatch(r'-?\d+|true|false', val):
-            return '系统把这个临时数设成 %s' % val
+    # 局部量赋值的措辞交给 viewer 的上下文层：那里能查命名真身与状态图，
+    # 可写成「把阶段记成 N：<该阶段后果>」，比这里的“临时数”兜底更准。
+    if re.match(r'^\s*(?:[iufbsv]Local_\d+|iVar\d+)\s*=\s*(.+?);?\s*$', code):
+        return ''
     return ''
 
 
@@ -246,6 +292,7 @@ FALLBACK = [
     (r'TASK::TASK_FLEE_COORD\(', '系统让执行任务的人远离指定威胁坐标，而不是前往该坐标'),
     (r'TASK::CLEAR_PED_SECONDARY_TASK\(', '系统清掉他的次要动作'),
     (r'TASK::SET_ANIM_RATE\(', '系统调整他的动作速度'),
+    (r'ANIMSCENE::REQUEST_ANIM_SCENE_PLAY_LIST\(', '系统请求预载这场演出的播放列表'),
     (r'TASK::UNCUFF_PED\(', '系统给他解开绳子'),
     (r'PATH::_REMOVE_NAVMESH_BLOCKING_VOLUME\(', '系统撤掉这块挡路的区域'),
     (r'ENTITY::SET_ENTITY_COLLISION\(', '系统按本次条件打开或关闭指定实体的碰撞'),

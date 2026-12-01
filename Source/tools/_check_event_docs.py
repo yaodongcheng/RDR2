@@ -111,6 +111,7 @@ def check_documents(root=ROOT):
     sources = {
         '050': root / 'raw/script_full/1491.50/beat_injured_rider.c',
         '023': root / '大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_dark_alley_stabber.c',
+        '025': root / '大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_dead_john.c',
     }
     for event, source in sources.items():
         chapter = root / '大镖客2随机事件分析/02_解析过程/生成源' / ('ch_' + event + '.md')

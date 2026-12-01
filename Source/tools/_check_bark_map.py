@@ -23,6 +23,13 @@ CASES = [
     ('beat_dead_john_callsite_text_filled.csv', 54, 54),
 ]
 
+# 2026-12-01：分类表才是语音分母真身（050=123 / 025=219），旧 callsite 表只统计已填过的行。
+# 这里同时断言分类表：行数、有字幕、有音频，避免"callsite PASS 但分类表没覆盖"的假绿。
+CLASSIFICATION = [
+    ('beat_injured_rider', 123, 112, 116),
+    ('beat_dead_john', 219, 204, 211),
+]
+
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
@@ -50,6 +57,22 @@ def main(argv=None):
                 errors.append('%s line %s no text and not nonverbal' % (fn, r.get('line')))
         summary[fn] = {'rows': len(rows), 'text': len(text),
                        'nonverbal': sum(1 for r in rows if r.get('kind') == 'nonverbal')}
+    for beat, n_rows, n_sub, n_audio in CLASSIFICATION:
+        fn = 'speech_classification_%s.csv' % beat
+        p = os.path.join(OUT, fn)
+        if not os.path.exists(p):
+            errors.append('missing %s' % p)
+            continue
+        rows = list(csv.DictReader(open(p, encoding='utf-8-sig')))
+        sub = sum(1 for r in rows if (r.get('sub_key') or '').strip())
+        aud = sum(1 for r in rows if (r.get('audio_bank') or '').strip())
+        if len(rows) != n_rows:
+            errors.append('%s rows %d != %d' % (fn, len(rows), n_rows))
+        if sub < n_sub:
+            errors.append('%s subtitle %d < %d' % (fn, sub, n_sub))
+        if aud < n_audio:
+            errors.append('%s audio %d < %d' % (fn, aud, n_audio))
+        summary[fn] = {'rows': len(rows), 'subtitle': sub, 'audio': aud}
     result = {'ok': not errors, 'errors': errors, 'summary': summary}
     if a.json:
         print(json.dumps(result, ensure_ascii=False, indent=1))

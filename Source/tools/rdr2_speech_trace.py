@@ -57,7 +57,7 @@ SINK_NATIVES = (
 
 FUNC_SIG = re.compile(
     r'^(?P<ret>void|int|bool|float|char\s*\*|var|struct<[^>]+>)\s+'
-    r'(?P<name>func_\d+)\s*\((?P<params>[^)]*)\)', re.M)
+    r'(?P<name>func_\d+|__SCRIPT)\s*\((?P<params>[^)]*)\)', re.M)
 
 CASE_RE = re.compile(r'^\s*case\s+([^:]+):', re.M)
 IF_RE = re.compile(r'^\s*(?:else\s+)?if\s*\((.+)\)\s*$', re.M)
@@ -80,6 +80,13 @@ class Func:
             if 'char' in t and '*' in t:
                 self.name_idx = i
                 break
+        if self.name_idx is None:
+            # 结构体式 sink（如 PLAY_PED_AMBIENT_SPEECH_NATIVE(ped,&struct)）没有 char* 形参，
+            # 名字在 var/struct 形参指向的结构里；由调用点的 &struct 字段解析补上。
+            for i, (t, _n) in enumerate(params):
+                if 'var' in t or 'struct' in t:
+                    self.name_idx = i
+                    break
 
 
 def split_top(s, sep=','):
@@ -299,6 +306,20 @@ class Resolver:
                         out.append((n, ['%s[case %s]' % (fn, case)] + ch, case))
                 return out
             f = self.funcs.get(fn)
+            # 带参 passthrough 包装器：函数体只有一个 return <func_M(...)>，把形参代进去再解析。
+            # 025 的 func_61(sParam0,iParam1) -> func_194("DJ","VAL",sParam0,iVar0) 就靠这条。
+            if f:
+                rets = [m for m in re.finditer(r'return\s+([^;]+);', f.body)]
+                if len(rets) == 1:
+                    ret = strip_comments(rets[0].group(1)).strip()
+                    if re.match(r'^func_\d+\s*\(', ret):
+                        sub = ret
+                        for i, (_t, pn) in enumerate(f.params):
+                            if i < len(args):
+                                sub = re.sub(r'\b' + re.escape(pn) + r'\b', args[i], sub)
+                        if sub != expr:
+                            return [(n, [fn + '(...)'] + ch, '')
+                                    for n, ch, _ in self.resolve_expr(sub, f, depth + 1, rets[0].start())]
             if f and not args:
                 out = []
                 for r in re.finditer(r'return\s+([^;]+);', f.body):
@@ -381,6 +402,22 @@ def extract_file(path):
                     if key in seen:
                         continue
                     seen.add(key)
+                    # 结构体包装器：func_661(ped,&sVar0) 这类把名字放进 &struct 的调用，
+                    # 取该结构里**唯一**的字符串字段赋值（字面量或 char* 形参），再按 passthrough 追。
+                    addr = re.match(r'^&\s*\(?\s*(\w+)\s*\)?$', expr)
+                    if addr:
+                        base = addr.group(1)
+                        fields = re.findall(r'\b' + re.escape(base) + r'\.f_(\d+)\s*=\s*([^;]+);', other.body)
+                        ctypes = {pn: t for t, pn in other.params}
+                        str_like = []
+                        for _idx, val in fields:
+                            val = strip_comments(val).strip()
+                            if val.startswith('"') and val.endswith('"'):
+                                str_like.append(val)
+                            elif re.fullmatch(r'\w+', val) and 'char' in ctypes.get(val, '') and '*' in ctypes.get(val, ''):
+                                str_like.append(val)
+                        if len(str_like) == 1:
+                            expr = str_like[0]
                     passthrough = None
                     for i, (_t, pn) in enumerate(other.params):
                         if expr == pn:

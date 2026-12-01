@@ -304,7 +304,7 @@ def build_func_verbs(lines, funcs):
 
 # 条件类原语 → (成立时怎么说, 不成立时怎么说)；{S} = 主语
 ASK2 = [
-    ('DOES_ENTITY_EXIST', '{S}存在', '{S}还没出现'),
+    ('DOES_ENTITY_EXIST', '{S}已经在场', '{S}还没出现'),
     ('IS_ENTITY_DEAD', '{S}已经死了', '{S}还活着'),
     ('IS_PED_INJURED', '{S}受了伤', '{S}没受伤'),
     ('IS_PED_RAGDOLL', '{S}倒在地上', '{S}站着'),
@@ -412,7 +412,7 @@ def storytell_line(code, ctx):
     if m and m.group(1) == ctx.get('state_var'):
         num = m.group(2)
         nm = ctx['states'].get(int(num))
-        return '状态 → %s%s' % (num, '（%s）' % nm if nm else '')
+        return '把下一步的分支号记成 %s%s（后面按第 %s 段走）' % (num, '：%s' % nm if nm else '', num)
     # case：先看它属于哪个 switch
     m = CASE.match(code)
     if m:
@@ -517,10 +517,12 @@ def storytell_line(code, ctx):
         hit = None
         for pat, yes, no in ASK2:
             if pat in code:
-                hit = (yes, no)
+                # 取反要按“这个谓词自己”判断：同一行里别的 `!` 不能把本谓词的极性带反。
+                neg_pat = bool(re.search(r'!\s*(?:[A-Z][A-Z0-9_]*::)?' + re.escape(pat) + r'\s*\(', code))
+                hit = (yes, no, neg_pat)
                 break
         if hit:
-            return '如果' + (hit[1] if neg else hit[0]).replace('{S}', subj)
+            return '如果' + (hit[1] if hit[2] else hit[0]).replace('{S}', subj)
     act = match_table(code, ACT)
     if act:
         return act
@@ -600,6 +602,10 @@ def storytell_line(code, ctx):
     if m:
         from rdr2_beat_funcs import describe
         txt = describe(ctx.get('funcinfo') or {}, m.group(1), m.group(2))
+        if txt and '还在不在' in txt:
+            alias = ((ctx.get('names') or {}).get('funcs') or {}).get(m.group(1))
+            if alias:
+                return '系统' + alias
         if txt:
             return txt
         verb = ctx.get('func_verbs', {}).get(m.group(1))

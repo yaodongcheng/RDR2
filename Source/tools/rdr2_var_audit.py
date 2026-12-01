@@ -34,7 +34,7 @@ ROOT = os.environ.get("RDR2_ROOT") or r"D:/BrainMaker/大镖客2解包分析"
 DATA_DIR = os.path.join(ROOT, "export", "script_viewer", "data")
 NAMES_PATH = os.path.join(ROOT, "tools", "rdr2_beat_names.json")
 OUT_DIR = os.path.join(ROOT, "_scratch")
-BEATS = ["beat_injured_rider", "beat_dark_alley_stabber"]
+BEATS = ["beat_injured_rider", "beat_dark_alley_stabber", "beat_dead_john"]
 
 
 def load_data(beat: str) -> dict:
@@ -349,6 +349,19 @@ def evidence_violations(beat, data, rows, core):
                 continue
             if not isinstance(text, str) or not text.strip() or text.strip() != data["rows"][ln - 1].strip():
                 bad.append((orig, scope, "L%d证据原文不匹配源码快照" % ln))
+                continue
+            if rec.get('kind') == 'decl-only':
+                if kind != 'var':
+                    bad.append((orig, scope, '仅声明证书只适用于脚本级变量'))
+                    continue
+                occ = sum(1 for code in masked_rows if re.search(r'\b' + re.escape(orig) + r'\b', code))
+                if occ != 1 or decl != ln:
+                    bad.append((orig, scope, '仅声明证书要求全文只出现一次且正是声明行'))
+                    continue
+                if not re.search(r'未使用|无引用|仅声明', label):
+                    bad.append((orig, scope, '仅声明槽只能登记“本版本未使用”这一窄事实'))
+                    continue
+                valid = True
                 continue
             if rec.get('kind') == 'unused-in-function':
                 if not re.search(r'(?:未|无|零).*显式引用|no.*explicit|not.*explicit', label, re.I):

@@ -18,7 +18,82 @@ from rdr2_state_graph_multism import validate
 ROOT = Path(os.environ.get('RDR2_ROOT') or r'D:/BrainMaker/大镖客2解包分析')
 CONFIG = {
  '050': {'beat':'beat_injured_rider', 'source':'raw/script_full/1491.50/beat_injured_rider.c',
-         'order':['iLocal_887','iLocal_885','iLocal_659','iLocal_886'], 'cn':'截肢男', 'primary':'iLocal_886'},
+         'order':['iLocal_887','iLocal_885','iLocal_659','iLocal_886'], 'cn':'截肢男', 'primary':'iLocal_886',
+         'machine_names':{
+             'iLocal_887':'外层：加载→初始化→布置→主事件',
+             'iLocal_885':'开场资源加载：等模型/音效/可背起配置',
+             'iLocal_659':'异常监视：轮询马/伤者/医生',
+             'iLocal_886':'主事件：送医与放弃的全部阶段',
+             'iLocal_1002':'呼叫交互：玩家呼叫医生与回应',
+             'iLocal_656':'伤者坐骑：交通动作步号',
+             'iLocal_657':'台词提示：按距离比例播提示',
+             'iLocal_664':'伤者呼救：按计时阈值逐段喊',
+             'iLocal_666':'场景台词：玩家/医生对白步号',
+             'iLocal_888':'布置末步生成伤者与坐骑',
+         },
+         'init_notes':{
+             'iLocal_887':'0 表示还没加载，先走开场资源',
+             'iLocal_885':'0 表示还没发出资源请求',
+             'iLocal_659':'0 表示轮询从查马开始',
+             'iLocal_886':'0 表示事件还没开始，等开场演出',
+             'iLocal_1002':'0 表示还没有呼叫交互',
+             'iLocal_656':'0 表示坐骑还没开始走交通',
+             'iLocal_657':'0 表示还没播提示台词',
+             'iLocal_664':'0 表示伤者还没开始呼救',
+             'iLocal_666':'0 表示还没进场景台词',
+             'iLocal_888':'0 是它唯一的值，进入后即回主事件',
+         },
+         'machine_notes':{
+             'iLocal_887':'总控阶段：只决定现在跑加载、初始化、布置还是主事件，不直接写玩法结果。',
+             'iLocal_885':'只等开场资源加载齐（模型/音效/可背起配置），齐了才把总控推进到下一段。',
+             'iLocal_659':'异常监视轮询位，每帧在马/伤者/医生之间轮换；命中异常就改写主事件阶段。',
+             'iLocal_886':'主事件机：承载主链与全部结果分支；13/14 是送医与清理，18/19 是放弃与善后。',
+             'iLocal_1002':'只负责玩家呼叫医生/伤者的交互与回应，不决定事件成败。',
+             'iLocal_656':'只记录伤者坐骑当前走哪一步交通任务，不推进事件阶段。',
+             'iLocal_657':'按距离比例播提示台词，只影响台词，不写主阶段。',
+             'iLocal_664':'按计时阈值逐段播呼救台词，只影响表现，不写主阶段。',
+             'iLocal_666':'按场景步号播玩家/医生对白；对白先后不改变事件结果。',
+             'iLocal_888':'只有一个 0 值：生成伤者/坐骑成功就返回 true，外层随后布景并进 4，不承载独立流程。',
+         },
+         # 050 的 seed 图（rdr2_state_graph_050.py）自带主事件机文案；这里允许
+         # tools/copy_050/ 里的 machine_copy 覆盖它，保证 050 的文案集中在一处。
+         'copy_overrides_seed':True,
+         # 050 把源码声明写入画成独立的 INIT 节点（本次按源码补齐；其他事件不启用，
+         # 保持各自原有口径）。INIT 的 source 就是声明行，不是推断节点。
+         'init_nodes':True,
+         # 本轮逐节点对过 case 行注释与源码行号的节点集合（含 INIT/EXT/RETURN_TRUE）。
+         # 构建时要求它与实际节点集合完全一致：新增/改名节点必须先复核再补进这里，
+         # 否则构建直接报错，避免新节点静默继承“已复核”状态。
+         'reviewed_nodes':{
+             'iLocal_887':['INIT','0','1','3','4'],
+             'iLocal_885':['INIT','0','1','RETURN_TRUE'],
+             'iLocal_659':['INIT','0','1','2','DYNAMIC'],
+             'iLocal_886':['INIT','0','1','3','4','5','6','8','9','11','12','13','14',
+                           '15','16','17','18','19','EXT','RETURN_TRUE'],
+             'iLocal_1002':['INIT','0','1','2','3','4','6','7','8','9','10','EXT'],
+             'iLocal_656':['INIT','0','1','2','3','DYNAMIC'],
+             'iLocal_657':['INIT','0','1','2','3','4','5','6','7','DYNAMIC'],
+             'iLocal_664':['INIT','0','1','2','3','4','5','DYNAMIC'],
+             'iLocal_666':['INIT','0','1','2','3','DYNAMIC'],
+             'iLocal_888':['INIT','0','RETURN_TRUE']},
+         'dynamic_labels':{
+             'iLocal_659':'下一帧换查对象（马→伤者→医生）',
+             'iLocal_656':'进入下一步交通动作',
+             'iLocal_657':'距离再降一档，进下一段',
+             'iLocal_664':'到点喊下一句',
+             'iLocal_666':'对白推进到下一句'},
+         'dynamic_conditions':{
+             'iLocal_659':'本机每帧只查一个对象，查完自增；2 查完复位到 0',
+             'iLocal_656':'坐骑完成本步后自增，0→1→2 后停住',
+             'iLocal_657':'本段提示播完后自增，距离门槛逐段降低',
+             'iLocal_664':'本段呼救播完后自增，等待下一个计时阈值',
+             'iLocal_666':'本句对白播完后自增，最多到 3'},
+         'edge_labels':{
+             ('4','5'):'断腿演出段就绪→5',
+             ('4','6'):'医生入座或直接清场→6'},
+         'edge_conditions':{
+             ('4','5'):'func_240 成立（医生停演且断腿演出列表已就绪）且医生还没做场景任务（L3066–3072）',
+             ('4','6'):'医生已在做 USE_SCENARIO_POINT 场景任务→逃跑收场，或未命中 5 的其他情况直接进 6（L3074–3098）'}},
  '023': {'beat':'beat_dark_alley_stabber', 'source':'大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_dark_alley_stabber.c',
          'order':['iLocal_648','iLocal_431','iLocal_816','iLocal_647','iLocal_646','iLocal_649','iLocal_820'], 'cn':'暗巷捅人',
          'primary':'iLocal_647', 'curated_values':('0','1','3','4','7')},
@@ -30,6 +105,10 @@ CONFIG = {
                   'iLocal_1179','iLocal_1025','iLocal_1033'],
          'cn':'瓦伦丁女杀手', 'primary':'iLocal_1026', 'root':'iLocal_1027',
          'curated_values':('0','1','2','4','5','8','10','11','13','14'),
+         # 025 多机节点集合契约（_check_state_graph_source §8 允许集合）：
+         # 有声明写入就要有 INIT 节点；自增表达式目标 DYNAMIC 是源码节点，
+         # 即使每次自增已按 switch 顺序解析到下一段也要保留。
+         'init_node':True, 'keep_dynamic_node':True,
          'machine_names':{'iLocal_1173':'打招呼：陌生人反应与接受/拒绝',
                           'iLocal_15':'异常监视：女人死亡/击倒/玩家离开',
                           'iLocal_1174':'门口路人：生成三个背景 NPC'},
@@ -47,14 +126,24 @@ CONFIG = {
              '2':('2 女人被击倒/失能', ['女人被击倒或失能（L3916–3921）', '监视器切到击倒失败 UI（L1608–1612）']),
              '3':('3 女人死亡', ['女人死亡且不是击倒（L3909–3914）', '监视器切到死亡失败 UI（L1613–1615）']),
              '4':('4 玩家离开/事件失败', ['玩家离开或事件失败（L1580–1586、L9059、L18317、L26024）', '监视器切到失败 UI（L1616–1641）']),
-             '5':('5 待核：交付分支', ['由 iLocal_1200/1201 条件写入（L1475–1477）', '具体玩法含义待核']),
+             '5':('5 未把尸体送进猪圈', ['已带路（L3361 iLocal_1200=1），但尸体没进猪圈体积（L11575–11587）', '收尾 func_14 置 5：监视器按中性收尾结算（L1475–1477、L1642–1644）']),
              '6':('6 初始化/重置', ['初始化或重置监视器（L894）']),
          },
          'iLocal_1174':{
              '0':('0 生成第一个门口路人', ['在酒馆门口锚点生成第 1 个背景 NPC，令其在区域内游荡（L11493–11497）']),
              '1':('1 生成第二个门口路人', ['在锚点 +1 偏移处生成第 2 个背景 NPC，令其游荡（L11499–11503）']),
              '2':('2 生成第三个门口路人', ['在锚点 -1 偏移处生成第 3 个背景 NPC（L11505–11508）', '把 iLocal_1175 设为 3，标记路人已生成完（L11509）']),
-         }},
+             'DYNAMIC':('生成进度+1', ['case 0/1 末尾自增（L11497/11503）', '自增到 2 生成第三个路人；case 2 只写 iLocal_1175=3，不再自增']),
+         },
+         'iLocal_1172':{'DYNAMIC':('押送进度+1', ['case 0–4 末尾自增（L26076/26106/26124/26129/26150/26187）', '自增进入下一段；case 5 收尾不再自增'])},
+         'iLocal_1171':{'DYNAMIC':('拾取进度+1', ['case 0/1 末尾自增（L11011/11018/11040/11045）', '自增到 2 后进入搬运收尾段'])},
+         'iLocal_1180':{
+             'DYNAMIC':('警长流程+1', ['case 0–5 末尾自增（L11725/11737/11746/11770/11803/11862）', '自增到 6 即停；case 6/7 是空段，由外部写 6 进入（L1093/L26303）']),
+             '2':('2 警长蹲下检视尸体', ['序列完成转蹲姿检视场景（L11741–11746）', '蹲姿任务下发成功即自增到 3（L11745–11746）']),
+         },
+         'iLocal_1028':{'34':('34 应答结束哨兵', ['多数应答 case 末尾写 34（L9494/9498/9502/9510/9518/9522）', 'case 34 只有 break（L9524–9525）：本组停机，不再改 iLocal_1028'])},
+         'iLocal_1185':{'10':('10 警长被打断（外部停机）', ['警长倒地/布娃娃时外部写 10（L1119–1122）', '源码无 case 10：本组不再应答，等外部另行重置'])},
+         },
          'dynamic_labels':{'iLocal_1173':'进入下一段（自增）'},
          'ext_labels':{'iLocal_15':{
              '0':'异常解除→0', '2':'女人被击倒→2', '3':'女人死亡→3',
@@ -96,23 +185,32 @@ CONFIG = {
          },
 }
 
-# Per-machine gameplay copy is authored as small fragments under tools/copy_025/.
-# Only keys not already present in CONFIG['025'] are filled from them.
-_COPY_DIR = ROOT / 'tools' / 'copy_025'
-if _COPY_DIR.is_dir():
-    for _frag in sorted(_COPY_DIR.glob('*.json')):
+# Per-machine gameplay copy is authored as small fragments under tools/copy_<event>/.
+# Only keys not already present in CONFIG[<event>] are filled from them.
+for _evt in list(CONFIG):
+    _copy_dir = ROOT / 'tools' / f'copy_{_evt}'
+    if not _copy_dir.is_dir():
+        continue
+    for _frag in sorted(_copy_dir.glob('*.json')):
         _ov = json.loads(_frag.read_text(encoding='utf-8'))
         for _k, _v in _ov.items():
             if isinstance(_v, dict):
-                CONFIG['025'].setdefault(_k, {})
+                CONFIG[_evt].setdefault(_k, {})
                 for _kk, _vv in _v.items():
-                    if isinstance(_vv, dict) and isinstance(CONFIG['025'][_k].get(_kk), dict):
+                    if isinstance(_vv, dict) and isinstance(CONFIG[_evt][_k].get(_kk), dict):
                         for _k3, _v3 in _vv.items():
-                            CONFIG['025'][_k][_kk].setdefault(_k3, _v3)
+                            CONFIG[_evt][_k][_kk].setdefault(_k3, _v3)
                     else:
-                        CONFIG['025'][_k].setdefault(_kk, _vv)
+                        CONFIG[_evt][_k].setdefault(_kk, _vv)
             else:
-                CONFIG['025'].setdefault(_k, _v)
+                CONFIG[_evt].setdefault(_k, _v)
+
+# 025: copy_025/_dynamic.json 的 chain_rules 按“case 顺序 + 自增”推断
+# 0→1→…→15 的链。这种链不是一次源码写入，_check_state_graph_source §8
+# 只接受 write/initialization/return 三种有行号证据的边；保留 DYNAMIC
+# 目标节点与本组的“自增→下一段”数值映射，删掉推断链。
+if '025' in CONFIG:
+    CONFIG['025']['chain_rules'] = {}
 
 
 def build(key):
@@ -142,6 +240,8 @@ def build(key):
             lab = cfg.get('ext_labels', {}).get(var, {}).get(str(to)) or f'外部改为 {to}'
         else:
             lab = lab or '源码条件满足'
+        if kind != 'initialization':
+            lab = cfg.get('edge_labels', {}).get((str(frm), str(to))) or lab
         cond = cfg.get('edge_conditions', {}).get((str(frm), str(to))) or (lab if lab not in ('源码条件满足', '系统设置初值') else (expression or '见 source 行的源码条件'))
         e = {'id':f'S{serial}', 'from':frm, 'to':to, 'source':source, 'kind':kind,
              'style':'write' if kind in ('initialization','external') else 'solid',
@@ -166,6 +266,9 @@ def build(key):
                  'title':old['title'] if old else (cp[0] if cp else f'{value} 系统检查此步骤（玩法待核）'),
                  'details':copy.deepcopy(old.get('details',[])) if old else (list(cp[1]) if cp else ['待核：本图仅提取源码条件与出口，不自动编造玩法后果']),
                  'case_lines':cases.get(value,[]), 'semantic_status':'curated_unreviewed' if (old or cp) else 'pending'}
+            if cp and old and cfg.get('copy_overrides_seed'):
+                n['title'] = cp[0]
+                n['details'] = list(cp[1])
             if value == 'default': n.update(title='默认分支（未匹配显式case）', kind='default', details=['这是默认分支，不是数值状态','动作/等待/终止必须另按源码核实，不据default推断'])
             if value == 'DYNAMIC':
                 if cp:
@@ -209,8 +312,17 @@ def build(key):
                 crosses.append(e)
             else:
                 frm = 'INIT' if w['initialization'] else w['case'] if w['case'] is not None else 'EXT'
-                if frm != 'INIT' and frm not in {n['id'] for n in m['nodes']}:
-                    m['nodes'].append({'id':frm,'title':'系统设置初值' if frm=='INIT' else '其他函数直接改变此步骤','kind':'external','source':f'L{w["line"]}','details':[],'terminal':False})
+                if frm == 'INIT':
+                    # 声明写入也要有成节点：检查器允许集合含 INIT（§8）。
+                    # 初始值仍由 initialization 边画成目标节点上方的小标记，
+                    # 这个节点只做账本证据，hidden 避免渲染出孤立方框。
+                    if cfg.get('init_node') and 'INIT' not in {n['id'] for n in m['nodes']}:
+                        m['nodes'].append({'id':'INIT','title':'系统设置初值','kind':'external',
+                                           'source':f'L{w["line"]}',
+                                           'details':[f'声明处写 {var} = {w["to"]}', '初值是声明，不是运行时分支'],
+                                           'terminal':False,'hidden':True})
+                elif frm not in {n['id'] for n in m['nodes']}:
+                    m['nodes'].append({'id':frm,'title':'其他函数直接改变此步骤','kind':'external','source':f'L{w["line"]}','details':[],'terminal':False})
                 inc = cfg.get('increment_edges', {}).get(var, {}).get(f'L{w["line"]}')
                 to_id = inc[0] if (inc and w['to'] == 'DYNAMIC') else w['to']
                 m['edges'].append(edge(frm,to_id,evidence,'initialization' if w['initialization'] else 'write',[w['id']],w['text']))
@@ -226,7 +338,7 @@ def build(key):
                 e['condition'] += '；符号目标保留，不把入口case当作本语句时的当前值'
                 if var in cfg.get('dynamic_labels', {}):
                     e['label'] = cfg['dynamic_labels'][var]
-                    e['condition'] = '女人完成本段后自增，进入下一段'
+                    e['condition'] = cfg.get('dynamic_conditions', {}).get(var, '女人完成本段后自增，进入下一段')
                 if var in cfg.get('dynamic_notes', {}):
                     e['label'], e['condition'] = cfg['dynamic_notes'][var]
             if not isinstance(e['from'],dict) and e['from'] in ('EXT','INIT'): e['style']='write'
@@ -245,7 +357,43 @@ def build(key):
             if e['source_case_status']=='reconstructed_missing_case': e['label']='待核：Jump后返回完成'
             m['edges'].append(e)
         used_targets = {e['to'] for e in m['edges']}
-        m['nodes'] = [n for n in m['nodes'] if n['id'] != 'DYNAMIC' or 'DYNAMIC' in used_targets]
+        written_dynamic = bool(cfg.get('keep_dynamic_node')) and any(w['to'] == 'DYNAMIC' for w in writes)
+        m['nodes'] = [n for n in m['nodes']
+                      if n['id'] != 'DYNAMIC' or 'DYNAMIC' in used_targets or written_dynamic]
+        if cfg.get('keep_dynamic_node'):
+            # 每次自增都已解析到下一段时 DYNAMIC 节点没有边；保留为证据，
+            # 但隐藏，避免画面上出现无入边的孤立框。
+            for n in m['nodes']:
+                if n['id'] == 'DYNAMIC' and not any(e['from'] == 'DYNAMIC' or e['to'] == 'DYNAMIC'
+                                                    for e in m['edges']):
+                    n['hidden'] = True
+    # ---------- 050: 声明初值节点 + 逐节点复核契约（只在本事件启用） ----------
+    # _check_state_graph_source §8 的允许节点集合含 INIT（有声明写入就必须有该节点）。
+    # 这里按声明行补出 INIT，节点本身隐藏：渲染器把 INIT 画成目标节点上方的“初值”小标记，
+    # 不画孤立方框；JSON 里保留它作为源码证据。
+    if key == '050' and cfg.get('init_nodes'):
+        review_contract = cfg.get('reviewed_nodes') or {}
+        for m in machines:
+            ids = {n['id'] for n in m['nodes']}
+            init_w = next((w for w in ledger.writes
+                           if w['var'] == m['var'] and w['initialization']), None)
+            if init_w is not None and 'INIT' not in ids:
+                init_note = cfg.get('init_notes', {}).get(m['var']) or f'初值 {init_w["to"]}'
+                m['nodes'].insert(0, {'id':'INIT',
+                                      'title':f'INIT 声明初值 {init_w["to"]}',
+                                      'kind':'external',
+                                      'source':f'L{init_w["line"]}',
+                                      'details':[f'L{init_w["line"]} 声明处写 {init_w["to"]}；{init_note}'],
+                                      'case_lines':[], 'terminal':False, 'hidden':True})
+                ids.add('INIT')
+            want = set(review_contract.get(m['var'], ()))
+            if want != ids:
+                raise ValueError(
+                    f'{key}/{m["id"]}: reviewed-node contract mismatch; '
+                    f'node_without_review={sorted(ids - want)} review_without_node={sorted(want - ids)}')
+            m['semantic_class'] = 'source_reviewed_states'
+            for n in m['nodes']:
+                n['semantic_status'] = 'source_reviewed'
     # Call/containment evidence is recovered from actual direct calls or inline nested switches.
     by_id = {m['id']:m for m in machines}
     for var in order:

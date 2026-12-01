@@ -42,6 +42,15 @@ EVENTS = {
         "var": "iLocal_647",
         "core": [(2225, 3030), (6400, 6500)],
     },
+    # 025 瓦伦丁女杀手：本轮范围为 050+025（023 不在范围）。core 只框住入口/主事件/
+    # 收尾与台词机；其余实质行由 --quality 的全量口径兜住，不靠 core 放水。
+    "025": {
+        "beat": "beat_dead_john",
+        "source": ROOT / "大镖客2随机事件分析" / "01_原材料" / "01_游戏脚本" / "beat_dead_john.c",
+        "notes": ROOT / "export" / "script_viewer" / "data" / "beat_dead_john.js",
+        "var": "iLocal_1026",
+        "core": [(886, 1400), (3283, 3950), (8784, 9950)],
+    },
 }
 
 SUBJECTS = ("玩家", "系统", "医生", "伤者", "马", "女人", "她", "他", "它", "敌人", "亚瑟", "约翰",
@@ -53,13 +62,26 @@ BANNED = ("置位标志", "判标志", "句柄", "参数", "原语", "标志位"
           "bit", "flag", "iVar", "uLocal", "sLocal", "fLocal", "iLocal_", "func_", "return",
           "switch", "case ", "break", "if (", "else")
 
-ARTIFACT = ("改写为", "建议", "应当改成", "这里应该", "这里改为")
+ARTIFACT = ("改写为", "建议", "应当改成", "这里应该", "这里改为", "注释要", "要写清", "可标成", "应标", "不要猜", "不要编")
 UNCERTAIN_BARE = ("待核", "推测")
 
 GENERIC = re.compile(r"^(过渡|切演出段|分支\s*-?\d+（按|状态\s*-?\d+$|阶段\s*-?\d+$|"
                      r"处理声音|操作演出|等关键动作|未使用|引用/占位)")
 
 TEMPLATES = [
+    # 2026-12-01 监督第五次复核固化的四类残句（清完再加闸门，防生成器回潮）
+    ("比较两侧无对象", re.compile(r"(等于|大于|小于|不等于)\s*这个(中间结果|值)")),
+    ("平方单位写成米", re.compile(r"距离平方[^\n]{0,20}?(大于|小于|不小于|大于等于)\s*\d+\s*米")),
+    ("或链写成都成立", re.compile(r"或[^。]{0,40}?都成立")),
+    ("另含后接子句", re.compile(r"另含[^。]{0,20}?(且|或)")),
+    ("重复如果", re.compile(r"如果如果")),
+    ("乱码连接", re.compile(r"都成立(且|或)")),
+    ("双界重复", re.compile(r"大于\s*(-?\d+(?:\.\d+)?).{0,40}?小于\s*\1")),
+    ("比较无对象", re.compile(r"(等于|大于|小于|不等于|超过|不到)\s*(这个值|这个中间结果|另一个值)")),
+    ("破句对应的", re.compile(r"对应的(条|位|格|项|号)")),
+    ("破句第传入值", re.compile(r"第\s*传入的值")),
+    ("改稿指令", re.compile(r"要写死")),
+    ("自增无后果", re.compile(r"^系统把这个计数加 1$")),
     ("执行小步骤", re.compile(r"^系统执行这一段的一个小步骤$")),
     ("执行这一行", re.compile(r"^系统执行这一行$")),
     ("执行一个步骤", re.compile(r"^系统执行一个.+步骤$")),
@@ -264,6 +286,17 @@ def check_event(key: str, *, lines=None, notes=None) -> dict:
                             and r['note'] and re.fullmatch(
                                 r'(?:系统)?(?:把)?(?:阶段|状态)(?:记成|设成|迁移)?\s*[：:→]?\s*-?\d+[。；]?', r['note'])]
 
+    # 源码是“函数返回值与阈值比较”，注里只写“通过”而丢掉阈值 → 事实错。
+    _threshold = re.compile(r'(?<![<>])(?:>=|<=|>|<)(?![<>])\s*-?\d+(?:\.\d+)?f?')
+    lost_threshold = [r for r in rows if r['note'] and '通过' in r['note']
+                      and _threshold.search(r['code']) and not re.search(r'\d', r['note'])]
+
+    # 源码是正向 DOES_ENTITY_EXIST，注却写“还没出现” → 极性反的事实错。
+    _exist_neg = re.compile(r'还没出现|尚未出现|没有出现')
+    exist_polarity = [r for r in rows if r['note'] and _exist_neg.search(r['note'])
+                      and re.search(r'DOES_ENTITY_EXIST', r['code'])
+                      and not re.search(r'!\s*(?:\w+::)?DOES_ENTITY_EXIST', r['code'])]
+
     def core_only(items):
         return [x for x in items if (x[0] if isinstance(x, tuple) else x)["core"]]
 
@@ -278,6 +311,8 @@ def check_event(key: str, *, lines=None, notes=None) -> dict:
         "func_defs": len(func_defs), "func_noted": len(func_noted),
         "automatic_required": required, "bad_summaries": bad_summaries,
         "state_without_effect": state_without_effect,
+        "lost_threshold": lost_threshold,
+        "exist_polarity": exist_polarity,
         "core_templates": core_only(template_notes),
         "unresolved": unresolved, "false_unknown": false_unknown,
         "core_banned": core_only(banned), "core_no_subject": core_only(no_subject),
@@ -362,7 +397,8 @@ def self_test() -> None:
 def hard_count(r, *, quality=False, strict=False):
     hard = (len(r['core_missing']) + len(r['core_banned']) + len(r['core_no_subject'])
             + len(r['core_artifacts']) + len(r['core_generic']) + len(r['bad_summaries'])
-            + len(r['state_without_effect']) + len(r['core_templates']) + len(r['false_unknown']))
+            + len(r['state_without_effect']) + len(r['core_templates']) + len(r['false_unknown'])
+            + len(r['lost_threshold']) + len(r['exist_polarity']))
     if quality:
         hard += (len(r['template_notes']) - len(r['core_templates'])
                  + len(r['banned']) - len(r['core_banned'])

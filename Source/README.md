@@ -12,6 +12,16 @@
 > - 未完成：PEDS 仅 **19,800 / 36,851 key（53.7%）** 有音频映射；**17,051 条无 ASR 命中**；7 个空库
 > - 🔴 **教训**：不要再拿抽查 PASS 当全量完成；下一 session 必须先做**逐条全量覆盖矩阵**，再谈交差
 >
+> 🟢 **2026-12-01 050/025 解析完成（本会话；验收口径以台账为准）**
+> - ① 逐行：`_check_beat_readability.py --event 050/025 --quality` 均 **PASS、0 硬问题**（050 11,165 / 025 13,368 条实质行 100% 覆盖）。
+> - ② 命名：`rdr2_var_audit.py --beat … --quality` 均 **PASS**（050 4,842/4,842、025 5,701/5,701；placeholder 0、auto 0、strict 0），每条带 evidence 行号+原文。
+> - ③ 语音：`speech_classification_beat_{injured_rider,dead_john}.csv` 分母 123/219 全量有结论（050 112 有字幕/116 音频/11 有据无字幕；025 204/211/15）；`_check_bark_map.py` 已加分类表断言。
+> - ④ 图/文档：`_check_state_graph_source --event 050/025` **PASS**；`state_graph_050_multism.json` 10 机/79 节点/97 边、`state_graph_025_multism.json` 21 机/212 节点/310 边，`--check` 与质量闸门均 PASS；`ch_025.md` 重建为 281 KB，`_check_event_docs --documents-only` 050/023/025 defects=0。
+> - ⑤ 独立监督：**FINAL PASS**（2026-12-01 19:18–19:23；抽样 050 5/5/5/5、025 3/3/2/2，无事实错）。
+> - 逐轮记录与已知债：[`docs/任务与剧情/RDR2_050_025_百分百解析台账.md`](docs/任务与剧情/RDR2_050_025_百分百解析台账.md)
+> - 已知债（不阻塞，但不得写进“100% 讲透”）：临时量兜底句 050 665 / 025 750；“另含 N 个条件” 050 220 / 025 465；少量字段简写/格式瑕疵。
+> - 下方 11-30 那节的“025 21 机 / 186 节点 / 234 机内边（含 20 条台词链）”**已被本会话重建取代**（现 212 节点 / 310 边；删 20 条无 write_ids 的 chain 推断边，补 INIT/DYNAMIC 节点）。
+
 > 🔴 **2026-11-30 状态机图返工（025）——下一轮做图前必读**
 > - 025 已重做到 **21 机 / 186 节点 / 234 机内边（含 20 条台词链）/ 96 跨机边**：0 处占位文案、0 条通用边标签、0 文字溢出；
 >   新增工具条 `跳到分组…` 下拉，21 台分组可直达；跨机入边在左侧详情列出。
@@ -40,7 +50,7 @@
 > 尚未闭环：ambient 字幕键（`speech2.dat14.rel` 的 bit-packed 表），报告 §8/§10 已写明证据与下一步。
 >
 > 🟢 **2026-11-30 续：050 bark 字幕已实证**。AWC → `vgmstream` → Whisper → 全量 yldb 匹配：
-> 050 **113 个调用点全部对上**（112 有字幕 + 1 仅惨叫）；025 **54/54**；023 **32/32**
+> 050 表内 113/113 对上（源侧 123 个调用）；025 表内 54/54（源侧 219 个）——全量归类以 `export/story/speech_classification_beat_{injured_rider,dead_john}.csv` 为准（12-01 更新：050 112 有字幕/116 有音频；025 204/211）；023 **32/32**
 > （通用 bark 由 PEDS 语音 bank 的 ASR 补齐）。产物
 > `export/story/beat_injured_rider_callsite_text_final.csv`、`beat_dead_john_callsite_text_filled.csv`、
 > `beat_dark_alley_stabber_callsite_text_filled.csv`；报告 §12。

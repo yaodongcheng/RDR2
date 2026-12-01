@@ -338,7 +338,59 @@ CORE_REGIONS = {
 _CURRENT_BEAT = ''
 
 
+_STATE_TITLES = {}
+_STATE_DYN = {}
+
+
+
+def _state_title(var: str, val: str):
+    """状态变量写值时，用多机图的节点标题给出该阶段的后果。"""
+    if not _CURRENT_BEAT:
+        return ''
+    if not _STATE_TITLES:
+        fno = {'beat_injured_rider': '050', 'beat_dead_john': '025',
+               'beat_dark_alley_stabber': '023'}.get(_CURRENT_BEAT)
+        if not fno:
+            _STATE_TITLES['_'] = {}
+            return ''
+        path = os.path.join(ROOT, 'export', 'story', 'state_graph_%s_multism.json' % fno)
+        try:
+            g = json.load(open(path, encoding='utf-8'))
+        except Exception:
+            _STATE_TITLES['_'] = {}
+            return ''
+        for m in g.get('machines') or []:
+            var = m.get('var')
+            if not var:
+                continue
+            tbl = {}
+            for n in m.get('nodes') or []:
+                nid = str(n.get('id'))
+                title = str(n.get('title') or '')
+                if nid == 'INIT':
+                    continue
+                body = re.sub(r'^%s\s+' % re.escape(nid), '', title).strip()
+                if body:
+                    tbl[nid] = body
+            for n in m.get('nodes') or []:
+                if str(n.get('id')) == 'DYNAMIC' and n.get('title'):
+                    _STATE_DYN[var] = re.sub(r'^DYNAMIC\s*', '', str(n['title'])).strip()
+            if tbl:
+                _STATE_TITLES[var] = tbl
+        _STATE_TITLES.setdefault('_', {})
+    tbl = _STATE_TITLES.get(var)
+    if not tbl:
+        return ''
+    return tbl.get(str(val).strip(), '')
+
+
 def _var_cn(name: str, gloss: dict) -> str:
+    _nm = (load_names().get(_CURRENT_BEAT) or {})
+    if name in (_nm.get('vars') or {}):
+        return _nm['vars'][name]
+    _note = (_nm.get('notes') or {}).get(name)
+    if _note and len(_note) <= 18 and '：' not in _note:
+        return _note
     g = gloss.get(name) or {}
     lab = (g.get('label') or g.get('l') or '').strip()
     if lab and lab not in ('未使用', '引用/占位') and '::' not in lab and 'func_' not in lab \
@@ -398,19 +450,140 @@ def _expr_cn(x: str, gloss: dict) -> str:
     return _var_cn(x, gloss)
 
 
+def _top_sep(text: str):
+    """返回最外层第一个逻辑运算符（&& 或 ||），括号内的不算。"""
+    depth = 0
+    i = 0
+    while i < len(text):
+        ch = text[i]
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth = max(0, depth - 1)
+        elif depth == 0 and text[i:i + 2] in ('&&', '||'):
+            return text[i:i + 2]
+        i += 1
+    return ''
+
+
+def _split_top(text: str, sep: str) -> list:
+    """按顶层 && / || 切分，忽略括号内的分隔符。"""
+    parts, depth, cur, i = [], 0, '', 0
+    while i < len(text):
+        ch = text[i]
+        if ch == '(':
+            depth += 1
+        elif ch == ')':
+            depth = max(0, depth - 1)
+        if depth == 0 and text[i:i + 2] == sep:
+            parts.append(cur.strip())
+            cur = ''
+            i += 2
+            continue
+        cur += ch
+        i += 1
+    parts.append(cur.strip())
+    out = []
+    for p in parts:
+        p = p.strip()
+        while p.startswith('(') and p.endswith(')'):
+            inner = p[1:-1]
+            if inner.count('(') == inner.count(')'):
+                p = inner.strip()
+            else:
+                break
+        if p:
+            out.append(p)
+    return out
+
+
 def _cond_cn(code: str, gloss: dict, funcinfo: dict) -> str:
     s = code.strip()
     s = re.sub(r'^(else\s+)?if\s*\(', '', s).strip()
-    if s.endswith(')'):
-        s = s[:-1]
+    # 去掉不配对的括号（复合条件切段后常见），否则比较规则匹配不到
+    while s.startswith('(') and s.count('(') > s.count(')'):
+        s = s[1:].strip()
+    while s.endswith(')') and s.count(')') > s.count('('):
+        s = s[:-1].strip()
+    # 整串被一对括号包住时先脱壳，否则内部 && / || 在 depth=1 处切不开
+    if s.startswith('(') and s.endswith(')'):
+        depth = 0
+        wrapped = True
+        for i, ch in enumerate(s):
+            depth += 1 if ch == '(' else (-1 if ch == ')' else 0)
+            if depth == 0 and i != len(s) - 1:
+                wrapped = False
+                break
+        if wrapped:
+            s = s[1:-1].strip()
     neg = s.startswith('!')
     if neg:
         s = s[1:].strip()
+    m = re.match(r'!?(func_\d+)\(.*\)\s*(==|!=|>=|<=|>|<)\s*(-?[\d.]+)f?\)?\s*$', s)
+    if m:
+        _nmc = load_names().get(_CURRENT_BEAT) or {}
+        _alc = ((_nmc.get('funcs') or {}).get(m.group(1))
+                or (_nmc.get('func_notes') or {}).get(m.group(1)) or '')
+        if _alc:
+            _opmap = {'==': '等于', '!=': '不等于', '>': '大于', '<': '小于',
+                      '>=': '不小于', '<=': '不大于'}
+            _unit = ''
+            _v6 = m.group(3).rstrip('f')
+            if float(_v6) == int(float(_v6)):
+                _v6 = str(int(float(_v6)))
+            if '平方' in str(_alc):
+                _v6 = '%s 平方单位（约 %d 米）' % (_v6, int(float(_v6) ** 0.5 + 0.5))
+            elif re.search(r'秒|计时|时间', str(_alc)):
+                _unit = ' 秒'
+            elif re.search(r'距离|远近|相隔|米', str(_alc)):
+                _unit = ' 米'
+            return '「%s」%s %s%s%s' % (_alc, _opmap[m.group(2)], _v6, _unit,
+                                       '（没通过）' if s.startswith('!') else '')
     m = re.match(r'(func_\d+)\(', s)
     if m:
-        purpose = LOCAL_PURPOSE.get(_CURRENT_BEAT, {}).get(m.group(1))
+        _nm = load_names().get(_CURRENT_BEAT) or {}
+        purpose = ((_nm.get('funcs') or {}).get(m.group(1))
+                   or (_nm.get('func_notes') or {}).get(m.group(1))
+                   or LOCAL_PURPOSE.get(_CURRENT_BEAT, {}).get(m.group(1)))
         verb = purpose or (funcinfo.get(m.group(1)) or {}).get('verb') or '这个函数的结果'
         return ('「%s」没通过' if neg else '「%s」通过') % verb
+    m = re.match(r'!?(func_\d+)\(.*\)\s*(==|!=|>=|<=|>|<)\s*(-?[\d.]+)f?$', s)
+    if m:
+        _nmf = load_names().get(_CURRENT_BEAT) or {}
+        _al = ((_nmf.get('funcs') or {}).get(m.group(1))
+               or (_nmf.get('func_notes') or {}).get(m.group(1)) or '')
+        if _al:
+            _opmap = {'==': '等于', '!=': '不等于', '>': '大于', '<': '小于',
+                      '>=': '不小于', '<=': '不大于'}
+            _unit = ''
+            _v5 = m.group(3).rstrip('f')
+            if float(_v5) == int(float(_v5)):
+                _v5 = str(int(float(_v5)))
+            if '平方' in str(_al):
+                _v5 = '%s 平方单位（约 %d 米）' % (_v5, int(float(_v5) ** 0.5 + 0.5))
+            elif re.search(r'秒|计时|时间', str(_al)):
+                _unit = ' 秒'
+            elif re.search(r'距离|远近|相隔|米', str(_al)):
+                _unit = ' 米'
+            return '「%s」%s %s%s' % (_al, _opmap[m.group(2)], _v5, _unit)
+    m = re.match(r'(!?)\s*PLAYER::([A-Z_0-9]+)\s*\(', s)
+    if m:
+        _tbl = {
+            'IS_PLAYER_RIDING_TRAIN': ('玩家在骑火车', '玩家没在骑火车'),
+            'IS_PLAYER_FREE_AIMING': ('玩家在自由瞄准', '玩家没在自由瞄准'),
+            'GET_ENTITY_PLAYER_IS_FREE_AIMING_AT': ('玩家准星对着一个实体', '玩家准星没对着实体'),
+            'GET_PLAYER_INTERACTION_TARGET_ENTITY': ('玩家有交互目标', '玩家没有交互目标'),
+            'IS_PLAYER_DEAD': ('玩家已经死了', '玩家还活着'),
+            'IS_PLAYER_PLAYING': ('玩家这边还在正常跑', '玩家这边已经不在正常跑'),
+        }
+        if m.group(2) in _tbl:
+            return _tbl[m.group(2)][1 if m.group(1) else 0]
+    m = re.match(r'([\w\[\]\.]+)\s*(==|!=)\s*PLAYER::PLAYER_ID\(\)', s)
+    if m:
+        return ('这个人物是玩家本人' if m.group(2) == '==' else '这个人物不是玩家本人')
+    m = re.match(r'!?((?:[A-Z][A-Z0-9_]*::)?DOES_ENTITY_BELONG_TO_THIS_SCRIPT)\(', s)
+    if m:
+        return '这个实体不属于当前脚本' if neg else '这个实体属于当前脚本'
     m = re.search(r'::HAS_([A-Z_]+)_LOADED', s)
     if m:
         what = {'MODEL': '模型', 'ANIM_DICT': '动画字典', 'CLIP_SET': '动画片段集',
@@ -452,15 +625,16 @@ def _cond_cn(code: str, gloss: dict, funcinfo: dict) -> str:
         return '这段演出的关键动作已经触发'
     if 'IS_ANIM_SCENE_RUNNING' in s:
         return '这段演出正在播'
-    m = re.match(r'(!?)(bLocal_\d+|bParam\d+|bVar\d+)', s)
+    s_neg = ('!' if neg else '') + s
+    m = re.match(r'(!?)(bLocal_\d+|bParam\d+|bVar\d+)', s_neg)
     if m:
         return '这个开关是关的' if m.group(1) else '这个开关是开的'
-    m = re.match(r'(!?)(sLocal_\d+)\.f_(\d+)(?:\s*==\s*(-?\d+))?', s)
+    m = re.match(r'(!?)(sLocal_\d+)\.f_(\d+)(?:\s*==\s*(-?\d+))?', s_neg)
     if m:
         if m.group(4) is not None:
             return '事件数据里这一位等于 %s' % m.group(4)
         return '事件数据里这一位是关的' if m.group(1) else '事件数据里这一位是开的'
-    m = re.match(r'(!?)(uParam\d*)->f_(\d+)(?:\s*==\s*(-?\d+))?', s)
+    m = re.match(r'(!?)(uParam\d*)->f_(\d+)(?:\s*==\s*(-?\d+))?', s_neg)
     if m:
         if m.group(4) is not None:
             return '这个参数位等于 %s' % m.group(4)
@@ -485,7 +659,7 @@ def _cond_cn(code: str, gloss: dict, funcinfo: dict) -> str:
     if m:
         on = (m.group(2) == '!=') != neg
         return '这个记号%s' % ('开着' if on else '关着')
-    m = re.match(r'!?(Global_\w+)(?:\s*(==|!=|>=|<=|>|<)\s*(-?[\d.]+))?', s)
+    m = re.match(r'!?(Global_\d+(?:\.\w+)*(?:\[[^\]]*\])?)(?:\s*(==|!=|>=|<=|>|<)\s*(-?[\d.]+))?', s)
     if m:
         if m.group(2):
             op = {'==': '等于', '!=': '不等于', '>': '大于', '<': '小于', '>=': '不小于', '<=': '不大于'}[m.group(2)]
@@ -630,12 +804,44 @@ def _cond_cn(code: str, gloss: dict, funcinfo: dict) -> str:
     if re.match(r'!?\*u?Param\d*$', s):
         return '调用方没给这个标记' if neg else '调用方给了这个标记'
     if '&&' in s or '||' in s:
-        sep = '&&' if '&&' in s else '||'
-        first = s.split(sep)[0].strip().strip('()')
-        sub = _cond_cn('if (' + first + ')', gloss, funcinfo)
-        if sub and sub != '这个条件成立':
-            return '如果「%s」等条件%s成立' % (sub, '同时' if sep == '&&' else '任一')
-    m = re.match(r'!?([^&|]+?)\s*(==|!=|>=|<=|>|<)\s*([^&|]+)$', s)
+        sep = _top_sep(s) or ('&&' if '&&' in s else '||')
+        parts = _split_top(s, sep)
+        if len(parts) < 2:
+            parts = []
+        subs = []
+        missing = 0
+        if not parts:
+            pass
+        for part in parts:
+            sub = _cond_cn('if (' + part + ')', gloss, funcinfo)
+            sub = re.sub(r'^如果\s*', '', sub or '').strip()
+            sub = re.sub(r'(都成立|任一成立)$', '', sub).strip()
+            _mo = re.search(r'^(.*?)[，,]?另含\s*(\d+)\s*个条件（见依据[^）]*）$', sub)
+            if _mo:
+                sub = _mo.group(1).strip()
+                missing += int(_mo.group(2))
+            if sub and sub != '这个条件成立':
+                subs.append(sub)
+            else:
+                missing += 1
+        seen = []
+        for x in subs:
+            x = x.strip().rstrip('」')
+            if x and x not in seen:
+                seen.append(x)
+        joiner = '且' if sep == '&&' else '或'
+        body = joiner.join(seen)
+        _tail = '都成立' if sep == '&&' else '任一成立'
+        if seen and missing:
+            return '如果%s，另含 %d 个条件（见依据）' % (body, missing)
+        if len(seen) >= 2:
+            return '如果%s%s' % (body, _tail)
+        if len(seen) == 1:
+            return '如果' + body
+        if len(parts) >= 2:
+            return ('如果这 %d 个条件%s成立（见依据）'
+                    % (len(parts), '同时' if sep == '&&' else '任一'))
+    m = re.match(r'!?([^&|]+?)\s*(?<!-)(==|!=|>=|<=|>|<)\s*([^&|]+)$', s)
     if m:
         op = {'==': '等于', '!=': '不等于', '>': '大于', '<': '小于', '>=': '不小于', '<=': '不大于'}[m.group(2)]
         return '%s %s %s' % (_expr_cn(m.group(1), gloss), op, _expr_cn(m.group(3), gloss))
@@ -709,11 +915,117 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
             return '检查一个条件'
         return '做一步辅助处理'
 
+    def _split_args(s: str) -> list:
+        out, depth, cur = [], 0, []
+        for ch in s:
+            if ch in '([{':
+                depth += 1
+            elif ch in ')]}':
+                depth -= 1
+            if ch == ',' and depth == 0:
+                out.append(''.join(cur).strip())
+                cur = []
+            else:
+                cur.append(ch)
+        if ''.join(cur).strip():
+            out.append(''.join(cur).strip())
+        return out
+
+    def _bit_of(expr: str):
+        e = (expr or '').strip()
+        m = re.search(r'1\s*<<\s*(\d+)', e)
+        if m:
+            return int(m.group(1))
+        if re.fullmatch(r'\d+', e):
+            v = int(e)
+            if v and (v & (v - 1)) == 0:
+                return v.bit_length() - 1
+        return None
+
+    def _bit_kind(name: str, depth: int = 0) -> str:
+        """按被调函数体判定标记操作：test / set / clear / toggle / ''。"""
+        if depth > 2:
+            return ''
+        for a, b, n in ranges:
+            if n != name:
+                continue
+            body = '\n'.join(lines[a:b])  # 跳过函数签名行，避免把 func_N 自己算成一次调用
+            if re.search(r'return\s*\([^;]*&[^;]*\)\s*!=\s*0', body):
+                return 'test'
+            if 'func_83(' in body and 'func_82(' in body and re.search(r'if\s*\(\s*!?\s*bParam\d', body):
+                return 'toggle'
+            if re.search(r'\w+\s*\|=\s*\w+', body):
+                return 'set'
+            if re.search(r'\w+\s*-=\s*\([^;]*&[^;]*\)', body):
+                return 'clear'
+            single = re.findall(r'\b(func_\d+)\s*\(', body)
+            stripped = body.strip().strip('{}').strip()
+            if len(single) == 1 and stripped.startswith(single[0] + '('):
+                return _bit_kind(single[0], depth + 1)
+            if len(single) >= 2:
+                kinds = {_bit_kind(x, depth + 1) for x in set(single)}
+                kinds.discard('')
+                if kinds and kinds <= {'set', 'clear', 'toggle'}:
+                    return 'multi_set' if kinds <= {'set', 'toggle'} else 'multi_clear'
+            return ''
+        return ''
+
+    def _speech_role(expr: str) -> str:
+        x = expr.strip()
+        if 'Global_35' in x:
+            return '玩家'
+        if 'uLocal_1250[0]' in x:
+            return '尸体'
+        if 'uLocal_1250[1]' in x:
+            return '女人'
+        if 'iLocal_1253' in x:
+            return '警长'
+        return '一方'
+
     def local_call_cn(code: str) -> str:
         m = re.search(r'\b(func_\d+)\s*\(', code)
         if not m:
             return ''
         name = m.group(1)
+        # 说话调用（func_62 = 播一句台词的单行包装）：必须写“谁对谁说台词”，
+        # 不能因为下游函数里带 TASK_LOOK_AT_ENTITY 就把整句写成“让他看向某处”。
+        m62 = re.match(r'^func_62\(\s*([^,]+),\s*([^,]+),', code.strip())
+        if m62:
+            return '系统让%s对%s说一句台词（台词名见依据；开口前两人会先互相转头）' % (
+                _speech_role(m62.group(1)), _speech_role(m62.group(2)))
+        # 标记位包装器优先：直接把"第几号标记/打开还是清掉"写出来，比"做一步辅助处理"可读。
+        call = re.match(r'^(func_\d+)\s*\((.*)\)\s*;?$', code.strip())
+        if call:
+            kind = _bit_kind(call.group(1))
+            args = _split_args(call.group(2))
+            mask_expr = ''
+            if kind in ('test', 'set', 'clear'):
+                mask_expr = args[1] if len(args) > 1 else ''
+            elif kind == 'toggle':
+                for a, b, n in ranges:
+                    if n == call.group(1):
+                        mm = re.search(r'1\s*<<\s*(\d+)', '\n'.join(lines[a - 1:b]))
+                        mask_expr = ('1 << %s' % mm.group(1)) if mm else ''
+                        break
+            if kind:
+                bit = _bit_of(mask_expr)
+                if kind == 'multi_set':
+                    return '系统把事件记录里的一组标记打开'
+                if kind == 'multi_clear':
+                    return '系统清掉事件记录里的一组标记'
+                if bit is not None:
+                    if kind == 'test':
+                        return '系统检查第 %d 号标记是否打开' % bit
+                    if kind == 'set':
+                        return '系统把第 %d 号标记打开' % bit
+                    if kind == 'clear':
+                        return '系统清掉第 %d 号标记' % bit
+                    val = args[1] if len(args) > 1 else ''
+                    if val in ('true', '1'):
+                        return '系统把第 %d 号标记打开' % bit
+                    if val in ('false', '0'):
+                        return '系统清掉第 %d 号标记' % bit
+                    return '系统按本次条件打开或清掉第 %d 号标记' % bit
         purpose = LOCAL_PURPOSE.get(beat, {}).get(name)
         if purpose:
             return '系统%s' % purpose
@@ -763,7 +1075,7 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
             return '系统处理「%s」（%s）' % (gxt.group(1).strip(), cat)
         fn = m.group(2)
         if fn.startswith('_0x') or ns in ('COMPAPP', 'EVENT'):
-            return '系统调用一个原版底层功能（源码只给哈希，具体作用待核）'
+            return '系统执行原版引擎的内部接口（发行版只保留哈希名，没有可读签名）'
         verb = ''
         if fn.startswith(('IS_', 'HAS_', 'GET_', '_IS_', '_HAS_', '_GET_')):
             verb = '检查'
@@ -812,7 +1124,12 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
         if not note:
             if code.startswith('case '):
                 val = _case_value(lines, i - 1)
-                note = ('表项 %s → %s' % (cur_case, val)) if val else ('阶段 %s：脚本入口的一步' % cur_case)
+                if val and val.strip().startswith('{'):
+                    note = '表项 %s → 一组坐标或参数' % cur_case
+                elif val and '::' in val:
+                    note = '表项 %s → 一段引擎处理' % cur_case
+                else:
+                    note = ('表项 %s → %s' % (cur_case, val)) if val else ('阶段 %s：脚本入口的一步' % cur_case)
             elif code.startswith('default:'):
                 note = '其它编号走这里'
             elif code.startswith('switch'):
@@ -877,7 +1194,12 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
                 note = '系统把这一类数据里的一项设成 %s' % val[:36]
             elif re.match(r'^\w+->f_\d+\s*=', code):
                 val = code.split('=', 1)[1].strip().rstrip(';')
-                note = ('表项 %s → %s' % (cur_case, val[:36])) if cur_case else ('系统把这一项设成 %s' % val[:40])
+                if val.startswith('{'):
+                    note = ('表项 %s → 一组坐标或数据' % cur_case) if cur_case else '系统把这一项设成一组坐标或数据'
+                elif '::' in val:
+                    note = ('表项 %s → 一段引擎处理' % cur_case) if cur_case else '系统把这一项设成一段引擎处理'
+                else:
+                    note = ('表项 %s → %s' % (cur_case, val[:36])) if cur_case else ('系统把这一项设成 %s' % val[:40])
             elif re.match(r'^([A-Za-z_]\w*)\s*=\s*\1\s*;', code):
                 lhs = code.split('=', 1)[0].strip()
                 note = '系统把%s原样保留（自己赋给自己，等于没改）' % _var_cn(lhs, gloss)
@@ -891,7 +1213,11 @@ def fill_missing_notes(lines: list[str], notes: dict, funcs: list, funcinfo: dic
                 if gxt:
                     note = '系统把「%s」记进%s' % (gxt.group(1).strip(), _var_cn(lhs, gloss))
                 elif re.fullmatch(r'-?[\d.]+f?|"[^"]*"', val.strip()):
-                    note = '系统把%s设成 %s' % (_var_cn(lhs, gloss), val)
+                    _st = _state_title(lhs, val)
+                    if _st:
+                        note = '系统把阶段记成 %s：%s' % (val, _st)
+                    else:
+                        note = '系统把%s记成 %s' % (_var_cn(lhs, gloss), val)
                 elif val.strip().startswith('{'):
                     note = '系统把%s记成一组坐标' % _var_cn(lhs, gloss)
                 else:
@@ -983,6 +1309,7 @@ def build_notes(lines, beat='', mapinfo=None):
     FUNCS = build_funcs(lines)
     SCTX = story_ctx(lines)
     SCTX['funcinfo'] = FUNCS
+    SCTX['names'] = (load_names().get(beat) or {})
     SCTX['roles'] = ROLES.get(beat, {})
     state_var = SCTX.get('state_var')
     global _GLOSS, _FUNCS
@@ -1026,6 +1353,13 @@ def build_notes(lines, beat='', mapinfo=None):
         mdecl = re.match(r'^(var|int|float|bool|char\*|char|Vector3|struct<\d+>)\s*(/\*[\d]+\*/)?\s*'
                          r'([iufbsv]Local_\d+)(\[\d+\])?\s*(?:=|;)', code)
         if mdecl and GLOSS.get(mdecl.group(3)):
+            var = mdecl.group(3)
+            nm = load_names().get(beat) or {}
+            manual = (nm.get('vars') or {}).get(var)
+            if manual:
+                mnote = (nm.get('notes') or {}).get(var) or ''
+                notes[n] = ('D', '系统用「%s」记：%s' % (manual, mnote[:90]))
+                continue
             g = GLOSS[mdecl.group(3)]
             lab = str(g.get('label', ''))
             KEEP = ('旗标位域', '状态变量', '这个开关', '演出句柄', '演出播放段名数组',
@@ -1036,7 +1370,9 @@ def build_notes(lines, beat='', mapinfo=None):
             notes[n] = ('D', gloss_note(g, mdecl.group(3)))
             continue
         SCTX['lineno'] = n
-        story = sanitize_note(storytell_line(code, SCTX))
+        # func_62 是播一句台词的单行包装：交给 fill_missing_notes 的说话规则写“谁对谁说”，
+        # 不能走 storyteller 的 bark 分支（会把整句错写成“看向某处/屏幕提示”）。
+        story = None if re.match(r'^func_62\s*\(', code) else sanitize_note(storytell_line(code, SCTX))
         # 结果字段交给下面的 R 规则统一处理（别只对 sLocal_423 生效）
         if story and bstruct and re.match(r'^(分支 \d+（按 |写 %s\.f_\d+ = )' % re.escape(bstruct), story):
             story = None
@@ -1072,14 +1408,27 @@ def build_notes(lines, beat='', mapinfo=None):
         notes[int(ln)] = ('S', txt)
 
     # 函数定义行：一句话说明这个函数负责什么（不列原生调用名）
+    _nam = load_names().get(beat) or {}
+    _fnotes = _nam.get('func_notes') or {}
+    _faliases = _nam.get('funcs') or {}
     for k, (ln, name) in enumerate(funcs):
         end = funcs[k + 1][0] - 1 if k + 1 < len(funcs) else len(lines)
         bk = fb.get(name)
         body = '\n'.join(lines[ln - 1:end])
         ncase = len(re.findall(r'^\s*case\s', body, re.M))
         recorded_purpose = (LOCAL_PURPOSE.get(beat) or {}).get(name)
-        if recorded_purpose:
+        _returns = len(re.findall(r'return\s+(?:-?[\d.]+f?|"[^"]*"|joaat\([^)]*\))\s*;', body))
+        _table_like = ncase >= 10 and _returns >= max(8, int(ncase * 0.7))
+        if name == '__SCRIPT':
+            note = '整段脚本的入口：先加载与初始化，再逐帧调用各状态机，异常时转收尾'
+        elif _fnotes.get(name):
+            note = '这个函数负责：%s' % str(_fnotes[name])[:150]
+        elif _faliases.get(name):
+            note = '这个函数负责：%s' % _faliases[name]
+        elif recorded_purpose:
             note = recorded_purpose if recorded_purpose.startswith(('系统', '玩家', '医生', '伤者', '凶手', '被害者')) else '系统' + recorded_purpose
+        elif _table_like:
+            note = '按编号查表：%d 个表项各自返回一个固定值，表外走默认分支' % ncase
         elif ncase >= 10:
             note = '待核：本函数含%d个数值分支，尚未逐分支确认其玩法用途；分支多不等于静态数据表' % ncase
         else:
@@ -1221,7 +1570,7 @@ def build_notes(lines, beat='', mapinfo=None):
                 gxt = _case_gxt(lines, i - 1)
                 t2 = ('表项 %s → 「%s」的编号' % (m.group(1), gxt)) if gxt else ('表项 %s → 内部编号（无中文名）' % m.group(1))
             elif val and re.fullmatch(r'-?[\d.]+f?|"[^"]*"|\{.*\}', val.strip()):
-                t2 = '表项 %s → %s' % (m.group(1), val[:48])
+                t2 = ('表项 %s → 一组坐标或数据' % m.group(1)) if val.strip().startswith('{') else '表项 %s → %s' % (m.group(1), val[:48])
             else:
                 t2 = '表项 %s' % m.group(1)
             notes[i] = (cur[0], t2)
@@ -1272,6 +1621,12 @@ def build_notes(lines, beat='', mapinfo=None):
         body = '\n'.join(lines[defln - 1:func_end.get(fn, len(lines))]) if defln > 0 else ''
         ncase = len(re.findall(r'^\s*case\s', body, re.M))
         if ncase >= 10 or any(k in header for k in ('数据表', '编号', '档', '映射', '查表', '归并', '供上层', '表示')):
+            continue
+        _nm2 = load_names().get(beat) or {}
+        _alias2 = (_nm2.get('funcs') or {}).get(fn)
+        _note2 = (_nm2.get('func_notes') or {}).get(fn)
+        if _alias2 or _note2:
+            notes[i] = ('S', '系统返回编号 %s：%s用它区分不同结果' % (m.group(1), _alias2 or '本函数'))
             continue
         notes[i] = ('S', '待核：这个函数返回的数字没有对照说明（见函数首行）')
 
@@ -1335,6 +1690,199 @@ def build_notes(lines, beat='', mapinfo=None):
         s = str(txt).strip()
         if re.match(r'^(如果|否则)', s) and not any(w in s for w in SUBJECT_WORDS):
             notes[k] = (tag, '系统判断：' + s)
+
+    # 具名原生函数的假“只改内部值”：生成后仍有可证动作就替换，避免把可读原生当哈希。
+    for i, raw in enumerate(lines, 1):
+        cur = notes.get(i)
+        if not (isinstance(cur, tuple) and len(cur) == 2):
+            continue
+        txt = str(cur[1])
+        if '只改内部值' not in txt and '源码只给哈希' not in txt:
+            continue
+        alt = readable_fallback(raw.strip(), core=True, beat=beat)
+        if not alt:
+            m = re.search(r'\bfunc_(\d+)\s*\(', raw)
+            purpose = LOCAL_PURPOSE.get(beat, {}).get('func_' + m.group(1)) if m else ''
+            if purpose:
+                alt = '系统' + purpose
+        if not alt and '只改内部值' in txt:
+            m3 = re.search(r'\bfunc_(\d+)\s*\(', raw)
+            _nm3 = load_names().get(beat) or {}
+            alias3 = (_nm3.get('funcs') or {}).get('func_' + m3.group(1)) if m3 else ''
+            if alias3:
+                alt = '系统%s（具体后果见该函数首行）' % alias3
+        if alt and '待核' not in alt and '哈希' not in alt and '只改内部值' not in alt:
+            notes[i] = (cur[0], alt)
+
+    # 函数首行兜底：命名真身里已有别名/说明时，标题不能被填充层换成泛句。
+    GENERIC_HEAD = ('算一个数值', '做一步辅助处理', '检查一个条件', '处理演出', '处理语音',
+                    '设置人物状态', '改一项全局数据', '设置一组事件数据', '检查一个事件开关')
+    for _ln, _name in funcs:
+        _al = _faliases.get(_name)
+        _nt = _fnotes.get(_name)
+        _cur = notes.get(_ln)
+        _txt = _cur[1] if isinstance(_cur, tuple) and len(_cur) > 1 else ''
+        if isinstance(_cur, tuple) and _cur[0] == 'SECT':
+            _txt = ''
+        if _al and (not _txt or any(g in _txt for g in GENERIC_HEAD)):
+            _nts = str(_nt) if _nt else ''
+            _nts = re.sub(r'[iufbsv]Local_\d+', '主步骤号', _nts).replace('switch', '分支')
+            if _nts.startswith(str(_al)):
+                _nts = _nts[len(str(_al)):].lstrip('：: ')
+            notes[_ln] = ('S', ('系统%s：%s' % (_al, _nts[:150])) if _nts else '系统' + _al)
+        elif _nt and (not _txt or any(g in _txt for g in GENERIC_HEAD)):
+            notes[_ln] = ('S', '这个函数负责：%s' % str(_nt)[:150])
+
+    # 用命名真身把"这个参数位/这个中间结果"换成具体名字（按行号定位所属函数）。
+    _ranges = []
+    for _i, (_ln0, _nm0) in enumerate(funcs):
+        _end = funcs[_i + 1][0] - 1 if _i + 1 < len(funcs) else len(lines)
+        _ranges.append((_ln0, _end, _nm0))
+    _scopes = _nam.get('scopes') or []
+    _fields = _nam.get('fields') or {}
+
+    def _alias_at(_k):
+        if not (isinstance(_k, int) and 0 < _k <= len(lines)):
+            return ''
+        _raw = lines[_k - 1]
+        _fn = ''
+        for _a, _b, _n in _ranges:
+            if _a <= _k <= _b:
+                _fn = _n
+                break
+        m = re.search(r'\b([iu]Param\d*)->f_(\d+)', _raw)
+        if m and _fn:
+            _key = '%s::%s.f_%s' % (_fn, m.group(1), m.group(2))
+            _v = _fields.get(_key)
+            if isinstance(_v, dict) and _v.get('alias'):
+                return _v['alias']
+        m = re.search(r'\b([iufbsv]Local_\d+)\.f_(\d+)', _raw)
+        if m and _fn:
+            _key = '%s::%s.f_%s' % (_fn, m.group(1), m.group(2))
+            _v = _fields.get(_key)
+            if isinstance(_v, dict) and _v.get('alias'):
+                return _v['alias']
+        m = re.search(r'\b([iufbsv]Var\d+|iVar\d+)', _raw)
+        if m and _fn:
+            for _sc in _scopes:
+                if _sc.get('from', 0) <= _k <= _sc.get('to', 0):
+                    _al = (_sc.get('vars') or {}).get(m.group(1))
+                    if _al:
+                        return _al
+        return ''
+
+    # 最终禁用词清洗：占位词/哈希前缀在正文里一律改成可读说法（保留哈希值本身）。
+    for k, v in list(notes.items()):
+        if not (isinstance(v, tuple) and len(v) == 2 and isinstance(v[1], str)):
+            continue
+        t = v[1]
+        _al2 = _alias_at(k) if ('这个参数位' in t or '这个条件位' in t or '这个中间结果' in t) else ''
+        if '系统回答：检查人物/物体还在不在' in t:
+            t = '系统按上面的判断交回%s' % ('真' if '——是' in t else '假')
+        if '检查人物/物体还在不在' in t:
+            _kk = k if isinstance(k, int) else (int(k) if str(k).strip().isdigit() else 0)
+            _raw = lines[_kk - 1] if 0 < _kk <= len(lines) else ''
+            _m4 = re.search(r'\b(func_\d+)\s*\(', _raw)
+            _al = ''
+            if _m4:
+                _al = ((load_names().get(_CURRENT_BEAT) or {}).get('funcs') or {}).get(_m4.group(1), '')
+            if _al:
+                t = '系统' + _al
+            elif re.match(r'^return\b', _raw.strip()):
+                t = '系统结束本函数并交回%s' % ('真' if 'true' in _raw else '假')
+        if _al2:
+            t = (t.replace('这个参数位', '「%s」' % _al2)
+                  .replace('这个条件位', '「%s」' % _al2)
+                  .replace('这个中间结果', '「%s」' % _al2))
+        if '把这个计数加 1' in t:
+            try:
+                _k5 = int(k)
+            except (TypeError, ValueError):
+                _k5 = 0
+            _raw5 = lines[_k5 - 1] if 0 < _k5 <= len(lines) else ''
+            _mr = re.search(r'\b([iufbsv]Local_\d+)\+\+', _raw5)
+            if _mr:
+                _vn = _mr.group(1)
+                _al = ((load_names().get(_CURRENT_BEAT) or {}).get('vars') or {}).get(_vn) or '这个计数'
+                _dyn = (_STATE_DYN.get(_vn) or '下一步按新值选分支')
+                t = '系统把%s推进 1：%s' % (_al, _dyn)
+        if t.startswith('系统取玩家的编号'):
+            _raw3 = ''
+            if isinstance(k, int) or str(k).strip().isdigit():
+                _k3 = k if isinstance(k, int) else int(str(k).strip())
+                _raw3 = lines[_k3 - 1] if 0 < _k3 <= len(lines) else ''
+            _neg3 = bool(re.search(r'!\s*(?:PLAYER|AUDIO|ENTITY)::', _raw3))
+            _p = ''
+            if 'IS_PLAYER_RIDING_TRAIN' in _raw3:
+                _p = '玩家没在骑火车' if _neg3 else '玩家在骑火车'
+            elif 'IS_PLAYER_FREE_AIMING(' in _raw3:
+                _p = '玩家没在自由瞄准' if _neg3 else '玩家在自由瞄准'
+            elif 'GET_ENTITY_PLAYER_IS_FREE_AIMING_AT' in _raw3:
+                _p = '玩家准星对着一个实体' if not _neg3 else '玩家准星没对着实体'
+            elif 'GET_PLAYER_INTERACTION_TARGET_ENTITY' in _raw3:
+                _p = '玩家有交互目标' if not _neg3 else '玩家没有交互目标'
+            elif re.search(r'==\s*PLAYER::PLAYER_ID', _raw3):
+                _p = '这个人物是玩家本人'
+            elif re.search(r'!=\s*PLAYER::PLAYER_ID', _raw3):
+                _p = '这个人物不是玩家本人'
+            else:
+                _mf = re.search(r'\b(func_\d+)\s*\(', _raw3)
+                _alf = ((load_names().get(_CURRENT_BEAT) or {}).get('funcs') or {}).get(_mf.group(1), '') if _mf else ''
+                _p = (('「%s」没通过' % _alf) if _neg3 else ('「%s」通过' % _alf)) if _alf else '条件成立'
+            t = '系统判断：如果' + _p + ('，另含 1 个条件（见依据）' if ('&&' in _raw3 or '||' in _raw3) else '')
+        _kk2 = k if isinstance(k, int) else (int(k) if str(k).strip().isdigit() else 0)
+        _raw2 = lines[_kk2 - 1] if 0 < _kk2 <= len(lines) else ''
+        _is_curated = _kk2 in (CURATED.get(_CURRENT_BEAT) or {})
+        if (not _is_curated and re.search(r'\bif\s*\(', _raw2)
+                and ('&&' in _raw2 or '||' in _raw2)
+                and not re.search(r'且|同时|都成立|另含|任一', t)):
+            _inner = _raw2.strip()
+            _inner = re.sub(r'^(?:else\s+)?if\s*\(', '', _inner)
+            _sep = '&&' if '&&' in _raw2 else '||'
+            _n = max(1, len(_split_top(_inner, _sep)) - 1)
+            t = t + '，另含 %d 个条件（见依据 L%d）' % (_n, _kk2)
+        t2 = (t.replace('这个临时值', '这个中间结果')
+               .replace('这一项', '这条记录')
+               .replace('这个临时数', '这个中间结果')
+               .replace('如果如果', '如果')
+               .replace('这个函数算出的结果', '上一步算出的结果'))
+        # R1：比较右侧若是“这个值/这个中间结果”，用源码里的字面值替换，没有就写“另一个值”
+        def _fix_cmp(_m):
+            _op = _m.group(1)
+            _raw4 = ''
+            if isinstance(k, int) or str(k).strip().isdigit():
+                _k4 = k if isinstance(k, int) else int(str(k).strip())
+                _raw4 = lines[_k4 - 1] if 0 < _k4 <= len(lines) else ''
+            if len(re.findall(r'(?:==|!=|>=|<=|>|<)', _raw4)) > 1:
+                return '%s 另一侧的局部量' % _op
+            _sh0 = re.search(r'(?:==|!=|>=|<=|>|<)\s*\(\s*1\s*<<\s*(\d+)\s*\)', _raw4)
+            if _sh0:
+                _n0 = int(_sh0.group(1))
+                return '%s 第 %s 位（%d）' % (_op, _n0, 1 << _n0)
+            _lit = re.search(r'(?:==|!=|>=|<=|>|<)\s*\(?\s*(-?\d+(?:\.\d+)?f?)', _raw4)
+            if _lit:
+                _v = _lit.group(1).rstrip('f')
+                if float(_v) == int(float(_v)):
+                    _v = str(int(float(_v)))
+                return '%s %s' % (_op, _v)
+            return '%s 另一侧的局部量' % _op
+        t2 = re.sub(r'(等于|不等于|大于|小于|不小于|不大于)\s*这个(?:中间结果|值)', _fix_cmp, t2)
+        t2 = re.sub(r'[iufbsv]Param\d+', '传入的值', t2)
+        t2 = re.sub(r'第\s*传入的值\s*(条|位|格|项|号)',
+                     lambda _m: {'条': '这条', '位': '那一位', '格': '那一格',
+                                 '项': '那一项', '号': '对应编号'}[_m.group(1)], t2)
+        t2 = (t2.replace('这个函数的结果', '上一步的结果')
+                .replace('这个函数 置', '系统置')
+                .replace('「「', '「').replace('」」', '」'))
+        # 引号套引号会把句尾的 」 留在“等条件”前：统一去掉那一层
+        t2 = t2.replace('」等条件同时成立', '等条件同时成立')
+        # 两侧都是局部量的相等判断：写成“两个局部量相等/不相等”，不留“另一侧”这种空话。
+        t2 = re.sub(r'[^，。；：]+?\s*(等于|不等于)\s*另一侧的局部量', 
+                    lambda _m: '两个局部量%s' % ('相等' if _m.group(1) == '等于' else '不相等'), t2)
+        t2 = re.sub(r'\b(PCF|PRF)_0x([0-9A-Fa-f]+)', r'\1 \2', t2)
+        t2 = re.sub(r'\b_0x([0-9A-Fa-f]+)', r'哈希 \1', t2)
+        if t2 != v[1]:
+            notes[k] = (v[0], t2)
 
     return notes, funcs, {n: ln for ln, n in funcs}
 

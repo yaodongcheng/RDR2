@@ -70,6 +70,16 @@ EVENTS = {
         "variant_edges": set(),
         "region": (2225, 3030),
     },
+    "025": {
+        "beat": "beat_dead_john",
+        "source": ROOT / "大镖客2随机事件分析" / "01_原材料" / "01_游戏脚本" / "beat_dead_john.c",
+        "var": "iLocal_1026",
+        "graph": ROOT / "export" / "story" / "state_graph_025.json",
+        "notes": ROOT / "export" / "script_viewer" / "data" / "beat_dead_john.js",
+        "variant": "source",
+        "variant_edges": set(),
+        "region": (3283, 3950),
+    },
 }
 
 STATEMENT = re.compile(r"^\s*(?:case\b|switch\b|if\b|else\s+if\b|for\b|while\b|return\b|break\b|"
@@ -174,7 +184,9 @@ def check_known_semantic_regressions(graph: dict, key: str) -> list[str]:
             if word not in nodes.get(nid,{}).get('title',''): errors.append(f'023 known source gameplay mismatch node {nid}')
         if any(nodes.get(str(n),{}).get('kind')!='external' for n in range(8,15)):
             errors.append('023 external targets falsely promoted to source cases')
-    else:
+    elif key=='050':
+        # 050 专用已知事实。此处原为 else，导致 025 等事件被套上 050 的
+        # 节点号与文案断言（025 根本没有 9/12/15/16/18 号节点）。
         facts={'0':('当帧','等待'),'11':('等待','已摔'),'12':('0.1','玩家扶起'),
                '13':('准备','玩家扛着伤者走'),'15':('重置','10 秒限时'),'9':('启动','演出完进'),
                '16':('独立','手术结束后'),'8':('进入','说完话 2 秒'),'18':('放弃','不能再被扛')}
