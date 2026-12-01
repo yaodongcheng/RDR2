@@ -95,6 +95,56 @@ def main(argv=None):
     except Exception as e:
         errors.append('PHM5 search failed %s' % e)
 
+    # 泛用 ped 语音库（无任务，但必须给语音库 + ASR 匹配音频）
+    try:
+        data = get_json(base, '/api/dialogue/search?' + urllib.parse.urlencode(
+            {'q': '我的脚骨折了', 'limit': 10, 'bank': '0867_a_f_m_civ_poor_white_avoid_05.yldb'}))
+        row = next((r for r in (data.get('yldb') or []) if (r.get('key') or '').upper() == '0X14593E5D'), None)
+        if not row:
+            errors.append('0867: key 0x14593E5D not found')
+        else:
+            if not row.get('voice'):
+                errors.append('0867: voice label missing')
+            if not any('Trapped Woman' in (e.get('title') or '') for e in (row.get('events') or [])):
+                errors.append('0867: AWC sub-bank event missing')
+            src = (row.get('audio') or {}).get('src')
+            if not src:
+                errors.append('0867: audio src missing')
+            else:
+                try:
+                    with urllib.request.urlopen(base + src, timeout=30) as r:
+                        if r.status != 200 or len(r.read(2000)) < 100 or 'audio' not in r.headers.get('Content-Type', ''):
+                            errors.append('0867: audio bad')
+                except Exception as e:
+                    errors.append('0867: audio fetch failed %s' % e)
+            print('0867 voice + audio OK' if not [x for x in errors if x.startswith('0867:')] else '0867 FAIL')
+    except Exception as e:
+        errors.append('0867 search failed %s' % e)
+
+    # 目标/UI 库（<mission_id>.yldb）任务归属
+    try:
+        data = get_json(base, '/api/dialogue/search?' + urllib.parse.urlencode(
+            {'q': '帮派成员的马死了', 'limit': 5, 'bank': 'wnt1.yldb'}))
+        row = next((r for r in (data.get('yldb') or []) if (r.get('key') or '').upper() == '0X46C4BA45'), None)
+        if not row or not any(m.get('id') == 'WNT1' for m in (row.get('missions') or [])):
+            errors.append('WNT1: mission attribution missing')
+        else:
+            print('WNT1 mission attribution OK')
+    except Exception as e:
+        errors.append('WNT1 search failed %s' % e)
+
+    # 短标签 key/EN 必须用 dump offset 精确定位
+    try:
+        data = get_json(base, '/api/dialogue/search?' + urllib.parse.urlencode(
+            {'q': '让马克', 'limit': 25, 'bank': 'rmayr.yldb'}))
+        row = next((r for r in (data.get('yldb') or []) if r.get('offset') == '00002690'), None)
+        if not row or (row.get('key') or '').upper() != '0X134D281D' or not row.get('en'):
+            errors.append('rmayr: offset/key/EN mismatch')
+        else:
+            print('rmayr offset/key/EN OK')
+    except Exception as e:
+        errors.append('rmayr search failed %s' % e)
+
     if errors:
         for e in errors:
             print('FAIL', e)

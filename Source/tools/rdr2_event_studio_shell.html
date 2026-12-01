@@ -683,7 +683,7 @@ function renderDialogue(data) {
         en.appendChild(document.createTextNode("EN  ")); en.appendChild(highlight(h.en, q)); card.appendChild(en);
       }
       const row = document.createElement("div"); row.className = "metaRow";
-      row.insertAdjacentHTML("beforeend", badge(h.events && h.events.length ? "随机事件台词" : ((h.tasks && h.tasks.length) || (h.missions && h.missions.length) ? "任务字幕" : "游戏本地化 · 无任务映射")));
+      row.insertAdjacentHTML("beforeend", badge(h.events && h.events.length ? "随机事件台词" : ((h.tasks && h.tasks.length) || (h.missions && h.missions.length) ? "任务字幕" : (h.voice ? "语音库" : "游戏本地化 · 无任务映射"))));
       if (h.key) row.insertAdjacentHTML("beforeend", "<span>key <code>" + esc(h.key) + "</code></span>");
       if (h.offset) row.insertAdjacentHTML("beforeend", "<span>offset <code>" + esc(h.offset) + "</code></span>");
       row.insertAdjacentHTML("beforeend", "<span>bank <code>" + esc(h.bank) + "</code></span>");
@@ -729,6 +729,10 @@ function renderDialogue(data) {
           if (t.script) tr.insertAdjacentHTML("beforeend", "<span>脚本 <code>" + esc(t.script) + "</code></span>");
           card.appendChild(tr);
         });
+      } else if (h.voice) {
+        const r2 = document.createElement("div"); r2.className = "metaRow";
+        r2.insertAdjacentHTML("beforeend", badge("语音库", "event") + "<span>" + esc(h.voice) + "</span>");
+        card.appendChild(r2);
       } else if (!(h.events && h.events.length) && !(h.missions && h.missions.length)) {
         const r2 = document.createElement("div"); r2.className = "metaRow";
         r2.insertAdjacentHTML("beforeend", badge("无任务映射，不是文本缺失", "event") + "<span>该 bank 是游戏本地化文本，只是没进任务表 / OCR 表</span>");
@@ -761,11 +765,11 @@ function renderAudio(card, h) {
   box.insertAdjacentHTML("beforeend", '<div class="audioTitle">音频</div>');
   const row = document.createElement("div"); row.className = "metaRow"; row.style.marginTop = "1px";
   if (a.awc) {
-    const label = a.source === "asr_text" ? "ASR 匹配 stream" : (a.source === "mission_audio" ? "任务音频 stream" : "精确 stream");
+    const label = a.source === "asr_text" ? "ASR 匹配 stream" : (a.source === "mission_audio" ? "任务音频 stream" : (a.source === "bank_asr" ? "语音库 ASR stream" : (a.source === "wave_hash" ? "wave 匹配 stream" : "精确 stream")));
     row.insertAdjacentHTML("beforeend", "<span>" + label + " <code>" + esc(a.awc.split("/").pop()) + " #" + esc(String(a.stream)) + "</code></span>");
     if (a.line_name) row.insertAdjacentHTML("beforeend", "<span>行名 <code>" + esc(a.line_name) + "</code></span>");
     if (a.asr) row.insertAdjacentHTML("beforeend", "<span>ASR <code>" + esc(a.asr) + "</code></span>");
-    if (a.score) row.insertAdjacentHTML("beforeend", "<span>" + (a.source === "asr_text" ? "相似度" : "哈希命中") + " <code>" + esc(String(a.score)) + "</code></span>");
+    if (a.score) row.insertAdjacentHTML("beforeend", "<span>" + ((a.source === "asr_text" || a.source === "bank_asr") ? "相似度" : "哈希命中") + " <code>" + esc(String(a.score)) + "</code></span>");
   }
   if (a.wave) {
     const w = document.createElement("span"); w.appendChild(document.createTextNode("wave "));

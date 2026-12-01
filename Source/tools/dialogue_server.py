@@ -41,6 +41,30 @@ VGM = ROOT / "_scratch" / "speech" / "vgmstream" / "vgmstream-cli.exe"
 _AUDIO: dict | None = None
 _EXACT: dict | None = None
 _ATTR: dict | None = None
+_BANK_ASR: dict[str, dict] = {}
+_WAVE: dict | None = None
+
+
+def wave_audio() -> dict:
+    global _WAVE
+    if _WAVE is None:
+        try:
+            _WAVE = json.loads((ROOT / "export" / "story" / "wave_audio.json").read_text(encoding="utf-8"))
+        except Exception:
+            _WAVE = {}
+    return _WAVE
+
+
+def bank_asr(bank: str) -> dict:
+    b = bank[:-5] if (bank or "").lower().endswith(".yldb") else (bank or "")
+    if b in _BANK_ASR:
+        return _BANK_ASR[b]
+    p = ROOT / "export" / "story" / "bank_audio_asr" / (b + ".json")
+    try:
+        _BANK_ASR[b] = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except Exception:
+        _BANK_ASR[b] = {}
+    return _BANK_ASR[b]
 
 
 def attribution() -> dict:
@@ -103,12 +127,26 @@ def audio_index() -> dict:
     return _AUDIO
 
 
-def audio_for(key: str) -> dict | None:
-    """给一个 yldb key 补音频信息：优先精确 stream，其次旧 wave/包定位。"""
+def audio_for(key: str, bank: str = "") -> dict | None:
+    """给一个 yldb key 补音频：精确 stream → 该 bank 的 ASR 缓存 → 旧 wave/包定位。"""
     k = (key or "").upper().replace("0X", "").strip()
     if not k:
         return None
     ex = exact_audio().get(k)
+    if not ex and bank:
+        ba = bank_asr(bank).get(k)
+        if ba:
+            ex = dict(ba)
+            ex.setdefault("source", "bank_asr")
+            ex.setdefault("context", "BANK_ASR")
+            ex.setdefault("line_name", "BANK_ASR")
+    if not ex:
+        w = wave_audio().get(k)
+        if w:
+            ex = dict(w)
+            ex.setdefault("source", "wave_hash")
+            ex.setdefault("context", "WAVE_HASH")
+            ex.setdefault("line_name", w.get("wave", "WAVE_HASH"))
     if ex:
         out = dict(ex)
         p = _decode_exact(k, ex)
@@ -245,25 +283,72 @@ def line_info(bank: str, text: str, dump_offset: str):
         data = (LANG / bank).read_bytes()
     except Exception:
         return {}
-    # dump 的 offset 是去掉 16 字节 RSC8 头之后的偏移；用文本直接定位更稳
-    pos = data.find(text.encode("utf-8"))
-    if pos < 0:
-        # 去掉 ~z~ 再找
-        pos = data.find(text.replace("~z~", "").encode("utf-8"))
-    if pos < 0:
-        return {}
-    # 字符串可能从 ~z~ 开始，pos 已指向它
+    # dump 的 offset 是去掉 16 字节 RSC8 头之后的偏移；优先用 offset+16 精确定位，
+    # 避免 data.find(text) 命中更长的兄弟字符串（短标签/重复文本会串 key）。
     keymap = _keymap(bank)
     h = None
-    # 精确命中；有时 pos 在 ~z~ 后的正文，向前找 3 字节
-    for cand in (pos, max(0, pos - 3)):
-        if cand in keymap:
-            h = keymap[cand]
-            break
+    pos = None
+    try:
+        pos = int(str(dump_offset), 16) + 16
+    except Exception:
+        pos = None
+    if pos is not None and pos in keymap:
+        h = keymap[pos]
+    if h is None:
+        # 回退：按文本首次出现定位
+        pos = data.find(text.encode("utf-8"))
+        if pos < 0:
+            pos = data.find(text.replace("~z~", "").encode("utf-8"))
+        if pos < 0:
+            return {}
+        for cand in (pos, max(0, pos - 3)):
+            if cand in keymap:
+                h = keymap[cand]
+                break
     if h is None:
         return {}
     en = _read_hash(_en_data(bank), h) if _en_data(bank) else ""
     return {"key": f"0x{h:08X}", "en": en}
+
+
+def voice_label(bank: str) -> str:
+    """把 ped/事件 bank 名翻成可读语音库说明（不是任务，只是说话人库）。"""
+    b = (bank or '').replace('.yldb', '')
+    if not b:
+        return ''
+    if b.startswith('0x'):
+        return '事件/任务语音库 ' + b
+    low = b.lower()
+    actor = ''
+    for token, label in (
+        ('a_f_m', '成年女性'), ('a_m_m', '成年男性'), ('g_f_m', '帮派女性'),
+        ('g_m_m', '帮派男性'), ('u_f_m', '独特女性'), ('u_m_m', '独特男性'),
+        ('s_f_m', '场景女性'), ('s_m_m', '场景男性'), ('a_f_y', '年轻女性'),
+        ('a_m_y', '年轻男性'), ('cs_', '过场角色'),
+    ):
+        if token in low:
+            actor = label
+            break
+    desc = []
+    for token, label in (
+        ('civ', '平民'), ('poor', '贫民'), ('rich', '富人'), ('white', '白人'),
+        ('black', '黑人'), ('avoid', '避让'), ('aggressive', '好斗'),
+        ('timid', '胆小'), ('rancher', '农夫'), ('doctor', '医生'),
+        ('skpguard', '守卫'), ('law', '执法'), ('prostitute', '妓女'),
+        ('laborer', '劳工'), ('townfolk', '镇民'),
+    ):
+        if token in low:
+            desc.append(label)
+    if 'rider' in low:
+        actor = actor or '骑手'
+    if 'john_player' in low:
+        actor = '约翰（玩家）'
+    if 'arthur' in low:
+        actor = '亚瑟（玩家）'
+    extra = '·'.join(dict.fromkeys(desc))
+    parts = [x for x in (actor, extra) if x]
+    txt = ' '.join(parts) if parts else '语音库'
+    return '%s（%s）' % (txt, b)
 
 
 def search(q: str, limit: int = 60, bank: str = "", exact: bool = False, source: str = "all"):
@@ -300,10 +385,11 @@ def search(q: str, limit: int = 60, bank: str = "", exact: bool = False, source:
                 "tasks": TASKS.get(r["bank"], []),
                 "key": info.get("key", ""),
                 "en": info.get("en", ""),
-                "audio": audio_for(info.get("key", "")),
+                "audio": audio_for(info.get("key", ""), r["bank"]),
                 "events": attr.get("events", []),
                 "missions": attr.get("missions", []),
                 "conversation": attr.get("conversation", ""),
+                "voice": voice_label(r["bank"]),
             })
     else:
         total = 0
@@ -363,7 +449,8 @@ class Handler(BaseHTTPRequestHandler):
         if u.path == "/api/audio":
             qs = parse_qs(u.query)
             k = (qs.get("key") or [""])[0]
-            self.send_json(audio_for(k) or {})
+            bank = (qs.get("bank") or [""])[0]
+            self.send_json(audio_for(k, bank) or {})
             return
         if u.path == "/api/search":
             qs = parse_qs(u.query)

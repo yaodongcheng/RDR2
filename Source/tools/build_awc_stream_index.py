@@ -20,7 +20,7 @@ SPEECH = os.path.join(ROOT, 'raw', 'story', 'speech')
 STORY = os.path.join(ROOT, 'export', 'story')
 OUT_IDX = os.path.join(STORY, 'awc_stream_index.json')
 OUT_CSV = os.path.join(STORY, 'dialogue_audio_mission.csv')
-ROOTS = ['S_RE', 'SCRIPT', 'S_MISC', 'STREAMS', 'CUTSCENE', 'SS_NZ', 'SS_AM',
+ROOTS = ['PEDS', 'S_RE', 'SCRIPT', 'S_MISC', 'STREAMS', 'CUTSCENE', 'SS_NZ', 'SS_AM',
          'RESIDENT', 'RDR3.Resident', 'WALLA']
 
 

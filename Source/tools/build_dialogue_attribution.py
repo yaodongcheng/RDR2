@@ -10,6 +10,7 @@ import csv
 import glob
 import json
 import os
+import re
 
 ROOT = r'D:\BrainMaker\大镖客2解包分析'
 STORY = os.path.join(ROOT, 'export', 'story')
@@ -27,6 +28,41 @@ BANK_EVENTS = {
     'reir_rider.yldb': ('beat_injured_rider', '050 截肢男'),
     'redj_woman1.yldb': ('beat_dead_john', '025 死去的约翰'),
 }
+
+
+def awc_event_maps():
+    """AWC 子包名 -> 随机事件。例：0867_TWO.awc -> RE_TWO -> beat_trapped_woman。"""
+    scripts = os.path.join(ROOT, '大镖客2随机事件分析', '01_原材料', '01_游戏脚本')
+    code_beat = {}
+    for p in glob.glob(os.path.join(scripts, 'beat_*.c')):
+        beat = os.path.splitext(os.path.basename(p))[0]
+        try:
+            t = open(p, encoding='utf-8', errors='replace').read()
+        except Exception:
+            continue
+        for code in set(re.findall(r'RE_([A-Z0-9]{2,8})_', t)):
+            code_beat.setdefault(code, beat)
+    title = {}
+    idx = os.path.join(ROOT, 'export', 'book_all', '事件索引.csv')
+    if os.path.exists(idx):
+        for r in csv.DictReader(open(idx, encoding='utf-8-sig')):
+            title[r.get('script', '')] = (r.get('type', ''), r.get('title', ''))
+    names = {}
+    np = os.path.join(ROOT, 'tools', 'rdr2rpf', 'src', 'names.txt')
+    if os.path.exists(np):
+        for line in open(np, encoding='utf-8', errors='replace'):
+            n = line.strip()
+            if n:
+                h = 0
+                for ch in n.lower():
+                    h = (h + ord(ch)) & 0xFFFFFFFF
+                    h = (h + (h << 10)) & 0xFFFFFFFF
+                    h ^= h >> 6
+                h = (h + (h << 3)) & 0xFFFFFFFF
+                h ^= h >> 11
+                h = (h + (h << 15)) & 0xFFFFFFFF
+                names[h] = n
+    return code_beat, title, names
 
 
 def find_awc(bank):
@@ -159,11 +195,20 @@ def main():
             bank_meta.setdefault(bank, {'id': mid, 'category': r.get('category', '')})
     if bank_meta and os.path.exists(yidx):
         for r in csv.DictReader(open(yidx, encoding='utf-8-sig')):
-            meta = bank_meta.get((r.get('bank') or '').strip())
-            if not meta:
-                continue
+            bank = (r.get('bank') or '').strip()
             key = (r.get('key') or '').upper().replace('0X', '').strip()
             if not key:
+                continue
+            # 目标/UI 库：<mission_id>.yldb，bank 名就是任务 ID
+            stem = bank[:-5].upper() if bank.lower().endswith('.yldb') else bank.upper()
+            mm = missions.get(stem)
+            if mm:
+                d = attr.setdefault(key, {})
+                lst = d.setdefault('missions', [])
+                if not any(x.get('id') == mm['id'] for x in lst):
+                    lst.append(mm)
+            meta = bank_meta.get(bank)
+            if not meta:
                 continue
             d = attr.setdefault(key, {})
             lst = d.setdefault('missions', [])
@@ -214,6 +259,51 @@ def main():
                 'context': 'MISSION_AUDIO', 'source': 'mission_audio',
                 'score': '1.0',
             }
+
+    # ped/语音库 ASR 缓存（build_bank_asr_audio.py 产物）
+    bap = os.path.join(STORY, 'bank_audio_asr')
+    if os.path.isdir(bap):
+        for p in glob.glob(os.path.join(bap, '*.json')):
+            try:
+                m = json.load(open(p, encoding='utf-8'))
+            except Exception:
+                continue
+            for key, a in m.items():
+                key = (key or '').upper().replace('0X', '').strip()
+                if not key or key in audio or not a.get('awc'):
+                    continue
+                audio[key] = {
+                    'awc': a['awc'], 'stream': int(a['stream']),
+                    'line_name': 'BANK_ASR', 'beat': '', 'context': 'BANK_ASR',
+                    'source': 'bank_asr', 'score': a.get('score', ''),
+                    'asr': a.get('asr', ''),
+                }
+
+    # AWC 子包名归属随机事件：0867_TWO.awc -> RE_TWO -> beat_trapped_woman
+    code_beat, ev_title, awc_names = awc_event_maps()
+    for key, a in audio.items():
+        rel = a.get('awc', '')
+        base = os.path.basename(rel)
+        if not base.lower().startswith('0x'):
+            continue
+        try:
+            h = int(base, 16)
+        except ValueError:
+            continue
+        name = awc_names.get(h, '')
+        m = re.match(r'^\d{4}_([A-Za-z0-9]+)\.awc$', name)
+        if not m:
+            continue
+        beat = code_beat.get(m.group(1).upper())
+        if not beat:
+            continue
+        typ, ttl = ev_title.get(beat, ev_title.get(beat + '.c', ('', '')))
+        title = ('%s · %s' % (typ, ttl)) if typ and ttl else (ttl or beat)
+        d = attr.setdefault(key, {})
+        lst = d.setdefault('events', [])
+        if not any(x.get('beat') == beat for x in lst):
+            lst.append({'beat': beat, 'title': title, 'line': '', 'func': '',
+                        'context': 'AWC_SUBBANK', 'state': 'AWC 子包', 'kind': 'awc_sub'})
 
     json.dump(attr, open(OUT_ATTR, 'w', encoding='utf-8'), ensure_ascii=False)
     json.dump(audio, open(OUT_AUDIO, 'w', encoding='utf-8'), ensure_ascii=False)

@@ -460,7 +460,7 @@ class Handler(BaseHTTPRequestHandler):
                     limit = 60
                 return self.send_json(ds.search(q, limit=limit, bank=bank, exact=exact, source=source))
             if path == "/api/dialogue/audio":
-                return self.send_json(ds.audio_for((qs.get("key") or [""])[0]) or {})
+                return self.send_json(ds.audio_for((qs.get("key") or [""])[0], (qs.get("bank") or [""])[0]) or {})
             if path.startswith("/audio/"):
                 name = unquote(path[len("/audio/"):]).lstrip("/")
                 for base in (ds.WEB / "audio", ROOT / "export" / "story" / "audio"):

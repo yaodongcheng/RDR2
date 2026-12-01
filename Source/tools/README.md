@@ -693,14 +693,22 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   的台词与 050/025 的 ASR 转写做相似匹配，补“非调用点/备用行”的精确音频；
   输出 `export/story/dialogue_audio_asr.csv`（含 ASR/相似度，卡片标“ASR 匹配”）。
 
-- `build_awc_stream_index.py`  **全量 AWC stream 索引 + 任务台词音频匹配**：扫 3,788 个 AWC bank / 112,231 个 stream，
+- `build_awc_stream_index.py`  **全量 AWC stream 索引 + 任务台词音频匹配**：扫 **4,383 个 AWC bank / 115,754 个 stream（含 PEDS）**，
   用 `<line_id>_01` / `<speech_name>_01` 的 `joaat & 0x1FFFFFFF` 唯一匹配；输出
   `export/story/awc_stream_index.json`、`export/story/dialogue_audio_mission.csv`（38,040 行，唯一 38,023）。
 
+- `build_bank_asr_audio.py` / `build_bank_asr_audio_all.py`  **单个 ped/语音库 ASR**：定位 bank 及其 `_HOSR`/`_TWO` 等 AWC 子包，
+  逐 stream 解码 + Whisper 转写，按文本匹配回 yldb key；输出 `export/story/bank_audio_asr/<bank>.json`。
+  `_all` 版本自动发现同前缀全部 AWC（0867 的 3 个包即由它收口）。
+
+- `build_all_ped_asr.py`  **PEDS 批量 ASR**：遍历 567 个 ped yldb bank，逐库生成 `bank_audio_asr/*.json`；
+  服务端 `audio_for(key, bank)` 动态读取，新生成的库无需重建 attribution 即可播放。
+
 - `build_dialogue_attribution.py`  **台词归属索引**：把 050/023/025 的事件行、事件专属 bank 的整库归属、
-  `dialogue_bank_map.csv` 的 302 个任务 bank（含 `UNMATCHED_AUD`）、任务对话行合成
-  `export/story/dialogue_attribution.json`；同时把调用点精确 AWC + 任务 `<line_id>_01` 音频 + ASR 匹配写成
-  `export/story/dialogue_audio_exact.json`（38,251 个可播 key）。台词检索 tab 用它显示“随机事件 / 任务 + 音频”。
+  `dialogue_bank_map.csv` 的 302 个任务 bank（含 `UNMATCHED_AUD`）、`<mission_id>.yldb` 目标/UI 库、
+  任务对话行合成 `export/story/dialogue_attribution.json`（75,503 key / 55,051 任务）；
+  同时把调用点精确 AWC + 任务 `<line_id>_01` 音频 + ASR 匹配写成
+  `export/story/dialogue_audio_exact.json`（38,345 个可播 key）。
 
 - `_check_dialogue_lookup.py`  **台词检索闸门**：中文→英文、事件/任务归属、精确音频 HTTP 播放。
   - 用法：`python -X utf8 tools\_check_dialogue_lookup.py --url http://127.0.0.1:8792`

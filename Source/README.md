@@ -7,6 +7,11 @@
 > 4. 本文 —— 有什么、在哪、怎么用
 > 5. **`docs/格式与资产/分类体系与判定规则.md`** —— 改/查分类前必读（21 类 / 判定顺序 / 纠错清单）
 >
+> 🟠 **2026-12-01 台词检索会话：未完成，goal 已 blocked——下一 session 先读文末 §11**
+> - 已完成：G1 目标库归属、G3 offset/key/EN、`bank_asr` API 接线、wave→AWC 音频桥接；050/023/025、PHM5、BRT3、PHM2 可播
+> - 未完成：PEDS 仅 **19,800 / 36,851 key（53.7%）** 有音频映射；**17,051 条无 ASR 命中**；7 个空库
+> - 🔴 **教训**：不要再拿抽查 PASS 当全量完成；下一 session 必须先做**逐条全量覆盖矩阵**，再谈交差
+>
 > 🔴 **2026-11-30 状态机图返工（025）——下一轮做图前必读**
 > - 025 已重做到 **21 机 / 186 节点 / 234 机内边（含 20 条台词链）/ 96 跨机边**：0 处占位文案、0 条通用边标签、0 文字溢出；
 >   新增工具条 `跳到分组…` 下拉，21 台分组可直达；跨机入边在左侧详情列出。
@@ -1588,3 +1593,125 @@ dotnet tools/rdr2rpf/bin/Release/net9.0/rdr2rpf.dll list <rpf>
 
 随机任务的搬运方案见 `docs/任务与剧情/RDR2随机任务搬运到骑砍2_方案.md`；
 任务内容一律以 `mission_flow.json` 的还原数据为准，**不得自行编造数值或玩法**。
+
+## 11. 2026-12-01 台词检索会话总结、当前边界与失败反思
+
+> 状态：**未完成，goal 已 blocked**。这不是“交付完成”章节，是下一 session 的接手页。
+
+### 11.1 本轮实际完成（可验证）
+
+| 项 | 结果 | 证据/入口 |
+|---|---|---|
+| G1 目标/UI 库归属 | 115 个 `<mission_id>.yldb`，**3,629/3,629 key 有 mission** | `wnt1 0x46C4BA45`→WNT1；`rbt23 0xF9C3CF31`→RBT23；`mob2`→MOB2 |
+| G3 短标签 key/EN | `dump_offset+16` 精确定位；抽 10 条 **10/10** | `rmayr 00002690`→`0x134D281D`/`Jean Marc` |
+| `bank_asr` 接线 | 修掉 `.yldb` 后缀 bug；19,053 条 ped 映射 API 可见 | 4 条 ped 抽样 `source=bank_asr` + HTTP 200 |
+| wave→AWC 音频 | `wave_audio.json` 匹配 **35,648 / 58,975** 条对话台词 | `PRHM2_FAAA_01`→`SS_NZ/0x2B2453FC #225`，ASR 与字幕一致 |
+| 任务/事件音频 | 050/023/025 全量；PHM5 2.82s；BRT3 2.99s；PHM2 3.0s | `dialogue_audio_exact.json` + `wave_audio.json` |
+| 事件归属 | 348→**923** 个事件 key（含 AWC 子包反推） | `0867_TWO`→`beat_trapped_woman` 救援·Trapped Woman |
+| 任务归属 | **55,051** 个任务 key / 302 个 audio bank | `dialogue_attribution.json` |
+| PEDS 批量 | **567/567 库有 JSON**，19,800 唯一 key 有音频 | `export/story/bank_audio_asr/` |
+| 机器闸门 | `_check_dialogue_lookup.py` 当前 **PASS** | 含 050/025/023/PHM5/0867/WNT1/rmayr |
+
+### 11.2 当前真实分母与未完成项
+
+```
+中文 yldb 行             153,830
+yldb 唯一 key            158,804
+任务归属 key             55,051
+事件归属 key             923
+PEDS key                 36,851
+PEDS 有音频 key          19,800（53.7%）
+PEDS 无音频映射 key      17,051
+PEDS 空库                7
+任务 wave 命中           35,648 / 58,975
+```
+
+**明确未完成：**
+
+1. 17,051 条 ped key 在已解包的 AWC 主包/子包里**没有 ASR 命中**；不能证明它们有音频。
+2. 7 个 ped 库完全为空。
+3. PHM2/PHM5 等 `UNMATCHED_AUD` 有音频，但**没有正式任务标题**。
+4. `rmayr`、`duel_nephew`、部分 ambient 行仍无任务/音频。
+5. 监督 agent 的 PASS 是**限定范围**：G1/G3 + PEDS 第一遍 + 接线；不是全量 ped 音频 PASS。
+6. 20 条抽样：严格口径 **A=1 / B=3 / C=16**；voice 口径 **A=4 / B=3 / C=13**。
+
+### 11.3 我做错的地方（重点反思，不是客套）
+
+**核心错误不是“技术没找到”，而是验收方法错了：我把用户点名的 badcase 当成了需求边界，把抽样 PASS 当成了全量 PASS。**
+
+具体表现：
+
+1. **第一次就该做全量遍历，却做了逐条救火。**
+   用户要的是“通用规则：每一条字幕 → 音频 + 所属任务”。我却按 `050 → PHM5 → 0867 → PHM2` 的顺序，每次只修当前这条；每次都说“搞定”，用户随手一查又发现下一条没搞定。
+2. **没有定义分母，也没有覆盖率闸门。**
+   我报“113/113”“38k 音频”“567/567 库”，但没有同时报“全量 153,830 行里还有多少 C 级、多少无音频”。`_check_dialogue_lookup.py` 只有 6 条手选用例，不是随机/分层抽样，更没有“覆盖率低于阈值就 FAIL”的规则。
+3. **把“映射文件存在”当成“API 能返回、页面能播”。**
+   `bank_asr` 生成 19,142 条后，我没有端到端跑一条 ped 查询，导致 `.yldb` 后缀 bug 让 19,053 条在 API 里完全不可见；监督 agent 一测就抓到。
+4. **批处理没有先做 smoke test。**
+   `with open()` 提前关闭文件句柄、`vad_filter` 卡死、`Start-Process` worker 被回收、AWC 大小写重复解码，都是跑到一半才发现；正确顺序应是：单库 smoke → 10 库 → 全量。
+5. **对“无音频”没有证明。**
+   剩余 17,051 条，我只能说“ASR 没命中”，没有做到“证明该行在所有已解包 AWC 中不存在”。这两者对用户含义完全不同，我不该混着说。
+6. **进度播报太碎，消耗了用户信任。**
+   多轮只报“又多了 20 个库”，没有给“距离全量还差什么、什么时候必须停下来决策”。用户的不满是合理的。
+
+**正确做法（下一 session 必须照这个顺序）：**
+
+1. 先写 `_check_dialogue_coverage.py`：遍历全部 153,830 条中文行，逐条输出
+   `bank/key/中文/EN/任务或事件或语音库/audio_src/类别(A/B/C/D)/缺失原因`。
+2. 按 bank 聚合覆盖率，输出 `coverage_by_bank.csv`；**C 级必须逐库解释**是“真 ambient/无 AWC”还是“映射漏”。
+3. 只有全量矩阵 PASS（或用户明确接受降级口径）才允许说“完成”；抽样只能当补充，不能当验收。
+4. 每条“搞定”必须附：全量分母、未解决清单、机器闸门输出、至少一条端到端 API/播放证据。
+
+### 11.4 下一 session 的 TODO（按优先级）
+
+1. **全量覆盖矩阵（P0）**
+   - 新增 `tools/_check_dialogue_coverage.py`，吃 `dialogue_chinesesimp.txt` + `yldb_index.csv` + `dialogue_attribution.json` + `wave_audio.json` + `bank_audio_asr/`；
+   - 输出 A/B/C/D 分类 CSV 和按 bank 汇总；
+   - 加阈值闸门，禁止再用 6 条手选用例代表全量。
+2. **PEDS 剩余 17,051 条（P0）**
+   - 对覆盖率低的库跑**全部子包**（不只 main AWC），`build_bank_asr_audio_all.py` 已支持；
+   - 跑完仍无命中的，逐库标记“无 AWC / 无语音”，不要放宽阈值硬凑；
+   - 目前 `build_ped_second_pass.py` 会覆盖写 JSON，跑之前必须先 merge，避免把第一遍子包命中覆盖丢。
+3. **wave 映射校验（P0）**
+   - `wave_audio.json` 有 35,648 条，但不能盲信：例 `BRT3_BJAR_01` 的 wave 命中 stream 109，而任务 line_id `BRT3_BJAB_01` 命中 stream 169（169 已 ASR 验证正确）。
+   - 规则：**精确 line_id/mission 命中优先；wave 只在无精确映射时兜底**，并抽样 ASR 验证。
+4. **UNMATCHED 任务标题（P1）**
+   - PHM2/PHM5 在 `dialogue_bank_map.csv` 是 `UNMATCHED_AUD`，`missions_story` 无标题；
+   - 需要用户提供正式任务名，或从 cut content 资料补；不要猜。
+5. **API/UI 回归（P1）**
+   - `bank_asr` 已修 `.yldb`；重启后必须用一条 ped 查询验证 `source=bank_asr`；
+   - `/api/dialogue/audio?key=&bank=` 已支持 bank；
+   - 页面 `wave 匹配 stream` / `语音库 ASR stream` 标签已加。
+6. **文档同步（P1）**
+   - `docs/任务与剧情/RDR2_随机事件工作台.md` 的 §8 数字仍是旧值（38,345/75,503 等），本轮新增的 PEDS 19,800、wave 35,648、事件 923 要补进去。
+
+### 11.5 可复现入口与产物
+
+工具：
+
+- `tools/build_bank_asr_audio_all.py`：单 ped 库全部 AWC（main + `_HOSR`/`_TWO` 等）ASR
+- `tools/build_all_ped_asr.py`：567 ped 库批量（受管 job，`--main-only`/`--max-streams`/30s 超时）
+- `tools/build_ped_empty_subpass.py`：空库子包全量 ASR
+- `tools/build_ped_second_pass.py`：低覆盖库完整主 AWC（⚠️ 会覆盖写，先备份/merge）
+- `tools/build_wave_audio.py`：wave 名 → AWC stream
+- `tools/build_dialogue_attribution.py`：事件/任务归属 + 音频合并
+- `tools/_check_dialogue_lookup.py`：当前 6 条 acceptance 闸门
+
+数据（不进 git）：
+
+- `export/story/dialogue_attribution.json`
+- `export/story/dialogue_audio_exact.json`
+- `export/story/wave_audio.json`
+- `export/story/bank_audio_asr/*.json`
+- `export/story/dialogue_audio_mission.csv`
+- `export/story/awc_stream_index.json`
+
+服务：
+
+```
+python -X utf8 tools\rdr2_event_studio.py --port 8792
+http://127.0.0.1:8792/#dialogue
+```
+
+**提交状态：按 §0，AI 没有 git add/commit；所有改动仍由用户用 `git_gui.py` 审后提交。**
+

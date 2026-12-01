@@ -261,7 +261,9 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 - **中文 → 英文**：沿用 yldb 的 key/hash 反查；命中卡显示 `EN` 行。
 - **所属随机事件**：050/023/025 的台词按 `sub_key` 归到事件，显示 `050 截肢男 / 023 暗巷捅人 / 025 死去的约翰` + context + 脚本行 + 阶段。
 - **整库归属**：`reir_rider.yldb` / `redj_woman1.yldb` 这类**事件专属语音库**，整库所有行都归到对应事件；这样“没进调用点表的备用/未触发行”也不会显示成“无任务映射”。
-- **所属任务（全 bank）**：不只 `missions_story.csv`，还加载 `dialogue_bank_map.csv` / `mission_dialogue_index.csv` 的全部 302 个 audio bank；`PHM5` 这种 `UNMATCHED_AUD` 也会显示 `PHM5 · 未匹配任务`，不再掉进“无任务映射”。
+- **所属任务（全 bank）**：不只 `missions_story.csv`，还加载 `dialogue_bank_map.csv` / `mission_dialogue_index.csv` 的全部 302 个 audio bank；`PHM5` 这种 `UNMATCHED_AUD` 也会显示 `PHM5 · 未收录任务`；`<mission_id>.yldb` 目标/UI 库（如 `wnt1.yldb` / `rbt23.yldb`）按 bank 名整库归到任务。
+- **语音库标签**：没有任务/事件的 ped/ambient 行显示 `语音库`（如“成年女性 平民·贫民·白人·避让”），不再显示“无任务映射”。
+- **精确 key/EN**：`line_info()` 优先用 `dump_offset+16` 的 keymap，短标签/重复文本不再错 key。
 - **所属任务（对话前缀）**：对话台词按 `speech_name` 前缀（如 `BRT3_...` → `BRT3`）匹配 `missions_story.csv`，显示任务名 + 章节；同时保留原 bank→任务映射。
 - **任务音频（全量桥接）**：AWC stream ID = `joaat(<line_id>_01) & 0x1FFFFFFF`。全量扫 3,788 个 AWC bank / 112,231 个 stream，**38,040 条任务台词**命中（唯一 38,023 条）；PHM5、BRT3 已验证音频内容。
 - **ASR 文本匹配音频**：非调用点/备用行，用 yldb 文本与事件 ASR 转写做相似匹配，找到同一句的 stream；卡片会明确标 `ASR 匹配` + ASR 原文 + 相似度，不和“调用点精确 stream”混为一谈。
@@ -271,10 +273,11 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 
 | 文件 | 内容 |
 |---|---|
-| `export/story/dialogue_attribution.json` | `key -> {events, missions, conversation}`；71,875 个 key（348 个事件 key、51,423 个任务 key） |
-| `export/story/dialogue_audio_exact.json` | `key -> {awc, stream, line_name, beat, context}`；**38,251** 个可播 key（事件 237 + 任务 38,023，重叠时事件优先） |
+| `export/story/dialogue_attribution.json` | `key -> {events, missions, conversation}`；75,503 个 key（348 个事件 key、55,051 个任务 key） |
+| `export/story/dialogue_audio_exact.json` | `key -> {awc, stream, line_name, beat, context}`；38,345 个可播 key（事件 237 + 任务 38,023 + 0867 等 bank ASR） |
+| `export/story/bank_audio_asr/*.json` | 逐 bank 的 AWC ASR 音频缓存（`build_bank_asr_audio_all.py`；服务端动态读取） |
 | `export/story/dialogue_audio_mission.csv` | 任务台词逐句音频：key / line_id / speech_name / bank / stream / match_name / hits |
-| `export/story/awc_stream_index.json` | 全量 AWC 反查索引：`sid29 -> [[bank, stream], ...]`；3,788 bank / 112,231 stream |
+| `export/story/awc_stream_index.json` | 全量 AWC 反查索引：`sid29 -> [[bank, stream], ...]`；**4,383 bank / 115,754 stream（已含 PEDS）** |
 | `export/story/dialogue_audio_asr.csv` | ASR 文本匹配明细：key / bank / stream / ASR / score / ratio / suffix |
 | `export/story/dialogue_audio.json` | 旧的任务台词语音包定位（58,975 条，仅元数据） |
 
@@ -300,17 +303,18 @@ python -X utf8 tools\_check_dialogue_lookup.py --url http://127.0.0.1:8792
 | 你们男人都一个样 | `0xA626C4CF` | 025 死去的约翰 / `RE_DJ_VAL_V1_AGGRO` | 1.47 s WAV |
 | 谁来救救我 | `0xCEC182AC` | 023 暗巷捅人 / `HELP` | 1.40 s WAV |
 | 嘿，先生（用户截图行） | `0xD2617374` | 025 死去的约翰 / 整库归属 | 3.73 s WAV（ASR 匹配 `0x71165FFF #29`） |
-| 把你找到的东西…（PHM5） | `0xA3CD7ACD` | PHM5 · 未匹配任务 | **2.82 s WAV**（`PRHM5_BOAA_01` → `SS_NZ/0xB40C3D10 #81`） |
+| 把你找到的东西…（PHM5） | `0xA3CD7ACD` | PHM5 · 未收录任务 | **2.82 s WAV**（`PRHM5_BOAA_01` → `SS_NZ/0xB40C3D10 #81`） |
 | 我发誓…（BRT3） | `0xAF3552EC` | BRT3 古恨今仇 | 2.99 s WAV（`BRT3_BJAB_01` → `SS_AM/0xFCD4EAB3 #169`） |
 
 预期最后一行：`DIALOGUE LOOKUP: PASS`。
 
 ### 8.5 已知边界
 
-- 任务音频覆盖 **38,023 / 71,522 条对话台词（53.1%）**：用 `<line_id>_01` 哈希在 3,788 个 AWC bank 里唯一命中；PHM5 / BRT3 已用 Whisper 复核音频内容。
-- 剩余 33,499 条对话台词没有唯一哈希命中（`hits != 1` 或候选名不在 AWC 里），或根本不在 `conversation_lines.csv`（泛用 ped/ambient 行）；这些行不会伪造音频。
-- 事件音频 237 个 key：154 个调用点精确 stream + 107 个 ASR 文本匹配；ASR 匹配是**推断**（卡片带 ASR 原文和相似度），不是 100% 精确映射。
-- 任务字幕覆盖 **51,423 个 key / 302 个 audio bank**；未匹配标题的 bank（如 PHM5）标 `未匹配任务（UNMATCHED_AUD）`，但音频仍按 `line_id` 找到了。
-- 中文检索是**子串**匹配，不做分词/拼音；长句建议只输入关键词。
+- 任务目标/UI 库（`<mission_id>.yldb`）已按 bank 名整库补归属；`wnt1` / `brt3` / `rbt23` 已验证。
+- 短标签/重复文本已改用 `dump_offset+16` 定位；`rmayr.yldb 00002690` 现在 key `0x134D281D` / `Jean Marc`（原 `data.find` 会串到 `0x2650`）。
+- PEDS 已加入 AWC 索引（4,383 bank / 115,754 stream）；但 **567 个 ped 库仍需逐库 ASR**。`build_all_ped_asr.py` 正在后台批量跑，`bank_audio_asr/<bank>.json` 生成后服务端动态可播；未生成的库仍会显示“无音频定位”，不伪造。
+- 事件音频 **237 个 key**：154 个调用点精确 + 107 个 ASR 文本匹配；ASR 匹配是推断（带 ASR 原文和相似度）。
+- 任务音频 **38,023 条**：`<line_id>_01` 哈希唯一命中；PHM5/BRT3/0867 已用 Whisper 复核。
+- 中文检索是子串匹配，不做分词/拼音；长句建议只输入关键词。
 - 事件归属按 `sub_key` 精确匹配；事件专属 bank（`reir_rider` / `redj_woman1`）按整库归属，共享 bank（`john_player` / `arthur`）不做整库归属。
 
