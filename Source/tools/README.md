@@ -386,7 +386,7 @@
 |---|---|---|---|
 | `_check_tour_vis_unit.py` | 检查 | 合成场景单测：类名解析 + `show_all/apply_defaults/cat_show/only/full` 的可见性（秒级，不加载 blend） | 控制台 `=== UNIT OK ===` |
 | `_check_tour_behavior.py` | 检查 | 真 blend 行为检查：逐函数调用并打印 data/eye 两套状态；与 `_check_class_visibility.py`（存盘态）互补 | 控制台 |
-| `_check_bat.py` | 检查 | **bat 交付前必过**：静态规则（GBK/CRLF、echo 转义、引号、pause）+ 干跑（list/19/99） | 控制台 PASS/FAIL |
+| `_check_bat.py` | 检查 | **bat 交付前必过**：静态规则（GBK/CRLF、echo 转义、引号、pause）+ 干跑（`--kind id` 跑 list/19/99；`--kind studio` 跑 list/open，用于固定端口的工作台启动器） | 控制台 PASS/FAIL |
 | `_check_rules.py` | 检查 | **分类规则自检**：类表合法性、纠错冗余、`rules_cases.csv` 用例回归（改分类后必跑） | 控制台 PASS/FAIL |
 | `_check_interior_align.py` | 检查 | **室内 MLO 落位体检**：室内 `*_shell` 墙向 vs 宿主外壳墙向（纯 Python，不加载 blend；42 个可判包）。判定 MLO 实例四元数必须「不取共轭」，并带负面测试 | 控制台 PASS/FAIL |
 | `rules_cases.csv` | 数据 | 分类回归用例（名字/贴图 → 期望类），新增规则时同步加一行 | — |
@@ -737,6 +737,32 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
     布局仍是 050 实例的固定主轴/车道（换事件要重排，已知边界）
   - 类别：只读渲染（秒级）
 
+- `rdr2_state_graph_generic.py`  **通用多状态机 builder（不需要每事件手写 seed 模块）**。
+  - 输入：`大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_*.c`（只读）；用 `rdr2_state_graph_source.Ledger`
+    提取事件局部 `switch(iLocal_*)`、case、写入点、跨机写入。
+  - 输出：`export/story/auto/state_graph_<NNN>_<beat>_multism.json`（schema 同 025/050）+ `index.csv`；
+    每个 JSON 带 `meta.intro`（玩法介绍）与 `meta.forks`（主要流程分叉）。
+  - 口径：文案是自动草案（`semantic_status=auto_unreviewed`），只保证每句有源码行号；
+    演出语义与人工命名待 P3 精修。跨机边只含写状态变量，调用关系未生成。
+  - 用法：`python -X utf8 tools/rdr2_state_graph_generic.py --beat beat_dead_john` / `--all`
+- 接入：`rdr2_event_studio.py` 的 `multism_index()` 现在「人工版优先、auto/ 兜底」，`graph_payload(auto)` 优先多状态机；
+  状态机 tab 左侧顶部新增「玩法介绍 + 主要流程分叉」卡片（自动草案会打 `自动草案` 标）。
+- 闸门：标题 ≤22 字、详情 ≤30 字（含 `L####`），可过 `_check_state_graph_quality.py` 的 460×165 溢出规则；
+  语义（机名/文案）仍是草案，P3 才按 025/050 精修。
+  - 类别：结构生成（116 事件约 15–25 分钟）
+
+- `rdr2_graph_copy.py`  **人工文案 overlay 合并器（P3）**。
+  - 输入：`export/story/auto/state_graph_*.json`（结构，只读）+ `export/story/copy/<beat>.json`（人工文案 overlay）
+  - 输出：`export/story/curated/state_graph_*.json`；阅读器优先级：人工手写版 > curated > auto
+  - 校验：机/节点 id 必须存在、数字节点 title 以 `"<id> "` 开头且 ≤22 字、details ≤2 条 × ≤30 字、
+    forks 节点与 L#### 行号、合并后过 `multism.validate` + `_check_state_graph_quality.check_file`
+  - 用法：`python -X utf8 tools/rdr2_graph_copy.py --beat <beat>` / `--all`；
+    手写图（如 023）用 `--source <json> --out <json>` 直接补丁
+  - `--all` 会跳过 023/025/050（`CANON_ONLY`）：这三份是手写版，**禁止用 auto 图覆盖**；
+    `--beat` 不带 `--source` 同样拒绝（exit=1，不写盘）。
+  - 023 特例：canonical `export/story/state_graph_023_multism.json` 现在 = curated 文案版（旧占位备份在 `_scratch/script_core/backup/`）；
+    **重跑 `rdr2_state_graph_build.py 023` 会把占位文案写回来**，重建后必须再用 `--source/--out` 补一次
+  - 规范：`_scratch/script_core/curate_brief.md`
 - `_check_event_studio.py`  **统一工作台体检**（静态 + 可选连服务实测）。
   - 静态：三 tab/pane/API/iframe 标记；阅读器 shell 与 `index.html` 同哈希；embed 去重；manifest 116+3；
     状态机 JSON PASS + 耐久副本同哈希；116 张 PNG 齐全；README 登记

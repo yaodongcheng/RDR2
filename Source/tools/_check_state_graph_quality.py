@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+﻿#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """Hard readability/aesthetic gate for rdr2-state-graph-multism JSON.
 
@@ -70,6 +70,26 @@ def check_file(path: Path) -> tuple[list[str], dict]:
         label = str(e.get("label") or "")
         if label in GENERIC_LABELS:
             errs.append(f"{e.get('id')}: generic edge label {label!r}")
+    # 连通性：根机有 ≥3 个数字状态却 0 条状态→状态边，基本可以确定是“参数式写入没解析”
+    # （004/006 的 func_130/func_499 就是这种：31 条写全指 DYNAMIC）。
+    root = (data.get("meta") or {}).get("root_machine")
+    rm = next((m for m in machines if m.get("id") == root), None)
+    if rm:
+        nums = [n for n in rm.get("nodes") or [] if str(n.get("id", "")).isdigit()]
+        ss = [e for e in rm.get("edges") or []
+              if str(e.get("from", "")).isdigit() and str(e.get("to", "")).isdigit()]
+        if len(nums) >= 3 and not ss:
+            # 被别的机驱动的状态机：本机没有内部迁移，但跨机边应当覆盖它的状态
+            cross_in = [c for c in (data.get("cross_edges") or [])
+                        if (c.get("to") or {}).get("machine") == root
+                        and str((c.get("to") or {}).get("node", "")).isdigit()]
+            if len(cross_in) < 2:
+                if rm.get("external_driven"):
+                    ev = (rm.get("debt") or {}).get("evidence") or []
+                    if not ev:
+                        errs.append(f"{root}: 声明 external_driven 但没有 debt.evidence 源码行")
+                else:
+                    errs.append(f"{root}: {len(nums)} 个数字状态但 0 条状态→状态边（参数式写入未解析？）")
     return errs, stats
 
 

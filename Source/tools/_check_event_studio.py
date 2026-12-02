@@ -2,6 +2,13 @@
 # -*- coding: utf-8 -*-
 """统一工作台静态体检（可选连正在跑的服务做接口验收）。
 
+⚠️ 已过期（2026-12-02）：PNG 静态图与单机 JSON 模式已下线，
+   116 个事件统一走多状态机（curated 114 + 025/050 canonical），
+   本脚本第 6 项及 PNG / graph_json / graph_multism 相关断言**未同步**，
+   现在跑会报一堆 FAIL。需要体检请以
+   `tools/_check_state_graph_quality.py` + `rdr2_state_graph_multism.validate` 为准，
+   或按新口径重写本脚本后再用。
+
     python -X utf8 tools/_check_event_studio.py
     python -X utf8 tools/_check_event_studio.py --url http://127.0.0.1:8792
 
@@ -11,7 +18,7 @@
   3. embed 模式隐藏自己的标题/事件选择器，并有 parent.postMessage 同步；
   4. manifest.js 仍是 119 条（116 事件 + 3 工具）；
   5. 状态机 JSON 校验 PASS，export/story 耐久副本存在且同哈希（若源还在）；
-  6. 116 张 sm_NNN.png 齐全；
+  6. 116 张 sm_NNN.png 齐全；  ← 已下线（PNG 归档在 _scratch/archive/）
   7. tools/README.md 已登记两个新工具；
   8. 给了 --url 时：health / events / graph / dialogue / static / 404 / 403 全部实测。
 

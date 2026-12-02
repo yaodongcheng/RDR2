@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+﻿#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """State source gate regression: fixed lexical oracle + real 050/023 mutations.
 
@@ -158,7 +158,8 @@ void __SCRIPT() {
         negative(key+' forged counts',data,ledger,lambda d:d['meta']['counts'].update(writes=999),'count writes')
         def child(d): return next(m for m in d['machines'] if m.get('parent'))
         negative(key+' asymmetric parent contains',data,ledger,lambda d:child(d).update(parent_state='999'),'parent/contains mismatch')
-        negative(key+' remove source case',data,ledger,lambda d:d['machines'][0]['nodes'][0].update(case_lines=[]),'case coverage/source mismatch')
+        def first_case_node(d): return next(n for m in d['machines'] for n in m['nodes'] if n['id'].isdigit() and n.get('case_lines'))
+        negative(key+' remove source case',data,ledger,lambda d:first_case_node(d).update(case_lines=[]),'case coverage/source mismatch')
         negative(key+' fake END terminal badge exemption',data,ledger,lambda d:d['machines'][0]['nodes'][0].update(id='END',terminal=True),'no source proof for terminal badge')
         def ret(d): return next((m,e) for m in d['machines'] for e in m['edges'] if e.get('kind')=='return')
         negative(key+' bad return evidence',data,ledger,lambda d:ret(d)[1].update(source='L1'),'invalid return evidence')

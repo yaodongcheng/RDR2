@@ -97,5 +97,6 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json <json> --check
 
 ## 8. 遗留
 
-- 023 / 050 的多状态机尚未按本门槛重写文案；跑闸门会 FAIL，属于已知遗留，不能拿来当“已达标”。
-- 025 仍有 3 处“待核”（M6 状态 5、M8 状态 10、M14 L11743），均有源码依据，未编造。
+- 现状（2026-12-01 监督复核，`_check_state_graph_quality.py` 实测）：**023 FAIL（129 条：35 占位标题 + 35 占位详情 + 34 通用边标签 + 8 缺 init_note + 8 缺 machine_note + 7 通用机名 + 2 通用 DYNAMIC）**、025 PASS、050 PASS。
+- 113 个事件还没有人工多状态机 JSON，目前只有静态 PNG + `export/story/auto/` 的自动草案（结构 PASS、文案未精修），不能算达标。
+- 025 的 21 机 / 212 节点 / 310 边与 JSON 一致；正文已无“待核”占位（M6 状态 5 已写成「5 未把尸体送进猪圈」、M8 状态 10 写成「10 警长被打断（外部停机）」）。

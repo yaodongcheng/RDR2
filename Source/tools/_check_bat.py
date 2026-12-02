@@ -83,6 +83,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--bat', required=True)
     ap.add_argument('--dryrun', action='store_true')
+    ap.add_argument('--kind', choices=('id', 'studio'), default='id',
+                    help='id=按场景编号启动（默认，list/19/99 三例）；studio=固定端口的工作台启动器（list/open 两例）')
     a = ap.parse_args()
     issues = static(a.bat)
     print('[bat] 静态检查：', 'PASS' if not issues else 'FAIL')
@@ -90,19 +92,28 @@ def main():
         print('   ', x)
     bad = bool(issues)
     if a.dryrun:
-        cases = [['list'], ['19'], ['99']]
+        if a.kind == 'studio':
+            cases = [['list'], ['open']]
+        else:
+            cases = [['list'], ['19'], ['99']]
         outs = dryrun(a.bat, cases)
         for k, v in outs.items():
             print('\n[bat] dryrun %s:' % k)
             print(v.strip()[:1200])
         # 不同启动器的分节名不一样：`打开大陆_流畅.bat` 用 [区域裁剪]，
         # 旧版用 [审计分块]。判据放宽成「至少列出 .blend」，别把措辞写死。
-        ok_list = ('[审计分块]' in outs['list']) or ('[区域裁剪]' in outs['list']) \
-            or ('.blend' in outs['list'])
-        ok_19 = ('[DRYRUN] WOULD OPEN' in outs['19']) or ('[ERROR]' in outs['19'])
-        ok_99 = ('[ERROR]' in outs['99'])
-        print('\n[bat] 干跑判定：list=%s  19=%s  99=%s' % (ok_list, ok_19, ok_99))
-        bad = bad or not (ok_list and ok_19 and ok_99)
+        if a.kind == 'studio':
+            ok_list = ('[STUDIO]' in outs['list']) or ('[工作台]' in outs['list'])
+            ok_open = ('[DRYRUN] WOULD OPEN' in outs['open']) or ('8792' in outs['open'])
+            print('\n[bat] 干跑判定：list=%s  open=%s' % (ok_list, ok_open))
+            bad = bad or not (ok_list and ok_open)
+        else:
+            ok_list = ('[审计分块]' in outs['list']) or ('[区域裁剪]' in outs['list']) \
+                or ('.blend' in outs['list'])
+            ok_19 = ('[DRYRUN] WOULD OPEN' in outs['19']) or ('[ERROR]' in outs['19'])
+            ok_99 = ('[ERROR]' in outs['99'])
+            print('\n[bat] 干跑判定：list=%s  19=%s  99=%s' % (ok_list, ok_19, ok_99))
+            bad = bad or not (ok_list and ok_19 and ok_99)
     print('\n[bat] 结论：', 'FAIL' if bad else 'PASS')
     sys.exit(1 if bad else 0)
 

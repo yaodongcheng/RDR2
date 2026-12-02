@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+﻿#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """Source-driven multism builder; see random-event precision standard §2.
 
@@ -96,7 +96,9 @@ CONFIG = {
              ('4','6'):'医生已在做 USE_SCENARIO_POINT 场景任务→逃跑收场，或未命中 5 的其他情况直接进 6（L3074–3098）'}},
  '023': {'beat':'beat_dark_alley_stabber', 'source':'大镖客2随机事件分析/01_原材料/01_游戏脚本/beat_dark_alley_stabber.c',
          'order':['iLocal_648','iLocal_431','iLocal_816','iLocal_647','iLocal_646','iLocal_649','iLocal_820'], 'cn':'暗巷捅人',
-         'primary':'iLocal_647', 'curated_values':('0','1','3','4','7')},
+         'primary':'iLocal_647', 'curated_values':('0','1','3','4','7'),
+         'init_nodes':True,
+         'keep_dynamic_node':True},
  # 025: main step is iLocal_1026 (func_66 switch L3283); 13/14 also get external writes.
  '025': {'beat':'beat_dead_john', 'source':'raw/script_full/1491.50/beat_dead_john.c',
          'order':['iLocal_1026','iLocal_1027','iLocal_1028','iLocal_1029','iLocal_1030','iLocal_15',
@@ -367,11 +369,10 @@ def build(key):
                 if n['id'] == 'DYNAMIC' and not any(e['from'] == 'DYNAMIC' or e['to'] == 'DYNAMIC'
                                                     for e in m['edges']):
                     n['hidden'] = True
-    # ---------- 050: 声明初值节点 + 逐节点复核契约（只在本事件启用） ----------
+    # ---------- 声明初值节点 + （可选）逐节点复核契约 ----------
     # _check_state_graph_source §8 的允许节点集合含 INIT（有声明写入就必须有该节点）。
-    # 这里按声明行补出 INIT，节点本身隐藏：渲染器把 INIT 画成目标节点上方的“初值”小标记，
-    # 不画孤立方框；JSON 里保留它作为源码证据。
-    if key == '050' and cfg.get('init_nodes'):
+    # key 不再限 050：023 的 source checker 同样要求 INIT，缺了就报 node-set mismatch。
+    if cfg.get('init_nodes'):
         review_contract = cfg.get('reviewed_nodes') or {}
         for m in machines:
             ids = {n['id'] for n in m['nodes']}
@@ -386,6 +387,8 @@ def build(key):
                                       'details':[f'L{init_w["line"]} 声明处写 {init_w["to"]}；{init_note}'],
                                       'case_lines':[], 'terminal':False, 'hidden':True})
                 ids.add('INIT')
+            if not review_contract:
+                continue
             want = set(review_contract.get(m['var'], ()))
             if want != ids:
                 raise ValueError(

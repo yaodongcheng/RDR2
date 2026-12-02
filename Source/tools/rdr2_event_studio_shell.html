@@ -154,6 +154,13 @@ main{height:calc(100% - 50px);min-height:0}
 .detail-card .src{color:var(--dim);font-size:11px;margin-top:7px;border-top:1px dashed var(--line2);padding-top:6px}
 .detail-card .warn{color:#e0b08a;background:#2a1d14;border:1px solid #5a3a1e;border-radius:5px;padding:6px 8px;margin-top:7px;font-size:11.5px}
 .detail-card .ok{color:var(--green);background:#122018;border:1px solid #2c4a33;border-radius:5px;padding:6px 8px;margin-top:7px;font-size:11.5px}
+#gr-intro{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:9px 10px;margin:0 0 10px;font-size:11.5px;color:var(--dim);line-height:1.65}
+#gr-intro h3{margin:0 0 5px;font-size:12px;color:var(--gold)}
+#gr-intro p{margin:0 0 7px}
+#gr-intro .forks{display:flex;flex-wrap:wrap;gap:4px 6px}
+#gr-intro .forks span{border:1px solid var(--line2);border-radius:4px;padding:1px 5px;color:var(--ink);font-size:11px}
+#gr-intro .forks em{font-style:normal;color:var(--faint);margin-left:3px}
+#gr-intro .draft{float:right;color:#e0b08a;border:1px solid #5a3a1e;background:#2a1d14;border-radius:4px;padding:0 5px;font-size:10.5px}
 .graph-stage{position:relative;overflow:hidden;padding:0;background:#0b0e12;
   background-image:radial-gradient(#1b2430 1px,transparent 1px);background-size:22px 22px;cursor:grab}
 .graph-stage.dragging{cursor:grabbing}
@@ -321,6 +328,11 @@ main{height:calc(100% - 50px);min-height:0}
     </div>
     <div class="pane-body">
       <aside class="sidebar" id="gr-side">
+        <div id="gr-intro" style="display:none">
+          <h3>玩法介绍<span id="gr-draft" class="draft" style="display:none">自动草案</span></h3>
+          <p id="gr-intro-text"></p>
+          <div class="forks" id="gr-forks"></div>
+        </div>
         <h3>计数</h3>
         <div class="statrow">
           <div class="statbox"><b id="gr-n-states">—</b><span id="gr-l-states">状态</span></div>
@@ -466,6 +478,10 @@ function applyGraphModeButtons() {
   const pb = $('#gr-render button[data-mode="png"]');
   const mb = $('#gr-render button[data-mode="multism"]');
   if (!jb || !pb || !mb) return;
+  // 旧单机静态图已下线（116 个事件全部有多状态机 JSON），不再给入口
+  pb.style.display = "none";
+  // 旧单机 JSON 也下线：只剩 023/025/050 三份遗留单机稿，与嵌套版重复
+  jb.style.display = "none";
   jb.disabled = !e.has_json;
   pb.disabled = !e.has_png;
   mb.disabled = !e.has_multism;
@@ -551,8 +567,7 @@ async function loadStats() {
       '<span class="live">本地服务</span><span class="sep"></span>' +
       '<span><b>' + (s.events || 0) + '</b> 事件</span>' +
       '<span><b>' + (s.yldb_rows || 0).toLocaleString() + '</b> 台词</span>' +
-      '<span><b>' + (s.graph_json || 0) + '</b> JSON 图</span>' +
-      '<span><b>' + (s.graph_png || 0) + '</b> 静态图</span>';
+      '<span><b>' + (s.graph_multism || 0) + '</b> JSON 图</span>';
     const boxes = [
       [s.yldb_rows, "yldb 行"], [s.ocr_rows, "OCR 行"],
       [s.banks, "bank"], [s.task_banks, "任务 bank"],
@@ -967,6 +982,7 @@ function setGraphStats(states, edges, monitors) {
 }
 function renderGraphJSON(payload, doFit) {
   state.graphMode = "json";
+  const _gi = $("#gr-intro"); if (_gi) _gi.style.display = "none";
   const _ms = $("#gr-machine"); if (_ms) _ms.style.display = "none";
   state.multismFocus = null;
   $("#gr-back").style.display = "none";
@@ -1054,6 +1070,21 @@ function multismLinkText(link) {
 function renderGraphMultism(payload, doFit) {
   state.graphMode = "multism";
   state.multismData = payload.data;
+  const intro = payload.intro || (payload.meta && payload.meta.intro) || "";
+  const forks = payload.forks || (payload.meta && payload.meta.forks) || [];
+  const ibox = $("#gr-intro");
+  if (ibox) {
+    if (intro || forks.length) {
+      ibox.style.display = "";
+      const draft = $("#gr-draft"); if (draft) { const lab = payload.auto ? "自动草案" : (payload.curated ? "人工文案 · 待审" : ""); draft.textContent = lab; draft.style.display = lab ? "" : "none"; }
+      $("#gr-intro-text").textContent = intro;
+      $("#gr-forks").innerHTML = forks.slice(0, 10).map((f) =>
+        '<span title="' + esc(f.cond || "") + '">' + esc(String(f.at)) + " → " + esc(String(f.to)) +
+        "<em>" + esc(f.line || "") + "</em></span>").join("");
+    } else {
+      ibox.style.display = "none";
+    }
+  }
   const msel = $("#gr-machine");
   if (msel) {
     msel.style.display = "";
@@ -1076,7 +1107,7 @@ function renderGraphMultism(payload, doFit) {
   const linkText = mlinks.links.slice().sort((a, b) => ((a.parent.id === rootId) ? 0 : 1) - ((b.parent.id === rootId) ? 0 : 1)).slice(0, 4).map(multismLinkText).join("；");
   setGraphLabels("账本分组", "节点", "跨机边");
   setGraphStats(c.machines || 0, c.nodes || 0, c.cross_edges || 0);
-  $("#gr-mode").textContent = "多状态机";
+  $("#gr-mode").textContent = payload.auto ? "多状态机 · 自动" : "多状态机";
   $("#gr-mode").className = "badge json";
   $("#gr-json-only").style.display = "none";
   $("#gr-back").style.display = "none";
@@ -1247,6 +1278,7 @@ function openMultism(machine) {
 }
 
 function renderGraphPNG(payload, doFit) {
+  const _gi = $("#gr-intro"); if (_gi) _gi.style.display = "none";
   const _ms = $("#gr-machine"); if (_ms) _ms.style.display = "none";
   const noPng = payload.mode === "none" || !payload.png;
   state.graphMode = noPng ? "none" : "png";

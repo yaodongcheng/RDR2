@@ -43,6 +43,9 @@ STABLE_DIR = ROOT / "export" / "story"
 STABLE_JSON = STABLE_DIR / "state_graph_050.json"
 STABLE_SVG = STABLE_DIR / "state_graph_050_dark.svg"
 PNG_DIR = ROOT / "大镖客2随机事件分析" / "03_成品" / "状态图"
+# SVG 磁盘缓存：render() 对 40+ 机的图要 5–15 秒，缓存后首次打开也是毫秒级。
+# 以 JSON 的 mtime 作版本号；JSON 一改，缓存自动失效。
+SVG_CACHE = STABLE_DIR / ".svg_cache"
 DOSSIER = ROOT / "export" / "story" / "beats_dossier_enhanced.json"
 # 旧批静态图的已知修正：023 已按源文件 iLocal_647 的 24 次写入重绘。
 CORRECTED_STATIC = {
@@ -98,18 +101,22 @@ def graph_index() -> dict[str, Path]:
 
 
 def multism_index() -> dict[str, Path]:
-    """扫描 export/story/state_graph_*_multism.json，按 meta.event 建索引（多状态机）。"""
+    """按优先级建索引：curated（人工文案补丁版）> export/story（手写版）> auto（自动草案）。"""
     global _MULTISM_INDEX
     if _MULTISM_INDEX is None:
         _MULTISM_INDEX = {}
-        for path in sorted(STABLE_DIR.glob("state_graph_*_multism.json")):
-            try:
-                data = json.loads(path.read_text(encoding="utf-8"))
-                beat = (data.get("meta") or {}).get("event")
-                if beat:
-                    _MULTISM_INDEX[beat] = path
-            except Exception as exc:
-                print(f"WARN 多状态机 JSON 读取失败 {path}: {exc}", flush=True)
+        for sub in ("curated", None, "auto"):
+            sub_dir = STABLE_DIR if sub is None else STABLE_DIR / sub
+            if not sub_dir.is_dir():
+                continue
+            for path in sorted(sub_dir.glob("state_graph_*_multism.json")):
+                try:
+                    data = json.loads(path.read_text(encoding="utf-8"))
+                    beat = (data.get("meta") or {}).get("event")
+                    if beat and beat not in _MULTISM_INDEX:
+                        _MULTISM_INDEX[beat] = path
+                except Exception as exc:
+                    print(f"WARN {sub or 'story'} 多状态机读取失败 {path}: {exc}", flush=True)
     return _MULTISM_INDEX
 
 def dossier_stats(beat: str) -> dict | None:
@@ -302,6 +309,23 @@ def _static_payload(beat: str, event: dict) -> dict:
 
 
 
+def _cached_svg(beat: str, mtime: int, data: dict) -> str:
+    """取 SVG：先看磁盘缓存（比 JSON 新就用），否则渲染并写回。"""
+    p = SVG_CACHE / f"{beat}.svg"
+    try:
+        if p.exists() and p.stat().st_mtime_ns >= mtime:
+            return p.read_text(encoding="utf-8")
+    except Exception:
+        pass
+    svg = multism_tool.render(data)
+    try:
+        SVG_CACHE.mkdir(parents=True, exist_ok=True)
+        p.write_text(svg, encoding="utf-8")
+    except Exception:
+        pass
+    return svg
+
+
 def _multism_payload(beat: str, event: dict, path: Path) -> dict:
     """多状态机 JSON：7 个 machine + cross_edges + layout，整图一次渲染。"""
     try:
@@ -313,7 +337,7 @@ def _multism_payload(beat: str, event: dict, path: Path) -> dict:
             errs = multism_tool.validate(data)
             if errs:
                 return {"ok": False, "error": "多状态机 JSON 校验失败：" + "；".join(errs)}
-            svg = multism_tool.render(data)
+            svg = _cached_svg(beat, mtime, data)
             cache = {"mtime": mtime, "data": data, "svg": svg}
             _GRAPH_CACHE[key] = cache
         data = cache["data"]
@@ -337,6 +361,10 @@ def _multism_payload(beat: str, event: dict, path: Path) -> dict:
             "data": data,
             "svg": cache["svg"],
             "json_path": str(path),
+            "auto": "/auto/" in str(path).replace("\\", "/"),
+            "curated": "/curated/" in str(path).replace("\\", "/"),
+            "intro": (data.get("meta") or {}).get("intro", ""),
+            "forks": (data.get("meta") or {}).get("forks") or [],
             "note": "\n".join(notes),
             "default_fit": False,
             "available_modes": ["multism"] + (["json"] if beat in graph_index() else [])
@@ -371,7 +399,10 @@ def graph_payload(beat: str, want_mode: str = "auto") -> dict:
         if path is None:
             return {"ok": False, "error": f"{event['cn']} 没有 JSON 状态机，只能看静态 PNG"}
         return _json_graph_payload(beat, event, path)
-    # auto：有 JSON 走 JSON，没有才走静态图
+    # auto：优先多状态机（人工精修版或 auto 草案），其次单机 JSON，最后静态图
+    mpath = multism_index().get(beat)
+    if mpath is not None:
+        return _multism_payload(beat, event, mpath)
     if path is not None:
         return _json_graph_payload(beat, event, path)
     return _static_payload(beat, event)
@@ -500,12 +531,36 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_bytes(target.read_bytes(), ctype)
 
 
+def warm_all(verbose: bool = True) -> tuple[int, int]:
+    """把所有多状态机图渲染进磁盘缓存（已是最新的跳过）。返回 (新渲染数, 总数)。"""
+    idx = multism_index()
+    done = 0
+    for i, (beat, path) in enumerate(sorted(idx.items()), 1):
+        try:
+            mtime = path.stat().st_mtime_ns
+            p = SVG_CACHE / f"{beat}.svg"
+            if p.exists() and p.stat().st_mtime_ns >= mtime:
+                continue
+            data = json.loads(path.read_text(encoding="utf-8"))
+            if multism_tool.validate(data):
+                continue
+            _cached_svg(beat, mtime, data)
+            done += 1
+            if verbose:
+                print(f"[warm] {i}/{len(idx)} {beat}", flush=True)
+        except Exception as exc:
+            print(f"[warm] skip {beat}: {exc}", flush=True)
+    return done, len(idx)
+
+
 def main(argv=None):
     global MANIFEST
     ap = argparse.ArgumentParser(description="RDR2 随机事件工作台（三个 tab 的统一入口）")
     ap.add_argument("--port", type=int, default=8792)
     ap.add_argument("--open", action="store_true", help="启动后打开浏览器")
     ap.add_argument("--skip-dialogue-index", action="store_true", help="跳过 yldb/OCR 索引（只调 UI 时用）")
+    ap.add_argument("--warm", action="store_true", help="预渲染全部 SVG 缓存后退出")
+    ap.add_argument("--no-warm", action="store_true", help="启动时不在后台预热 SVG 缓存")
     args = ap.parse_args(argv)
     global _PORT
     _PORT = args.port
@@ -526,6 +581,13 @@ def main(argv=None):
         print("loading yldb/OCR index ...", flush=True)
         ds.ROWS, ds.TASKS, ds.OCR = ds.build_data()
         print(f"dialogue index: {len(ds.ROWS):,} yldb / {len(ds.OCR):,} OCR", flush=True)
+
+    if args.warm:
+        n, total = warm_all()
+        print(f"[warm] rendered {n} / {total} graphs -> {SVG_CACHE}", flush=True)
+        return 0
+    if not args.no_warm:
+        threading.Thread(target=warm_all, kwargs={"verbose": False}, daemon=True).start()
 
     srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
     url = f"http://127.0.0.1:{args.port}/"

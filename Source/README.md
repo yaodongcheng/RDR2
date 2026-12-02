@@ -34,6 +34,21 @@
 > 🔴 **最高原则（优先级高于以上所有）**：`docs/最高原则_单一管线与分块即裁剪.md`
 > 单一管线 · 分块即裁剪 · **五条绝对禁令**（禁擅自剔模型 / 禁擅自改地形 / 禁猜贴图 / 禁丢原名 / 禁伪造环境数据）
 
+> 🟢 **2026-12-02 116 个随机事件多状态机 + 文案全量收口（本会话，已完成）**
+> - **结果**：116/116 事件各有一份多状态机 JSON（机 / 状态 / 边 / 跨机写入 / 外部目标），开头都有 `meta.intro`（120–220 字攻略口吻）与 3–8 条 `meta.forks`（每条 line 指到源码真实赋值行）。独立监督 agent 逐批审核 + 终审 **PASS**。
+> - **数据**：`export/story/curated/` 114 份（001–024、026–116）；`export/story/state_graph_023/025/050_multism.json` 三份手写 canonical；`export/story/auto/` 116 份自动草案（结构图基线）。总量约 1,400 机 / 9,800 节点 / 12,300 边 / 3,000+ 跨机边。
+> - **管线（三层）**：
+>   1. `tools/rdr2_state_graph_generic.py --all`：全量结构图（词法提取 `switch(iLocal_*)`，内联三种 setter、反推 if 链/计数器链，补跨机边；外部驱动的机标 `external_driven` + `debt.evidence` 指到 callee 实际赋值行）。
+>   2. `export/story/copy/<beat>.json`：只写文案 overlay（intro/forks/机名/节点）。
+>   3. `tools/rdr2_graph_copy.py --beat <beat>`：合并成 curated，强制 title ≤22 字、details ≤2×30 字带 `L####`、fork 的 `(m,at,to)` 必须在真实边上；手写版走 `--source/--out`，`CANON_ONLY` 守卫禁止 `--all`/裸 `--beat` 用 auto 覆盖 023/025/050。
+> - **工作台**：`打开状态机工坊.bat`（根目录符号链接 → `Source\launchers\`）双击重启并开浏览器；启动时后台预热 SVG，`--warm` 一次性预渲染，`--no-warm` 关闭。多状态机优先序 **curated > 手写 canonical > auto**；SVG 磁盘缓存 `export/story/.svg_cache/` 按 JSON mtime 失效（大图首开从 11–14 秒降到 0.2–0.3 秒）。
+> - **界面收敛**：旧「静态 PNG」与「单机 JSON」入口已下线；116 张旧静态图归档到 `_scratch/archive/静态图_旧单机图/`（不再参与展示）。
+> - **台词**：`export/story/beat_speech_trace.json` 覆盖 108 个事件、15,146 个调用点、6,719 个台词名（含行号/函数/语境/说话人/分支/音频 bank）；中文文本仍是 **0**（随机事件的 speech name → yldb 字幕键要过 `speech2.dat`，见 `docs/任务与剧情/RDR2_随机事件台词调用链.md` §7）；`dialogue_attribution.json` 另有 38 个事件的 964 条 conversation 归属。
+> - **已知债（不阻塞交付）**：100 的待核/空壳占 49%（非主线碎片机，如实标注）；064 的 `OTHER` 合并（退开/动手/胜负塌成一格）；106 的 `func_102` 未内联；025/050 手写版不走 auto 管道；046 M2 赛道节点未加“变体·”前缀。
+> - **复跑校验**：`python -X utf8 tools/_check_state_graph_quality.py`（023/025/050 三份 canonical）→ PASS；114 份 curated 的 `check_file` + `rdr2_state_graph_multism.validate` → 0 错；标题/详情模板词扫描 → 0 命中。
+> - **门槛与文档**：[`docs/任务与剧情/RDR2_状态机交付品质门槛.md`](docs/任务与剧情/RDR2_状态机交付品质门槛.md)、[`docs/任务与剧情/RDR2_随机事件分析_总览与交付.md`](docs/任务与剧情/RDR2_随机事件分析_总览与交付.md)
+
+
 > 从游戏资产解包 → 全大陆 3D 重建（Blender）→ 网页预览 → 剧情 / 任务 / 角色数据整理。
 >
 > **随机事件分析子项目（116 个 beat / 667 页 PDF）**：
@@ -1087,6 +1102,7 @@ A/B 像素差只有 **2%（强差 0%）**——3D 铁路的价值在近景的枕
 ## 30 秒入口
 
 双击根目录 **`打开查看器.bat`** → 本地服务起在 `http://127.0.0.1:8788/`（被占用会顺延到 8789~8792，**看启动窗口里那行 URL**）。
+> 要看**随机事件**（050/025 的逐行 + 状态机 + 台词）用工作台：双击根目录 **`打开工作台.bat`** → `http://127.0.0.1:8792/#script?beat=beat_injured_rider`；它也验证过 `python -X utf8 tools\_check_bat.py --bat "...\打开工作台.bat" --kind studio --dryrun`。
 首页列出全部入口。要单独打开某一页：
 
 | 我要… | 地址（相对 `http://127.0.0.1:8788/`） |
