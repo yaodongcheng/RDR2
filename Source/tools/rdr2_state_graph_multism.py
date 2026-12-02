@@ -714,7 +714,7 @@ def render(data, theme="dark"):
         if not child.get('parent'): continue
         frame=lay['frames'][child['id']]
         caption=f"{child['id']} 在 {child['parent']}.{child.get('parent_state')} 内执行（源码调用关系）"
-        out.append(f'<text x="{frame["x"]+20}" y="{frame["y"]+56}" font-family="Microsoft YaHei" font-size="12" fill="{T["solid"]}">{escape(caption)}</text>')
+        out.append(f'<g class="anno" data-anno="{child["id"]}"><text x="{frame["x"]+20}" y="{frame["y"]+56}" font-family="Microsoft YaHei" font-size="12" fill="{T["solid"]}">{escape(caption)}</text></g>')
     # nodes
     for m in data["machines"]:
         for n in m["nodes"]:

@@ -682,18 +682,19 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
 
 ## 统一工作台（2026-11-28 新增，6 个文件 + 1 个体检）
 
-> 把「台词检索 / 脚本解读 / 状态机」三个入口合成一个本地 HTML 工作台，一个端口、三个 tab。
+> 把「台词检索 / 脚本解读 / 台词一览 / 状态机」四个入口合成一个本地 HTML 工作台，一个端口、四个 tab。
 > 入口：`python -X utf8 tools\rdr2_event_studio.py --open` → `http://127.0.0.1:8792/`。
 > 说明：[`docs/任务与剧情/RDR2_随机事件工作台.md`](../docs/任务与剧情/RDR2_随机事件工作台.md)。
 
-- `rdr2_event_studio.py`  **统一工作台服务端**（单入口、三 tab）。
+- `rdr2_event_studio.py`  **统一工作台服务端**（单入口、四 tab）。
   - 输入：`export/script_viewer/`（阅读器数据）、`export/story/`（台词索引/OCR/音频）、
+    `export/story/speech_by_beat.json`（台词一览：116 事件 / 5,604 调用点 / 角色名 / 可解码 AWC）、
     `_scratch/state_graphs_20261127/state_graph.json`（050 状态机；启动时同步一份到 `export/story/state_graph_050.json`）、
     `export/story/state_graph_023.json`（023 状态机；`rdr2_state_graph_023.py` 生成）、
     `大镖客2随机事件分析/03_成品/状态图/sm_001..116.png`
-  - 输出/接口：`/` 外壳；`/api/health`、`/api/events`、`/api/graph?beat=`、
-    `/api/dialogue/search`、`/api/dialogue/stats`、`/api/dialogue/audio`、`/audio/<key>.wav`；
-    `/script/*` 阅读器静态；`/graph/png/sm_NNN.png` 静态图
+  - 输出/接口：`/` 外壳；`/api/health`、`/api/events`、`/api/graph?beat=`、`/api/graph/node?beat=&m=&n=`、
+    `/api/speech?beat=`、`/api/speech/audio?beat=&i=`、`/api/dialogue/search`、`/api/dialogue/stats`、
+    `/api/dialogue/audio`、`/audio/<key>.wav`；`/script/*` 阅读器静态；`/graph/png/sm_NNN.png` 静态图
   - 只绑 `127.0.0.1`；`--port` 默认 8792；`--skip-dialogue-index` 只用于调 UI
   - 类别：本地服务（启动加载索引约 10 s；页面真身 = `rdr2_event_studio_shell.html`）
 
@@ -723,9 +724,11 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   - 类别：只读断言（PASS = 050/025/023 + 用户截图行 + PHM5 未匹配任务都能查到英文、归属、音频/无音频说明）
 
 - `rdr2_event_studio_shell.html`  **统一工作台外壳**（单文件 CSS/JS，无外链）。
-  - 三 tab：台词检索（中文→英文 + 随机事件/任务归属 + 精确音频播放）/ 脚本解读（iframe 嵌入阅读器，
-    `?embed=1` 隐藏第二套标题与事件选择器）/ 状态机（050 + 023 交互 JSON；其余 114 个事件静态 PNG 兜底；
-    工具栏 `JSON | 静态图` 可切换）
+  - 四 tab：台词检索（中文→英文 + 随机事件/任务归属 + 精确音频播放）/ 脚本解读（iframe 嵌入阅读器，
+    `?embed=1` 隐藏第二套标题与事件选择器）/ 台词一览（当前事件逐调用点：行号/归属/中英字幕/台词名/
+    语音 bank#stream/角色名/状态机节点；筛选 + 搜索 + 展开详情 + 点行号跳脚本 + `▶` 逐条播放）/
+    状态机（116 个事件全部多状态机；旧单机 JSON/静态 PNG 入口已下线，`mode=json` 旧链会转到嵌套；
+    单击节点 → 右侧表演面板：台词 + TASK/动画动作 + 节点说明）
   - 统一：一个 appbar、一套 `:root` token、侧栏/工具栏同宽同色；脚本 iframe 通过 `postMessage`
     把 `[` `]` 切换同步回父窗口；状态机支持 `?node=` / `?q=` / `?fit=1` 深链
   - 类别：页面真身（改完不需要重建，服务直接读；建议同步跑体检）

@@ -56,7 +56,7 @@ SINK_NATIVES = (
 )
 
 FUNC_SIG = re.compile(
-    r'^(?P<ret>void|int|bool|float|char\s*\*|var|struct<[^>]+>)\s+'
+    r'^(?P<ret>void|int|bool|float|char\s*\*|char\s*\[\s*\]|char\s*\[\d+\]|var|struct<[^>]+>)\s+'
     r'(?P<name>func_\d+|__SCRIPT)\s*\((?P<params>[^)]*)\)', re.M)
 
 CASE_RE = re.compile(r'^\s*case\s+([^:]+):', re.M)

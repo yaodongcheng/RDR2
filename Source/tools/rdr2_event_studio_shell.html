@@ -132,6 +132,54 @@ main{height:calc(100% - 50px);min-height:0}
 /* ---------- 脚本 tab ---------- */
 #script-frame{width:100%;height:100%;border:0;background:#0c0f13;display:block}
 
+/* ---------- 台词一览 ---------- */
+.sp-content{padding:12px 16px 60px}
+.sp-sum{color:var(--dim);font-size:12px;margin:0 0 9px;min-height:18px}
+.sp-sum b{color:var(--ink)}
+.sp-sum .k{color:var(--gold)}
+.sp-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
+.sp-table thead th{position:sticky;top:0;z-index:2;background:#151b22;color:var(--dim);font-weight:600;
+  text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
+.sp-table td{padding:4px 8px;border-bottom:1px solid #1b222b;vertical-align:top}
+.sp-table tbody tr.row:hover{background:#141b23}
+.sp-table tbody tr.row.sel{background:#1a2028}
+.sp-table .ln{color:var(--gold);font-family:var(--mono);font-size:11px;cursor:pointer;white-space:nowrap}
+.sp-table .ln:hover{text-decoration:underline}
+.sp-table .zh{color:#edf0f3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .en{color:#8fa4b7;font-family:var(--mono);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .nm{font-family:var(--mono);font-size:10.5px;color:#a9b6c4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .audio{font-family:var(--mono);font-size:10.5px;color:#9cc4a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .ctx{color:#c3a36b;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .node{color:#9fb8c9;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .who{color:#9aa5b1;font-family:var(--mono);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .who-role{display:block;color:#dfe5ec;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .who-var{display:block;color:#5f6b78;font-family:var(--mono);font-size:9.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .who-role em{font-style:normal;font-size:9px;color:#5f6b78;margin-left:5px;border:1px solid #2a333d;border-radius:7px;padding:0 4px}
+.sp-table .play{appearance:none;border:1px solid #333d48;background:#0a0d11;color:#9cc4a8;border-radius:4px;
+  width:20px;height:20px;line-height:1;font-size:10px;padding:0;margin-right:5px;vertical-align:middle}
+.sp-table .play:hover{border-color:var(--gold);color:var(--gold)}
+.sp-table .play.on{background:#1e3328;border-color:#6fb383;color:#bff0cd}
+.sp-table .fn{color:#7f8a97;font-family:var(--mono);font-size:10.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .src{font-size:10.5px;color:#8fa4b7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-table .muted{color:var(--faint)}
+.sp-table tr.detail td{background:#0e1319;border-bottom:1px solid var(--line);padding:6px 10px}
+.sp-detail{display:flex;flex-wrap:wrap;gap:5px 18px;color:var(--dim);font-size:11.5px;line-height:1.7}
+.sp-detail code{font-family:var(--mono);font-size:10.5px;color:#aeb8c3;background:#0b0d10;padding:1px 5px;border-radius:3px}
+.sp-detail .act{appearance:none;border:1px solid #333d48;border-radius:5px;background:#0a0d11;color:var(--ink);
+  padding:2px 8px;font-size:11px}
+.sp-detail .act:hover{border-color:var(--gold);color:var(--gold)}
+.sp-table .ow{display:inline-block;font-size:10px;padding:0 6px;border-radius:9px;border:1px solid #3a4450;color:#aeb8c3;white-space:nowrap}
+.sp-table .ow.p{border-color:#6b5428;color:var(--gold)}
+.sp-table .ow.n{border-color:#31533c;color:var(--green)}
+.sp-table .ow.u{border-color:#5a302a;color:#d08a6a}
+.sp-cov{display:flex;flex-direction:column;gap:6px}
+.sp-cov-row{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--dim)}
+.sp-cov-row span{flex:0 0 52px}
+.sp-cov-row i{flex:1 1 auto;height:7px;background:#1b222b;border-radius:4px;overflow:hidden}
+.sp-cov-row b{display:block;height:100%;background:linear-gradient(90deg,#6fb383,#d9a441)}
+.sp-cov-row em{flex:0 0 46px;font-style:normal;text-align:right;color:var(--ink);font-family:var(--mono);font-size:10.5px}
+.sp-tip{color:var(--faint);font-size:10.5px;line-height:1.7;margin-top:9px}
+
 /* ---------- 状态机 tab ---------- */
 .statrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .statrow .statbox b{font-size:20px}
@@ -180,6 +228,40 @@ main{height:calc(100% - 50px);min-height:0}
 .stage-status{position:absolute;right:13px;bottom:13px;background:#0c0f13dd;border:1px solid var(--line);border-radius:6px;
   padding:5px 9px;color:var(--dim);font-size:11px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .graph-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:13px}
+
+/* ---------- 节点表演侧栏 ---------- */
+.perf{display:none;flex:0 0 440px;width:440px;max-width:46vw;min-width:340px;background:#0e131a;border-left:1px solid var(--line);
+  flex-direction:column;min-height:0}
+.perf.on{display:flex}
+.perf-head{flex:0 0 auto;display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);background:#11161d}
+.perf-title{flex:1 1 auto;min-width:0}
+.perf-title b{display:block;color:var(--gold);font-size:13.5px;line-height:1.3}
+.perf-title span{display:block;color:var(--faint);font:10.5px/1.4 var(--mono);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perf-body{flex:1 1 auto;overflow:auto;padding:11px 12px 40px}
+.perf-body h4{font-size:10.5px;letter-spacing:1.7px;color:var(--gold);margin:15px 0 6px;text-transform:uppercase}
+.perf-body h4:first-child{margin-top:0}
+.perf .empty-line{color:var(--faint);font-size:11.5px;line-height:1.6}
+.pline{border:1px solid var(--line);border-left:2px solid #3b4653;border-radius:6px;padding:6px 8px;margin:6px 0;background:#111820}
+.pline:hover{border-left-color:var(--gold)}
+.pline .top{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font-size:10.5px;color:var(--dim)}
+.pline .top .ln{color:var(--gold);font-family:var(--mono);cursor:pointer}
+.pline .top .ln:hover{text-decoration:underline}
+.pline .top .who{color:#c3a36b}
+.pline .top .tag{color:#9fb8c9;border:1px solid #33404c;border-radius:8px;padding:0 5px;font-size:9.5px}
+.pline .top .play2{appearance:none;border:1px solid #333d48;background:#0a0d11;color:#9cc4a8;border-radius:4px;
+  width:19px;height:19px;line-height:1;font-size:9px;padding:0}
+.pline .top .play2:hover,.pline .top .play2.on{border-color:var(--gold);color:var(--gold)}
+.pline .zh{font-size:12.5px;color:#edf0f3;line-height:1.55;margin-top:3px}
+.pline .en{font-size:10.5px;color:#8fa4b7;font-family:var(--mono);line-height:1.5;margin-top:1px}
+.pline .act{font-size:12px;color:#dbe4ec;line-height:1.55;margin-top:2px;font-weight:600}
+.pline .desc{font-size:10.5px;color:#8fa4b7;line-height:1.55;margin-top:2px}
+.pline .anim{font-size:11px;color:#c3a36b;line-height:1.5;margin-top:2px}
+.pline .anim code{font-family:var(--mono);font-size:10px;background:#0b0d10;padding:1px 4px;border-radius:3px;color:#e3cf9f}
+.pline .args{font-size:10px;color:#9aa8b6;font-family:var(--mono);margin-top:2px;word-break:break-all}
+.pline .api{font-size:9px;color:#5f6b78;font-family:var(--mono);margin-top:1px}
+.perf-body ul.perf-details{margin:4px 0 0 16px;padding:0;color:var(--dim);font-size:11.5px;line-height:1.65}
+.perf-body ul.perf-details li{margin:2px 0}
+.perf .src{color:var(--faint);font-size:10px;font-family:var(--mono);margin-top:10px;border-top:1px dashed var(--line2);padding-top:7px}
 
 /* ---------- 事件清单弹层 ---------- */
 .modal{position:fixed;inset:0;background:#000a;z-index:80;display:none;align-items:flex-start;justify-content:center;padding-top:64px}
@@ -238,6 +320,7 @@ main{height:calc(100% - 50px);min-height:0}
   <nav class="tabs" id="tabs">
     <button data-tab="dialogue" class="on"><i>⌕</i>台词检索</button>
     <button data-tab="script"><i>▤</i>脚本解读</button>
+    <button data-tab="speech"><i>❝</i>台词一览</button>
     <button data-tab="graph"><i>◈</i>状态机</button>
   </nav>
   <div class="appstat" id="appstat"><span>正在连接工作台…</span></div>
@@ -301,6 +384,47 @@ main{height:calc(100% - 50px);min-height:0}
     </div>
   </section>
 
+  <!-- ================= 台词一览 ================= -->
+  <section class="pane" id="pane-speech">
+    <div class="toolbar">
+      <span class="tb-label">台词一览</span>
+      <button id="sp-pick" class="pickbtn" title="打开 116 事件清单">
+        <span class="no">—</span><span class="type"></span><span class="cn">加载中…</span><span class="caret">▾</span>
+      </button>
+      <button id="sp-prev" class="btn" title="上一个事件（[）">‹</button>
+      <button id="sp-next" class="btn" title="下一个事件（]）">›</button>
+      <input id="sp-q" type="search" placeholder="搜索：台词名 / 中文 / 英文 / 函数 / 行号">
+      <span class="seg" id="sp-filter">
+        <button data-f="all" class="on">全部</button>
+        <button data-f="player">主角</button>
+        <button data-f="npc">NPC</button>
+        <button data-f="zh">有字幕</button>
+        <button data-f="nozh">无字幕</button>
+        <button data-f="audio">有音频</button>
+        <button data-f="unnamed">未定名</button>
+      </span>
+      <span class="hint">点行号跳到脚本 · 点一行展开详情</span>
+    </div>
+    <div class="pane-body">
+      <aside class="sidebar" id="sp-side">
+        <h3>本事件</h3>
+        <div class="statgrid" id="sp-stats"><div class="statbox"><b>…</b><span>加载中</span></div></div>
+        <h3>覆盖（可定名调用）</h3>
+        <div class="sp-cov">
+          <div class="sp-cov-row"><span>语音</span><i><b id="sp-bar-a" style="width:0"></b></i><em id="sp-cov-a">—</em></div>
+          <div class="sp-cov-row"><span>中文字幕</span><i><b id="sp-bar-s" style="width:0"></b></i><em id="sp-cov-s">—</em></div>
+        </div>
+        <h3>来源</h3>
+        <div class="legend" id="sp-src"></div>
+        <p class="sp-tip" id="sp-tip">加载中…</p>
+      </aside>
+      <div class="content sp-content">
+        <div class="sp-sum" id="sp-sum"></div>
+        <div id="sp-table-wrap"></div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= 状态机 ================= -->
   <section class="pane" id="pane-graph">
     <div class="toolbar">
@@ -360,6 +484,13 @@ main{height:calc(100% - 50px);min-height:0}
         <div class="stage-foot">拖动画布 · 滚轮缩放 · 点节点/边看详情</div>
         <div class="stage-status" id="gr-status">加载中…</div>
       </div>
+      <aside class="perf" id="gr-perf" aria-hidden="true">
+        <div class="perf-head">
+          <div class="perf-title"><b id="perf-title">节点</b><span id="perf-sub"></span></div>
+          <button id="perf-x" class="btn" title="关闭（Esc）">×</button>
+        </div>
+        <div class="perf-body" id="perf-body"></div>
+      </aside>
     </div>
   </section>
 </main>
@@ -399,6 +530,8 @@ const state = {
   graphMode: null,
   graphRenderMode: "json",
   graphData: null,
+  graphMachine: "",
+  jsonMachine: "",
   multismData: null,
   multismFocus: null,
   graphNatural: { w: 1900, h: 2400 },
@@ -418,6 +551,12 @@ const state = {
   scriptLoaded: false,
   drag: null,
   moved: false,
+  speechData: null,
+  speechBeat: null,
+  speechFilter: "all",
+  speechQuery: "",
+  speechSel: 0,
+  speechCache: {},
 };
 
 const EXAMPLES = ["求你帮我", "我......得看医生", "你还好吧，伙计", "发生了什么事", "别抛下我", "我的胳膊"];
@@ -468,6 +607,7 @@ function updatePickers() {
   if (e) {
     $("#st-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
     $("#gr-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
+    if ($("#sp-pick")) $("#sp-pick").innerHTML = eventLabelHTML(e) + '<span class="caret">▾</span>';
     $("#st-open").href = location.pathname + "#script?beat=" + encodeURIComponent(e.beat);
   }
   applyGraphModeButtons();
@@ -504,7 +644,9 @@ function switchGraphMode(mode) {
   writeHash();
 }
 function setTab(tab, updateHash, skipLoad) {
-  if (!["dialogue", "script", "graph"].includes(tab)) tab = "dialogue";
+  if (!["dialogue", "script", "graph", "speech"].includes(tab)) tab = "dialogue";
+  if (tab !== "speech" && typeof stopSpeech === "function") stopSpeech();
+  if (tab !== "graph" && typeof closePerf === "function") closePerf();
   state.tab = tab;
   $$(".pane").forEach((p) => p.classList.toggle("on", p.id === "pane-" + tab));
   $$("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
@@ -512,11 +654,16 @@ function setTab(tab, updateHash, skipLoad) {
   if (skipLoad) return;
   if (tab === "script") ensureScript();
   if (tab === "graph") ensureGraph();
+  if (tab === "speech") ensureSpeech();
 }
 function writeHash(extra) {
   const params = new URLSearchParams();
   if (state.tab !== "dialogue" && state.beat) params.set("beat", state.beat);
   if (state.tab === "graph" && state.graphRenderMode) params.set("mode", state.graphRenderMode);
+  if (state.tab === "speech") {
+    if (state.speechQuery) params.set("q", state.speechQuery);
+    if (state.speechFilter && state.speechFilter !== "all") params.set("f", state.speechFilter);
+  }
   if (state.tab === "dialogue" && $("#dlg-q") && $("#dlg-q").value.trim()) params.set("q", $("#dlg-q").value.trim());
   const qs = params.toString();
   const hash = "#" + state.tab + (qs ? "?" + qs : "") + (extra || "");
@@ -528,8 +675,8 @@ function parseRoute() {
   const [hashTab, hashQs] = raw.split("?");
   const params = new URLSearchParams(hashQs || "");
   qs.forEach((v, k) => { if (!params.has(k)) params.set(k, v); });
-  const tab = ["dialogue", "script", "graph"].includes(hashTab) ? hashTab
-    : (["dialogue", "script", "graph"].includes(qs.get("tab")) ? qs.get("tab") : "dialogue");
+  const tab = ["dialogue", "script", "graph", "speech"].includes(hashTab) ? hashTab
+    : (["dialogue", "script", "graph", "speech"].includes(qs.get("tab")) ? qs.get("tab") : "dialogue");
   return { tab, params };
 }
 
@@ -539,6 +686,7 @@ async function boot() {
   $$("#dlg-examples .chip").forEach((b) => b.addEventListener("click", () => { $("#dlg-q").value = b.textContent; doSearch(); }));
   bindDialogue();
   bindScript();
+  bindSpeech();
   bindGraph();
   bindModal();
   $$("#tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
@@ -612,6 +760,12 @@ function applyRoute() {
       node: route.params.get("node") || "",
       mode: route.params.get("mode") || "",
     });
+  }
+  if (route.tab === "speech") {
+    state.speechQuery = route.params.get("q") || "";
+    if ($("#sp-q")) $("#sp-q").value = state.speechQuery;
+    setSpeechFilter(route.params.get("f") || "all", false);
+    ensureSpeech(state.beat, true);
   }
   if (route.params.get("modal") === "1") {
     setTimeout(() => openModal(route.tab === "graph" ? "graph" : "script"), 350);
@@ -851,6 +1005,7 @@ function stepEvent(delta, target) {
   updatePickers();
   if (target === "script") ensureScript(true);
   else if (target === "graph") { setTab("graph"); ensureGraph(beat, true); }
+  else if (target === "speech") { setTab("speech", false, true); ensureSpeech(beat, true); }
   writeHash();
 }
 function onIframeMessage(ev) {
@@ -860,6 +1015,384 @@ function onIframeMessage(ev) {
     state.beat = d.beat;
     updatePickers();
     writeHash();
+  }
+}
+
+/* ------------------------------------------------------------------ 台词一览 */
+let spTimer = null;
+let spAudio = null, spBtn = null;
+function stopSpeech() {
+  if (spAudio) {
+    try { spAudio.pause(); spAudio.currentTime = 0; } catch (e) { /* ignore */ }
+  }
+  if (spBtn) { spBtn.classList.remove("on"); spBtn.textContent = "▶"; }
+  spBtn = null;
+}
+async function playSpeech(beat, i, btn) {
+  if (spBtn === btn && spAudio && !spAudio.paused) {
+    spAudio.pause();
+    btn.classList.remove("on");
+    btn.textContent = "▶";
+    return;
+  }
+  if (spBtn && spBtn !== btn) { spBtn.classList.remove("on"); spBtn.textContent = "▶"; }
+  btn.textContent = "…";
+  try {
+    const d = await (await fetch("/api/speech/audio?beat=" + encodeURIComponent(beat) + "&i=" + i,
+      { cache: "no-store" })).json();
+    if (!d.ok) throw new Error(d.error || "无法播放");
+    if (!spAudio) {
+      spAudio = new Audio();
+      spAudio.addEventListener("ended", () => {
+        if (spBtn) { spBtn.classList.remove("on"); spBtn.textContent = "▶"; }
+      });
+    }
+    spAudio.src = d.src;
+    await spAudio.play();
+    btn.textContent = "■";
+    btn.classList.add("on");
+    spBtn = btn;
+  } catch (e) {
+    btn.textContent = "▶";
+    toast("播放失败：" + e.message);
+  }
+}
+function spSrcLabel(s) {
+  if (!s) return "";
+  if (s.includes("分类表") || s.includes("逐条")) return "逐条实证";
+  if (s.includes("PEDS")) return "PEDS 映射";
+  if (s.includes("ASR 补匹配")) return "ASR 补匹配";
+  if (s.includes("映射")) return "映射直出";
+  return s;
+}
+function bindSpeech() {
+  $("#sp-pick").addEventListener("click", () => openModal("speech"));
+  $("#sp-prev").addEventListener("click", () => stepEvent(-1, "speech"));
+  $("#sp-next").addEventListener("click", () => stepEvent(1, "speech"));
+  $("#sp-q").addEventListener("input", () => {
+    state.speechQuery = $("#sp-q").value;
+    clearTimeout(spTimer);
+    spTimer = setTimeout(() => { renderSpeech(); writeHash(); }, 160);
+  });
+  $$("#sp-filter button").forEach((b) => b.addEventListener("click", () => setSpeechFilter(b.dataset.f)));
+  $("#sp-table-wrap").addEventListener("click", onSpeechClick);
+  document.addEventListener("keydown", (e) => {
+    if (state.tab !== "speech") return;
+    if (e.target.matches && e.target.matches("input,select,textarea")) return;
+    if (e.key === "[") stepEvent(-1, "speech");
+    if (e.key === "]") stepEvent(1, "speech");
+  });
+}
+function setSpeechFilter(f, doRender) {
+  if (!["all", "player", "npc", "zh", "nozh", "audio", "unnamed"].includes(f)) f = "all";
+  state.speechFilter = f;
+  $$("#sp-filter button").forEach((b) => b.classList.toggle("on", b.dataset.f === f));
+  if (doRender !== false) { renderSpeech(); writeHash(); }
+}
+async function ensureSpeech(beat, force) {
+  beat = beat || state.beat;
+  const ev = state.byBeat[beat] || {};
+  if (!force && state.speechBeat === beat && state.speechData) { renderSpeech(); return; }
+  $("#sp-sum").textContent = "加载 " + (ev.cn || beat) + " 的台词…";
+  $("#sp-table-wrap").innerHTML = "";
+  try {
+    const data = await (await fetch("/api/speech?beat=" + encodeURIComponent(beat), { cache: "no-store" })).json();
+    if (!data.ok) throw new Error(data.error || "加载失败");
+    state.speechBeat = beat;
+    state.speechData = data;
+    state.beat = beat;
+    updatePickers();
+    renderSpeech();
+  } catch (e) {
+    $("#sp-sum").textContent = "";
+    $("#sp-table-wrap").innerHTML = '<div class="error">台词一览加载失败：' + esc(e.message) + "</div>";
+  }
+}
+function speechMatch(c) {
+  const f = state.speechFilter;
+  if (f === "player" && c.owner.indexOf("主角") < 0) return false;
+  if (f === "npc" && c.owner.indexOf("NPC") < 0) return false;
+  if (f === "zh" && !c.zh) return false;
+  if (f === "nozh" && c.zh) return false;
+  if (f === "audio" && !c.stream) return false;
+  if (f === "unnamed" && c.named) return false;
+  const q = (state.speechQuery || "").trim().toLowerCase();
+  if (!q) return true;
+  return [c.line, c.fn, c.branch, c.speaker, c.owner, c.ctx, (c.names || []).join(" "),
+    c.zh, c.en, c.line_name, c.bank, c.src].join(" ").toLowerCase().includes(q);
+}
+function renderSpeech() {
+  const data = state.speechData;
+  if (!data) return;
+  stopSpeech();
+  const c = data.counts || {};
+  const named = c.named || 0, total = c.total || 0;
+  const pa = named ? (c.audio_stream || 0) / named : 0;
+  const ps = named ? (c.zh || 0) / named : 0;
+  const pct = (x) => (x * 100).toFixed(0) + "%";
+  const rows = (data.calls || []).filter(speechMatch);
+  state.speechRows = rows;
+  const callIndex = new Map((data.calls || []).map((x, idx) => [x, idx]));
+  const withNode = rows.filter((x) => (x.nodes || []).length).length;
+  if (!named && !total) {
+    $("#sp-sum").innerHTML = "<b>" + esc(data.cn || data.beat) + "</b> · 工具脚本，没有台词数据。";
+    $("#sp-table-wrap").innerHTML = '<div class="empty">该脚本不是 116 个随机事件之一。</div>';
+    $("#sp-stats").innerHTML = "";
+    return;
+  }
+  $("#sp-sum").innerHTML = "<b>" + pad3(data.no) + " " + esc(data.cn) + "</b> " +
+    '<span style="color:#5f6b78">' + esc(data.en || "") + "</span> · 调用 <b>" + total +
+    "</b> · 可定名 <b>" + named + "</b> · 运行期定名 <b>" + (c.unnamed || 0) +
+    "</b> · 语音 <b>" + (c.audio_stream || 0) + "</b> (" + pct(pa) + ") · 中文字幕 <b>" +
+    (c.zh || 0) + "</b> (" + pct(ps) + ') <span class="muted">· 显示 ' + rows.length +
+    " 条 · 节点 " + withNode + "/" + rows.length + "</span>";
+  const boxes = [
+    [total, "调用点"], [named, "可定名"], [c.player || 0, "主角"],
+    [c.npc || 0, "NPC"], [c.audio_stream || 0, "有语音"], [c.zh || 0, "有中文字幕"],
+  ];
+  $("#sp-stats").innerHTML = boxes.map(([v, k]) =>
+    '<div class="statbox"><b>' + v.toLocaleString() + "</b><span>" + esc(k) + "</span></div>").join("");
+  $("#sp-bar-a").style.width = (pa * 100).toFixed(1) + "%";
+  $("#sp-bar-s").style.width = (ps * 100).toFixed(1) + "%";
+  $("#sp-cov-a").textContent = named ? c.audio_stream + "/" + named : "—";
+  $("#sp-cov-s").textContent = named ? c.zh + "/" + named : "—";
+  const srcCount = {};
+  (data.calls || []).forEach((x) => {
+    if (!x.zh) return;
+    const k = spSrcLabel(x.src) || "未知";
+    srcCount[k] = (srcCount[k] || 0) + 1;
+  });
+  $("#sp-src").innerHTML = Object.keys(srcCount).length
+    ? Object.entries(srcCount).map(([k, v]) => "<span>" + esc(k) + " <b style='color:#dfe5ec'>" + v + "</b></span>").join("")
+    : "<span>暂无有字幕的调用</span>";
+  $("#sp-tip").innerHTML = "分母 = <b>可定名调用</b>。名字由运行期选择器/枚举/条件拼接决定的调用，台词名列显示源码表达式，不计入字幕/语音分母；可用「未定名」筛选。" +
+    "<br>点 <b>▶</b> 播放该调用点的语音；点 <b>行号</b> 跳到脚本对应行；点一行展开详情。" +
+    "<br><b>状态机节点</b>：按源码 case 段包含关系算（helper 里的调用会列出所有调用它的状态，<code>+N</code> 是其余候选，悬浮看全）；第一个是最内层（最近 switch）。" +
+    "<br>角色名：050/025/023 人工命名；其他事件优先按源码语音名/模型标注（如 牧场帮、平民），没有的按 NPC 出现顺序编号（NPC 1…），标「序号」。第二行是原始变量。" +
+    "<br>数据：<code>export/story/speech_by_beat.json</code>" + (data.generated ? "（" + esc(data.generated) + "）" : "");
+  const wrap = $("#sp-table-wrap");
+  if (!rows.length) {
+    wrap.innerHTML = '<div class="empty">当前筛选下没有调用点。试试「全部」或清空搜索。</div>';
+    return;
+  }
+  const colgroup = '<colgroup><col style="width:62px"><col style="width:66px"><col style="width:24%">' +
+    '<col style="width:19%"><col style="width:17%"><col style="width:142px"><col style="width:80px">' +
+    '<col style="width:210px"><col style="width:132px"><col style="width:78px"><col style="width:84px"></colgroup>';
+  let html = '<table class="sp-table">' + colgroup +
+    '<thead><tr><th>行</th><th>归属</th><th>中文字幕</th><th>英文字幕</th><th>台词名</th>' +
+    '<th>语音</th><th>语境</th><th>状态机节点</th><th>说话人 / 角色</th><th>函数</th><th>来源</th></tr></thead><tbody>';
+  rows.forEach((x, i) => {
+    const ow = x.owner.indexOf("主角") >= 0 ? "p" : (x.owner.indexOf("NPC") >= 0 ? "n" : "u");
+    const owText = x.owner.indexOf("主角") >= 0 ? "主角" : (x.owner.indexOf("NPC") >= 0 ? "NPC" : "参数");
+    const nm = x.named && (x.names || []).length ? x.names.join(" | ") : "";
+    const nmShow = (x.names || []).length
+      ? esc(x.names[0]) + (x.names.length > 1 ? ' <span style="color:#5f6b78">+' + (x.names.length - 1) + "</span>" : "")
+      : '<span class="muted" title="源码表达式；名字在运行时拼出">' + esc(x.expr || "运行期决定") + "</span>";
+    const dispStream = x.stream || x.play_stream || "";
+    const audio = dispStream ? (x.bank ? x.bank + "#" : "#") + dispStream : "";
+    const src = spSrcLabel(x.src);
+    const playable = !!(x.play_stream || x.stream || x.key);
+    const nodes = x.nodes || [];
+    const nTitle = nodes.map((n) => n.m + "." + n.n + " " + n.title + (n.how === "caller" ? "（调用）" : "")).join("；");
+    const nShow = nodes.length
+      ? esc(nodes[0].m + "." + nodes[0].n + " " + nodes[0].title) + (nodes.length > 1 ? " +" + (nodes.length - 1) : "")
+      : '<span class="muted">—</span>';
+    const srcTag = x.who_src === "序号" ? "<em>序号</em>" : (x.who_src === "语音名" ? "<em>语音</em>" : "");
+    const whoCell = x.who
+      ? '<span class="who-role" title="' + esc(x.who + (x.who_src ? " · " + x.who_src : "")) + '">' + esc(x.who) + srcTag + '</span><span class="who-var">' + esc(x.speaker || '') + "</span>"
+      : esc(x.speaker || "—");
+    html += '<tr class="row" data-i="' + i + '" data-call="' + callIndex.get(x) + '">' +
+      '<td class="ln" title="跳到脚本第 ' + x.line + ' 行">L' + x.line + "</td>" +
+      '<td><span class="ow ' + ow + '">' + owText + "</span></td>" +
+      '<td class="zh' + (x.zh ? "" : " muted") + '" title="' + esc(x.zh || "") + '">' + (x.zh ? esc(x.zh) : "—") + "</td>" +
+      '<td class="en" title="' + esc(x.en || "") + '">' + (x.en ? esc(x.en) : "—") + "</td>" +
+      '<td class="nm" title="' + esc(nm || "运行期决定") + '">' + nmShow + "</td>" +
+      '<td class="audio" title="' + esc((x.line_name || "") + (audio ? " · " + audio : "")) + '">' +
+        (playable ? '<button class="play" title="播放这段语音">▶</button>' : "") +
+        (audio ? esc(audio) : '<span class="muted">—</span>') + "</td>" +
+      '<td class="ctx" title="' + esc(x.ctx || "") + '">' + (x.ctx ? esc(x.ctx) : "—") + "</td>" +
+      '<td class="node" title="' + esc(nTitle) + '">' + nShow + "</td>" +
+      '<td class="who" title="' + esc((x.who ? x.who + " · " : "") + (x.speaker || "")) + '">' + whoCell + "</td>" +
+      '<td class="fn">' + esc(x.fn || "") + "</td>" +
+      '<td class="src">' + (src ? esc(src) : '<span class="muted">—</span>') + "</td>" +
+      "</tr>";
+  });
+  html += "</tbody></table>";
+  wrap.innerHTML = html;
+}
+function onSpeechClick(e) {
+  const play = e.target.closest(".play");
+  if (play) {
+    const tr = play.closest("tr.row");
+    if (tr) playSpeech(state.speechBeat || state.beat, +tr.dataset.call, play);
+    return;
+  }
+  const ln = e.target.closest(".ln");
+  if (ln) {
+    const i = +ln.closest("tr").dataset.i;
+    gotoScriptLine(state.speechRows[i].line);
+    return;
+  }
+  const act = e.target.closest(".act");
+  if (act) { gotoScriptLine(+act.dataset.line); return; }
+  const tr = e.target.closest("tr.row");
+  if (!tr) return;
+  toggleSpeechDetail(tr);
+}
+function toggleSpeechDetail(tr) {
+  const next = tr.nextElementSibling;
+  if (next && next.classList.contains("detail")) {
+    next.remove();
+    tr.classList.remove("sel");
+    return;
+  }
+  $$("#sp-table tbody tr.sel").forEach((x) => x.classList.remove("sel"));
+  tr.classList.add("sel");
+  const x = state.speechRows[+tr.dataset.i];
+  const names = (x.names || []).join(" | ");
+  const det = document.createElement("tr");
+  det.className = "detail";
+  det.innerHTML = '<td colspan="11"><div class="sp-detail">' +
+    (x.who ? "<span>角色 <code>" + esc(x.who + (x.who_src ? " · " + x.who_src : "")) + "</code></span>" : "") +
+    (x.nodes && x.nodes.length ? "<span>节点 <code>" + esc(x.nodes.map((n) => n.m + "." + n.n + " " + n.title + (n.how === "caller" ? "（调用）" : "")).join("；")) + "</code></span>" : "") +
+    "<span>分支 <code>" + esc(x.branch || "—") + "</code></span>" +
+    "<span>语音参数 <code>" + esc(x.params || "—") + "</code></span>" +
+    (names ? "<span>台词名 <code>" + esc(names) + "</code></span>" : "") +
+    (x.line_name ? "<span>语音行名 <code>" + esc(x.line_name) + "</code></span>" : "") +
+    (x.bank ? "<span>语音包 <code>" + esc(x.bank) + "</code></span>" : "") +
+    (x.awc ? "<span>语音文件 <code>" + esc(x.awc) + "</code></span>" : "") +
+    (x.key ? "<span>字幕键 <code>" + esc(x.key) + "</code></span>" : "") +
+    (x.score ? "<span>相似度 <code>" + esc(x.score) + "</code></span>" : "") +
+    (x.kind ? "<span>分类 <code>" + esc(x.kind) + "</code></span>" : "") +
+    "<span>说话人 <code>" + esc(x.speaker || "—") + "</code></span>" +
+    '<button class="act" data-line="' + x.line + '">在脚本中查看第 ' + x.line + " 行</button>" +
+    "</div></td>";
+  tr.after(det);
+}
+function gotoScriptLine(line) {
+  state.scriptLine = line || 0;
+  setTab("script", false, true);
+  ensureScript(true);
+  writeHash();
+}
+
+/* ------------------------------------------------------------------ 节点表演侧栏 */
+let perfAudio = null, perfBtn = null;
+function resizeGraphStage() {
+  requestAnimationFrame(() => {
+    const st = $("#gr-stage");
+    if (!st) return;
+    const rect = st.getBoundingClientRect();
+    if (rect.width < 80 || rect.height < 80) return;
+    if (state.graphMode === "multism" && state.mviewContent) setMultismView(state.mviewContent);
+    else if (state.graphMode === "json" && state.graphNatural) fitGraph();
+  });
+}
+function closePerf() {
+  const p = $("#gr-perf");
+  if (p) { p.classList.remove("on"); p.setAttribute("aria-hidden", "true"); }
+  if (perfAudio) { try { perfAudio.pause(); perfAudio.currentTime = 0; } catch (e) { /* ignore */ } }
+  if (perfBtn) { perfBtn.classList.remove("on"); perfBtn.textContent = "▶"; }
+  perfBtn = null;
+  resizeGraphStage();
+}
+async function openPerf(m, n) {
+  const panel = $("#gr-perf");
+  panel.classList.add("on");
+  panel.setAttribute("aria-hidden", "false");
+  resizeGraphStage();
+  $("#perf-title").textContent = (m ? m + "." : "") + n + " 加载中…";
+  $("#perf-sub").textContent = "";
+  $("#perf-body").innerHTML = '<div class="empty-line">加载 ' + esc(m + "." + n) + " …</div>";
+  try {
+    const url = "/api/graph/node?beat=" + encodeURIComponent(state.beat) +
+      "&m=" + encodeURIComponent(m) + "&n=" + encodeURIComponent(n);
+    const d = await (await fetch(url, { cache: "no-store" })).json();
+    if (!d.ok) throw new Error(d.error || "加载失败");
+    renderPerf(d);
+  } catch (e) {
+    $("#perf-title").textContent = "节点加载失败";
+    $("#perf-body").innerHTML = '<div class="empty-line">' + esc(e.message) + "</div>";
+  }
+}
+function renderPerf(d) {
+  const mt = d.machine || {}, nd = d.node || {};
+  let nt = nd.title || "";
+  if (nt.indexOf(String(d.n) + " ") === 0) nt = nt.slice(String(d.n).length + 1);
+  $("#perf-title").textContent = (d.m ? d.m + "." : "") + d.n + (nt ? " · " + nt : "");
+  $("#perf-sub").textContent = [
+    mt.id ? mt.id + " " + (mt.name || "") : "",
+    mt.var ? "var " + mt.var : "",
+    nd.source ? "源码 " + nd.source : "",
+  ].filter(Boolean).join(" · ");
+  let h = "";
+  const dl = d.dialogue || [];
+  h += "<h4>台词 (" + dl.length + ")</h4>";
+  if (!dl.length) h += '<div class="empty-line">这个状态没有直接映射到的台词。</div>';
+  dl.forEach((x) => {
+    const playable = x.stream || x.play_stream || x.key;
+    const label = x.zh || ((x.expr || (x.names || [])[0]) ? "（未定名）" : "（无字幕）");
+    const sub = x.zh ? (x.en || "") : (x.expr || (x.names || [])[0] || "");
+    h += '<div class="pline"><div class="top">' +
+      '<span class="ln" data-line="' + x.line + '">L' + x.line + "</span>" +
+      '<span class="who">' + esc(x.who || x.speaker || "") + "</span>" +
+      (playable ? '<button class="play2" data-i="' + x.i + '" title="播放">▶</button>' : "") +
+      "<span>" + esc(x.src || "") + "</span></div>" +
+      '<div class="zh">' + esc(label) + "</div>" +
+      (sub ? '<div class="en">' + esc(sub) + "</div>" : "") +
+      "</div>";
+  });
+  const acts = d.actions || [];
+  h += "<h4>表演 / 动作 (" + acts.length + ")</h4>";
+  if (!acts.length) h += '<div class="empty-line">这个 case 段里没有 TASK/动画调用（可能只是条件判断或转状态）。</div>';
+  acts.forEach((a) => {
+    h += '<div class="pline"><div class="top">' +
+      '<span class="ln" data-line="' + a.line + '">L' + a.line + "</span>" +
+      '<span class="tag">' + esc(a.group || "动作") + "</span>" +
+      (a.who ? '<span class="who">' + esc(a.who) + "</span>" : "") +
+      "</div>" +
+      '<div class="act">' + esc(a.meaning || a.zh || a.api) + "</div>" +
+      '<div class="desc">' + esc(a.meaning ? (a.zh || "") : (a.desc || "")) + "</div>" +
+      (a.anim_text ? '<div class="anim">动画：<code>' + esc(a.anim_text) + "</code></div>" : "") +
+      '<div class="args" title="' + esc(a.api + " · " + (a.args || "")) + '">' +
+      esc(a.args_pretty || a.args || "") + "</div>" +
+      '<div class="api">' + esc(a.api.split("::").pop()) + "</div></div>";
+  });
+  const details = nd.details || [];
+  h += "<h4>节点说明</h4>";
+  h += details.length
+    ? '<ul class="perf-details">' + details.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>"
+    : '<div class="empty-line">无</div>';
+  h += '<div class="src">' + esc(d.json || "") + "</div>";
+  $("#perf-body").innerHTML = h;
+}
+async function perfPlay(i, btn) {
+  if (perfBtn === btn && perfAudio && !perfAudio.paused) {
+    perfAudio.pause();
+    btn.classList.remove("on");
+    btn.textContent = "▶";
+    return;
+  }
+  if (perfBtn && perfBtn !== btn) { perfBtn.classList.remove("on"); perfBtn.textContent = "▶"; }
+  btn.textContent = "…";
+  try {
+    const d = await (await fetch("/api/speech/audio?beat=" + encodeURIComponent(state.beat) +
+      "&i=" + i, { cache: "no-store" })).json();
+    if (!d.ok) throw new Error(d.error || "无法播放");
+    if (!perfAudio) {
+      perfAudio = new Audio();
+      perfAudio.addEventListener("ended", () => {
+        if (perfBtn) { perfBtn.classList.remove("on"); perfBtn.textContent = "▶"; }
+      });
+    }
+    perfAudio.src = d.src;
+    await perfAudio.play();
+    btn.textContent = "■";
+    btn.classList.add("on");
+    perfBtn = btn;
+  } catch (e) {
+    btn.textContent = "▶";
+    toast("播放失败：" + e.message);
   }
 }
 
@@ -875,7 +1408,15 @@ function bindGraph() {
   $("#gr-zout").addEventListener("click", () => zoomAt(1 / 1.18));
   $("#gr-reset").addEventListener("click", resetGraphView);
   $("#gr-back").addEventListener("click", () => openMultism(null));
+  $("#perf-x").addEventListener("click", closePerf);
+  $("#perf-body").addEventListener("click", (e) => {
+    const ln = e.target.closest(".ln");
+    if (ln) { gotoScriptLine(+ln.dataset.line); return; }
+    const pb = e.target.closest(".play2");
+    if (pb) perfPlay(+pb.dataset.i, pb);
+  });
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#gr-perf").classList.contains("on")) { closePerf(); return; }
     if (e.key === "Escape" && state.graphMode === "multism" && state.multismFocus) {
       openMultism(null);
     }
@@ -885,14 +1426,13 @@ function bindGraph() {
 
   const stage = $("#gr-stage");
   stage.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || e.target.closest(".stage-foot,.stage-status")) return;
-    // 点节点/边时不要抢 pointer capture，否则 click 会落到 stage 上，选不中节点。
-    if (e.target.closest("g[data-node],g[data-edge]")) return;
+    if (e.button !== 0 || e.target.closest(".stage-foot,.stage-status,#gr-perf")) return;
+    const onItem = e.target.closest("g[data-node],g[data-edge]");
     state.drag = { x: e.clientX, y: e.clientY, vx: state.graphView.x, vy: state.graphView.y,
       mv: state.mview ? { x: state.mview.x, y: state.mview.y, w: state.mview.w } : null };
     state.moved = false;
     stage.classList.add("dragging");
-    stage.setPointerCapture(e.pointerId);
+    if (!onItem) stage.setPointerCapture(e.pointerId);
   });
   stage.addEventListener("pointermove", (e) => {
     if (!state.drag) return;
@@ -913,26 +1453,32 @@ function bindGraph() {
   stage.addEventListener("pointerup", () => { state.drag = null; stage.classList.remove("dragging"); });
   stage.addEventListener("pointercancel", () => { state.drag = null; stage.classList.remove("dragging"); });
   stage.addEventListener("wheel", (e) => {
+    if (e.target.closest("#gr-perf")) return;
     e.preventDefault();
     const rect = stage.getBoundingClientRect();
     zoomAt(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - rect.left, e.clientY - rect.top);
   }, { passive: false });
   stage.addEventListener("click", (e) => {
     if (state.moved) { state.moved = false; return; }
-    if (!e.target.closest("g[data-node],g[data-edge]")) clearGraphSelection();
+    if (e.target.closest("#gr-perf")) return;
+    if (!e.target.closest("g[data-node],g[data-edge]")) { clearGraphSelection(); closePerf(); }
   });
 }
 async function ensureGraph(beat, fit, opts) {
   beat = beat || state.beat;
+  closePerf();
   const ev = state.byBeat[beat] || {};
   let mode = (opts && opts.mode) || "";
   if (!mode) {
     mode = (state.graphBeat === beat && state.graphRenderMode)
       ? state.graphRenderMode
-      : (ev.has_json ? "json" : (ev.has_png ? "png" : "none"));
+      : (ev.has_multism ? "multism"
+        : (ev.has_json ? "json" : (ev.has_png ? "png" : "none")));
   }
-  if (mode === "json" && !ev.has_json) mode = ev.has_png ? "png" : "none";
-  if (mode === "png" && !ev.has_png) mode = ev.has_json ? "json" : "none";
+  // 旧单机 JSON 入口已下线：只要该事件有多状态机，一律走嵌套视图（旧 mode=json 深链也转过去）
+  if (mode === "json" && ev.has_multism) mode = "multism";
+  if (mode === "json" && !ev.has_json) mode = ev.has_multism ? "multism" : (ev.has_png ? "png" : "none");
+  if (mode === "png" && !ev.has_png) mode = ev.has_multism ? "multism" : (ev.has_json ? "json" : "none");
   const prevMode = state.graphRenderMode;
   if (state.graphBeat === beat && prevMode === mode && state.graphMode && !fit
       && !(opts && opts.force)) {
@@ -982,6 +1528,7 @@ function setGraphStats(states, edges, monitors) {
 }
 function renderGraphJSON(payload, doFit) {
   state.graphMode = "json";
+  state.jsonMachine = payload.machine || "";
   const _gi = $("#gr-intro"); if (_gi) _gi.style.display = "none";
   const _ms = $("#gr-machine"); if (_ms) _ms.style.display = "none";
   state.multismFocus = null;
@@ -1028,13 +1575,22 @@ function renderGraphJSON(payload, doFit) {
     const id = g.getAttribute("data-node");
     g.classList.add("gv-node");
     state.graphNodes.set(id, g);
-    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectGraph("node", id); });
+    g.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (state.moved) { state.moved = false; return; }
+      selectGraph("node", id);
+      openPerf(state.jsonMachine || "", id);
+    });
   });
   svg.querySelectorAll("g[data-edge]").forEach((g) => {
     const id = g.getAttribute("data-edge");
     g.classList.add("gv-edge");
     state.graphEdges.set(id, g);
-    g.addEventListener("click", (ev) => { ev.stopPropagation(); selectGraph("edge", id); });
+    g.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (state.moved) { state.moved = false; return; }
+      selectGraph("edge", id);
+    });
   });
   buildGraphFilters(nodes, edges);
   applyGraphFilters();
@@ -1069,6 +1625,7 @@ function multismLinkText(link) {
 
 function renderGraphMultism(payload, doFit) {
   state.graphMode = "multism";
+  state.jsonMachine = "";
   state.multismData = payload.data;
   const intro = payload.intro || (payload.meta && payload.meta.intro) || "";
   const forks = payload.forks || (payload.meta && payload.meta.forks) || [];
@@ -1132,7 +1689,16 @@ function renderGraphMultism(payload, doFit) {
     g.style.cursor = "zoom-in";
     g.addEventListener("dblclick", (ev) => { ev.stopPropagation(); openMultism(g.getAttribute("data-open")); });
   });
-  svg.querySelectorAll("g[data-node]").forEach((g) => state.graphNodes.set(g.getAttribute("data-node"), g));
+  svg.querySelectorAll("g[data-node]").forEach((g) => {
+    const id = g.getAttribute("data-node");
+    state.graphNodes.set(id, g);
+    g.classList.add("gv-node");
+    g.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (state.moved) { state.moved = false; return; }
+      openPerf(g.getAttribute("data-machine") || "", id);
+    });
+  });
   svg.querySelectorAll("g[data-edge]").forEach((g) => state.graphEdges.set(g.getAttribute("data-edge"), g));
   $("#gr-details").className = "detail-card empty";
   $("#gr-details").style.padding = "16px 10px";
@@ -1152,12 +1718,51 @@ function fitMultismCanvas(w, h) {
 }
 function focusMachines(ids) {
   const svg = $("#graph-host svg");
-  if (!svg) return;
+  if (!svg) return null;
+  const all = Array.from(svg.querySelectorAll("[data-machine]"));
+  const annos = Array.from(svg.querySelectorAll("[data-anno]"));
+  all.forEach((g) => g.removeAttribute("transform"));
+  annos.forEach((g) => g.removeAttribute("transform"));
   const keep = ids ? new Set(ids) : null;
-  svg.querySelectorAll("[data-machine]").forEach((g) => {
-    g.style.display = (!keep || keep.has(g.getAttribute("data-machine"))) ? "" : "none";
-  });
   svg.querySelectorAll("[data-cross]").forEach((g) => { g.style.display = keep ? "none" : ""; });
+  if (!keep) {
+    all.forEach((g) => { g.style.display = ""; });
+    annos.forEach((g) => { g.style.display = ""; });
+    return null;
+  }
+  const frames = (state.multismData && state.multismData.layout && state.multismData.layout.frames) || {};
+  const order = ((state.multismData && state.multismData.machines) || [])
+    .map((m) => m.id).filter((id) => keep.has(id) && frames[id]);
+  if (!order.length) return null;
+  const minX = Math.min(...order.map((id) => frames[id].x));
+  const maxX = Math.max(...order.map((id) => frames[id].x + frames[id].w));
+  const gap = 24;
+  let cursor = 0;
+  const dy = {};
+  order.forEach((id) => {
+    dy[id] = cursor - frames[id].y;
+    cursor += frames[id].h + gap;
+  });
+  const box = { x: minX, y: 0, w: maxX - minX, h: cursor - gap };
+  all.forEach((g) => {
+    const id = g.getAttribute("data-machine");
+    if (keep.has(id)) {
+      if (dy[id]) g.setAttribute("transform", "translate(0," + dy[id] + ")");
+      g.style.display = "";
+    } else {
+      g.style.display = "none";
+    }
+  });
+  annos.forEach((g) => {
+    const id = g.getAttribute("data-anno");
+    if (keep.has(id)) {
+      if (dy[id]) g.setAttribute("transform", "translate(0," + dy[id] + ")");
+      g.style.display = "";
+    } else {
+      g.style.display = "none";
+    }
+  });
+  return box;
 }
 function _expandToStage(r, sw, sh) {
   const ar = sw / Math.max(1, sh);
@@ -1217,16 +1822,10 @@ function setMultismRoot() {
   const inner = mlinks.machines.find((m) => m.role === "inner" && m.parent === rootId);
   const showIds = [rootId];
   if (inner) showIds.push(inner.id);
-  focusMachines(showIds);
-  const frames = (state.multismData.layout && state.multismData.layout.frames) || {};
-  const boxes = showIds.map((id) => frames[id]).filter(Boolean);
+  const box = focusMachines(showIds);
   const pad = 24;
-  if (boxes.length) {
-    const minX = Math.min(...boxes.map((b) => b.x)) - pad;
-    const minY = Math.min(...boxes.map((b) => b.y)) - pad;
-    const maxX = Math.max(...boxes.map((b) => b.x + b.w)) + pad;
-    const maxY = Math.max(...boxes.map((b) => b.y + b.h)) + pad;
-    showFrameNative(minX + " " + minY + " " + (maxX - minX) + " " + (maxY - minY));
+  if (box) {
+    showFrameNative((box.x - pad) + " " + (box.y - pad) + " " + (box.w + pad * 2) + " " + (box.h + pad * 2));
   } else {
     showFrameNative("0 0 " + n.w + " " + n.h);
   }
@@ -1251,9 +1850,10 @@ function openMultism(machine) {
   }
   const fr = (state.multismData.layout && state.multismData.layout.frames || {})[machine];
   if (!fr) return;
+  const box = focusMachines([machine]);
+  if (!box) return;
   const pad = 24;
-  focusMachines([machine]);
-  showFrameNative((fr.x - pad) + " " + (fr.y - pad) + " " + (fr.w + pad * 2) + " " + (fr.h + pad * 2));
+  showFrameNative((box.x - pad) + " " + (box.y - pad) + " " + (box.w + pad * 2) + " " + (box.h + pad * 2));
   state.multismFocus = machine;
   const _ms = $("#gr-machine"); if (_ms) _ms.value = machine;
   $("#gr-back").style.display = "";
@@ -1577,6 +2177,7 @@ function chooseEvent(beat) {
   closeModal();
   if (state.modalTarget === "script") ensureScript(true);
   else if (state.modalTarget === "graph") { setTab("graph"); ensureGraph(beat, true); }
+  else if (state.modalTarget === "speech") { setTab("speech", false, true); ensureSpeech(beat, true); }
   writeHash();
 }
 

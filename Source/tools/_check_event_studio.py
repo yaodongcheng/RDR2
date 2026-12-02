@@ -13,14 +13,14 @@
     python -X utf8 tools/_check_event_studio.py --url http://127.0.0.1:8792
 
 检查项：
-  1. 外壳存在，三个 tab / 三个 pane / 台词 API / iframe / 状态机 select 都在；
+  1. 外壳存在，四个 tab / 四个 pane / 台词 API / 台词一览 API / iframe / 状态机 select 都在；
   2. 脚本阅读器 shell 与 export/script_viewer/index.html 同哈希（改 shell 必须重建）；
   3. embed 模式隐藏自己的标题/事件选择器，并有 parent.postMessage 同步；
   4. manifest.js 仍是 119 条（116 事件 + 3 工具）；
   5. 状态机 JSON 校验 PASS，export/story 耐久副本存在且同哈希（若源还在）；
   6. 116 张 sm_NNN.png 齐全；  ← 已下线（PNG 归档在 _scratch/archive/）
   7. tools/README.md 已登记两个新工具；
-  8. 给了 --url 时：health / events / graph / dialogue / static / 404 / 403 全部实测。
+  8. 给了 --url 时：health / events / graph / speech / dialogue / static / 404 / 403 全部实测。
 
 退出码 1 = 有硬错误。
 """
@@ -76,9 +76,10 @@ def check_static() -> None:
         return
     shell = SHELL.read_text(encoding="utf-8")
     for marker in (
-        'data-tab="dialogue"', 'data-tab="script"', 'data-tab="graph"',
-        'id="pane-dialogue"', 'id="pane-script"', 'id="pane-graph"',
-        "/api/dialogue/search", "/script/index.html?embed=1",
+        'data-tab="dialogue"', 'data-tab="script"', 'data-tab="graph"', 'data-tab="speech"',
+        'id="pane-dialogue"', 'id="pane-script"', 'id="pane-graph"', 'id="pane-speech"',
+        "/api/dialogue/search", "/script/index.html?embed=1", "/api/speech",
+        "renderSpeech", "speech_by_beat.json",
         'g[data-node]', "state.graphMode", "renderGraphJSON", "renderGraphPNG",
         'id="gr-render"', "switchGraphMode", 'data-mode="multism"',
     ):
@@ -335,6 +336,109 @@ def check_live(url: str) -> None:
         g = json.loads(raw)
         ok("001 mode=json 正确拒绝", g.get("ok") is False and "没有 JSON" in (g.get("error") or ""),
            str(g.get("error")))
+
+    st, ct, raw = http(base + "/api/speech?beat=beat_injured_rider")
+    ok("GET /api/speech 050 200", st == 200 and "json" in ct, f"{st} {ct}")
+    if st == 200:
+        d = json.loads(raw)
+        ok("050 台词一览 ok", d.get("ok") is True and d.get("cn") == "截肢男", str(d.get("error")))
+        c = d.get("counts") or {}
+        ok("050 调用 122 / 可定名 121 / 中文 113",
+           c.get("total") == 122 and c.get("named") == 121 and c.get("zh") == 113, str(c))
+        ok("050 逐调用点 122 条", len(d.get("calls") or []) == 122,
+           str(len(d.get("calls") or [])))
+        chk = next((x for x in d.get("calls") or [] if x.get("line") == 541), None)
+        ok("050 L541 有一句中文字幕", bool(chk) and chk.get("zh") == "怎么回事？",
+           str(chk and chk.get("zh")))
+        ok("050 L541 有语音流", bool(chk) and chk.get("stream") == 11,
+           str(chk and chk.get("stream")))
+        ok("050 L541 角色=伤者（骑手）", bool(chk) and chk.get("who") == "伤者（骑手）",
+           str(chk and chk.get("who")))
+        roles = {x.get("who") for x in d.get("calls") or [] if x.get("who")}
+        ok("050 角色三档 伤者/医生/玩家", {"伤者（骑手）", "医生", "玩家（亚瑟）"} <= roles, str(sorted(roles)))
+
+    st, ct, raw = http(base + "/api/speech/audio?beat=beat_injured_rider&i=0")
+    ok("GET /api/speech/audio 200", st == 200 and "json" in ct, f"{st} {ct}")
+    if st == 200:
+        a = json.loads(raw)
+        ok("L541 音频可解码", a.get("ok") is True and str(a.get("src", "")).startswith("/audio/"),
+           str(a.get("error") or a.get("src")))
+        if a.get("src"):
+            st2, ct2, _raw2 = http(base + a["src"])
+            ok("L541 音频文件 200 audio/wav", st2 == 200 and "audio/wav" in ct2, f"{st2} {ct2}")
+
+    st, ct, raw = http(base + "/api/speech?beat=beat_trapped_woman")
+    if st == 200:
+        d = json.loads(raw)
+        c = d.get("counts") or {}
+        ok("受困女子 195 调用 / 3 可定名", c.get("total") == 195 and c.get("named") == 3, str(c))
+        ok("受困女子其余为运行期定名", c.get("unnamed") == 192, str(c.get("unnamed")))
+
+    st, ct, raw = http(base + "/api/speech?beat=beat_dead_john")
+    if st == 200:
+        d = json.loads(raw)
+        roles = {x.get("who") for x in d.get("calls") or [] if x.get("who")}
+        ok("025 角色含 女子/警长/玩家",
+           {"瓦伦丁女子（凶手）", "瓦伦丁警长", "玩家"} <= roles, str(sorted(roles)))
+
+    st, ct, raw = http(base + "/api/speech?beat=beat_wagon_threat")
+    if st == 200:
+        d = json.loads(raw)
+        calls = d.get("calls") or []
+        roles = {x.get("who") for x in calls if x.get("who")}
+        ok("111 角色含 牧场帮/平民/玩家",
+           {"牧场帮", "平民", "玩家"} <= roles, str(sorted(roles)))
+        ok("111 每个调用点都有角色标签", all(x.get("who") for x in calls),
+           str(sum(1 for x in calls if not x.get("who"))))
+        with_node = sum(1 for x in calls if x.get("nodes"))
+        ok("111 状态机节点覆盖 >=95%", with_node / max(1, len(calls)) >= 0.95,
+           f"{with_node}/{len(calls)}")
+        c2533 = next((x for x in calls if x.get("line") == 2533), None)
+        nset = {(n.get("m") + "." + n.get("n")) for n in (c2533 or {}).get("nodes") or []}
+        ok("111 L2533 节点含 M7.1/M8.1", {"M7.1", "M8.1"} <= nset, str(sorted(nset)))
+
+    st, ct, raw = http(base + "/api/graph?beat=beat_injured_rider&mode=json")
+    if st == 200:
+        g = json.loads(raw)
+        ok("050 单机 JSON 对上多状态机 M4", g.get("machine") == "M4", str(g.get("machine")))
+
+    st, ct, raw = http(base + "/api/graph/node?beat=beat_injured_rider&m=M4&n=1")
+    if st == 200:
+        d = json.loads(raw)
+        ok("050 M4.1 节点面板有台词/动作",
+           len(d.get("dialogue") or []) > 0 and len(d.get("actions") or []) > 0,
+           f"{len(d.get('dialogue') or [])}/{len(d.get('actions') or [])}")
+        look = next((a for a in d.get("actions") or [] if a.get("api", "").endswith("TASK_LOOK_AT_ENTITY")), None)
+        ok("050 M4.1 动作有中文释义", bool(look) and look.get("zh") == "看向目标"
+           and "注视" in (look.get("desc") or ""), str(look and {k: look.get(k) for k in ("zh", "desc")}))
+        act7268 = next((a for a in d.get("actions") or [] if a.get("line") == 7268), None)
+        ok("050 L7268 用逐行注释当主文案",
+           bool(act7268) and "转头" in (act7268.get("meaning") or ""), str(act7268 and act7268.get("meaning")))
+        ok("050 L7268 参数已换角色名",
+           bool(act7268) and "伤者" in (act7268.get("args_pretty") or "")
+           and "uLocal_" not in (act7268.get("args_pretty") or ""),
+           str(act7268 and act7268.get("args_pretty")))
+
+    st, ct, raw = http(base + "/api/graph/node?beat=beat_wagon_threat&m=M8&n=2")
+    ok("GET /api/graph/node 200", st == 200 and "json" in ct, f"{st} {ct}")
+    if st == 200:
+        d = json.loads(raw)
+        ok("111 M8.2 节点可读", d.get("ok") is True and (d.get("node") or {}).get("id") == "2",
+           str(d.get("error")))
+        ok("111 M8.2 有台词", len(d.get("dialogue") or []) > 0, str(len(d.get("dialogue") or [])))
+        acts = d.get("actions") or []
+        ok("111 M8.2 有表演动作", len(acts) > 0, str(len(acts)))
+        who = {x.get("who") for x in acts}
+        ok("111 M8.2 动作归属含 牧场帮/平民/玩家", {"牧场帮", "平民", "玩家"} <= who, str(sorted(who)))
+
+    st, ct, raw = http(base + "/api/graph/node?beat=beat_injured_rider&m=M1&n=4")
+    if st == 200:
+        d = json.loads(raw)
+        act = next((a for a in d.get("actions") or [] if a.get("line") == 2343), None)
+        ok("050 L2343 解析出动画名", bool(act) and (act.get("anim_text") or "").endswith("idle_02"),
+           str(act and act.get("anim_text")))
+        ok("050 L2343 用逐行注释", bool(act) and "另一套倒地姿势" in (act.get("meaning") or ""),
+           str(act and act.get("meaning")))
 
     st, ct, raw = http(base + "/api/dialogue/search?q=%E6%B1%82%E4%BD%A0%E5%B8%AE%E6%88%91&limit=3")
     ok("台词搜索 200", st == 200, str(st))

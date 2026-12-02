@@ -1,19 +1,22 @@
-# RDR2 随机事件工作台（三 tab 统一入口）
+# RDR2 随机事件工作台（四 tab 统一入口）
 
-> 2026-11-28 新增。把原先三个分散入口合成**一个本地服务 + 一个页面 + 三个 tab**：
+> 2026-11-28 新增；**2026-12-02 增加第四个 tab「台词一览」**。把原先分散的入口合成
+> **一个本地服务 + 一个页面 + 四个 tab**：
 >
 > | tab | 原入口 | 技术形态 |
 > |---|---|---|
 > | 台词检索 | `tools/dialogue_server.py` + `dialogue_search_shell.html` | Python 服务 + HTML |
 > | 脚本解读 | `tools/rdr2_script_viewer.py` + `rdr2_script_viewer_shell.html` | 纯静态 HTML（iframe 嵌入） |
+> | 台词一览 | `export/story/speech_by_beat.json` + `/api/speech` | Python 服务 + 表格（2026-12-02 新增） |
 > | 状态机 | `_scratch/state_graphs_20261127/viewer/index.html` + `state_graph.json` | JSON + SVG |
 >
 > 入口：`tools/rdr2_event_studio.py`；页面真身：`tools/rdr2_event_studio_shell.html`。
 > 只监听 `127.0.0.1`，默认端口 **8792**。
 >
-> 🔴 **唯一用户入口就是这个三合一工作台**（`http://127.0.0.1:8792/#台词tab`）。
+> 🔴 **唯一用户入口就是这个工作台**（`http://127.0.0.1:8792/#台词tab`）。
 > 独立的 `export/script_viewer/index.html` 已降级为**脚本 tab 的 iframe 源**，不再作为入口；
-> `rdr2_script_viewer.py --open` 只用于调试。深链：`#script?beat=<beat>`、`#graph?beat=<beat>&mode=multism`。
+> `rdr2_script_viewer.py --open` 只用于调试。深链：`#script?beat=<beat>`、`#graph?beat=<beat>&mode=multism`、
+> `#speech?beat=<beat>`。
 
 ## 1. 启动
 
@@ -38,7 +41,7 @@ python -X utf8 tools\_check_script_viewer.py
 预期：`=== EVENT STUDIO CHECK: PASS ===`（116 项）、`17 状态 / 25 边 / 3 监视器`、
 `12 状态 / 13 边 / 0 监视器`、阅读器 116/119 PASS。
 
-## 2. 三个 tab
+## 2. 四个 tab
 
 ### 2.1 台词检索
 
@@ -77,18 +80,17 @@ python -X utf8 tools\_check_script_viewer.py
     边从矩形四边中点出入，主轴边垂直，分支少拐弯；`default_fit=true`，进页面即适应窗口。
     023 是横向宽图，`default_fit=true` 是**明确例外**（050 仍 100%，`100%` 按钮可切回）。
   - 深链：`#graph?beat=beat_dark_alley_stabber`。
-- **其余 113 个事件**：没有 JSON，显示 `大镖客2随机事件分析/03_成品/状态图/sm_NNN.png`
-  （116/116 齐全），在深色舞台上以纸色「成品图」卡片呈现，并明确标注「静态 PNG」。
-- **渲染切换**：状态机工具栏有 `JSON | 静态图 | 嵌套` 段控件。050 / 023 / 025 三套都有；
-  其余 113 个事件只有静态图，`JSON` / `嵌套` disabled。
-  切到静态图时侧栏会提示“该事件也有 JSON 交互图”，并对旧批图显示数据完整性警告
-  （050 旧图 21 边、023 静态兜底 12 边）。
+- **其余事件**：116 个事件全部有多状态机 JSON（`curated` 114 + 050/023/025 canonical），
+  默认都走嵌套视图；旧单机 JSON 与静态 PNG 入口已下线（`JSON` / `静态图` 按钮隐藏，仅服务端调试接口保留）。
 - **023 嵌套视图**：`mode=multism`，读 `export/story/state_graph_023_multism.json`。
   根视图默认同屏显示 **根机 M1 + 主事件机 M4**；双击 `4 事件开始`（M1.4）可聚焦 **M4 主事件**，
   `← 返回外层` / ESC 回同屏；工具栏 **`全部机`** 看 7 个 State Machine 总览。M4 在 JSON 里是
   `parent=M1`、`parent_state=4` 的完整子机，不是 M1 的普通节点。
+  根视图只显示根机 + 主事件机，**隐藏的子机（如 050 的 M2/M3）连同它们的“M2 在 M1.0 内执行”说明一起收起，
+  并把下方的机整体上移**，不会留下空白段；点 `全部机` 恢复原布局。
 - **版本口径**：`sm_050.png` 图上写的是 **17 states / 21 edges**，是旧版静态图；
-  JSON 是 **25 边 + 3 监视器**，两者不是同一版。050 默认永远走 JSON，静态图只在 JSON 缺失的兜底路径出现。
+  JSON 是 **25 边 + 3 监视器**，两者不是同一版。050 默认走**嵌套**；旧单机 JSON 只在服务端 `mode=json`
+  调试路径保留，页面上的 `mode=json` 深链会被转到嵌套视图。
 - 深链：`#graph?beat=beat_injured_rider&node=0&q=医生&fit=1`
   （`node` 选中节点、`q` 填搜索、`fit=1` 进页面即适应窗口）。
 
@@ -172,10 +174,63 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
   `python -X utf8 tools\rdr2_state_graph_023.py --check`（只校验）/
   不带参数（写 JSON）；`python -X utf8 tools\rdr2_state_diagram_023.py --check` 校验静态兜底图。
 
+### 2.4 台词一览（2026-12-02 新增）
+
+- 跟着**当前选中事件**走，和「脚本解读 / 状态机」平行；工具栏有同一套事件清单选择器、`‹ ›`、搜索和筛选。
+- 一行 = 脚本里一次说话函数调用（`beat_speech_callsites` 口径）。列：行号 / 归属（主角·NPC·参数）/
+  中文字幕 / 英文字幕 / 台词名 / 语音（bank#stream）/ 语境 / **说话人 / 角色** / 函数 / 来源。
+- **说话人 / 角色**：全部 116 事件都有可读标签，分三档：
+  1. **人工**：050 伤者·医生·玩家；025 瓦伦丁女子·警长·玩家；023 凶手·被害者·玩家；
+  2. **语音名**：从源码 `AUDIO::SET_AMBIENT_VOICE_NAME` 字面量取模型/音色，映射成类别
+     （如 111 马车威胁的 `牧场帮`、`平民`、`志愿者`，见 `_scratch/speech_coverage/build_roles.py`）；
+  3. **序号**：没有语音名的事件按 NPC 出现顺序编号 `NPC 1…`，标签带「序号」，只表示“不是同一个人”。
+  第二行淡色显示原始表达式（`uLocal_860[0]`）。
+- **播放**：语音列每行一个 `▶`，服务端按调用点解码该条语音（优先 AWC 文件 + 流号现场解码，
+  其次 yldb key 的精确音频），播完自动复位；再点同一行可暂停。
+- **状态机节点**：按源码 `case` 段包含关系算——调用行落在某机的 case 段内就标 `M8.2 翻脸…`；
+  helper 里的调用会列出所有调用它的状态（第一个最内层，`+N` 是其余候选，悬浮看全，`（调用）` 表示经调用图上溯）。
+  拿不到节点的标 `—`（全量 0.7%）。数据 `_scratch/speech_coverage/node_map.json`，生成器 `build_node_map.py`。
+- 侧栏：调用点、可定名、主角、NPC、有语音、有中文字幕 六个计数 + 语音/字幕两条覆盖条 + 来源计数。
+- 交互：点**行号**跳到脚本 tab 对应行（`#script?beat=…`，iframe 带 `line=`）；点一行展开详情
+  （分支、语音参数、全部候选台词名、语音行名、语音包、字幕键、相似度、分类）；再点收起。
+- 筛选：全部 / 主角 / NPC / 有字幕 / 无字幕 / 有音频；搜索支持台词名、中文、英文、函数名、行号。`[` `]` 换事件。
+- 口径：
+  - **分母 = 可定名调用**（解析器能静态解析出 speech name 的调用）。
+  - 名字由 `func_180(…)` 这类运行期选择器/枚举、或 `func_338("…")` 这类条件拼接构造器决定的调用仍计入「调用点」，
+    台词名列显示源码表达式（未定名），**不进**字幕/语音分母。
+  - 来源四档：`逐条实证`（050/025/023，ASR 逐条对 yldb）> `映射直出`（`dialogue_audio_exact` 精确映射）
+    > `PEDS 映射` > `ASR 补匹配`（2026-12-02 对 S_RE 流新跑 Whisper 后匹配）。
+- 数据：`export/story/speech_by_beat.json`（2.36 MB，116 事件 / 5,604 调用点），
+  由 `_scratch/speech_coverage/export_web.py` 从 `coverage2.json` 生成。
+- 深链：`#speech?beat=beat_bear_trap&f=zh&q=熊`（`f` = 筛选、`q` = 搜索）。
+- 具体数字与证据等级见工作簿 `大镖客2随机事件分析/03_成品/RDR2随机事件_台词调用与字幕语音覆盖.xlsx`
+  （同源数据，口径一致）。
+
+### 2.5 节点表演面板（2026-12-02）
+
+- 状态机 tab **单击任意节点** → 右侧展开面板（点其他节点更新；`×` / `ESC` / 点画布空白关闭）。
+  面板是**右侧独立一列**，打开时画布自动缩窄并重新适配，不覆盖节点；画布任意位置（包括从节点上开始）
+  都能拖动平移，拖动超过 3px 不会误触节点点击。**116 个事件现在全部走多状态机视图**；旧单机 JSON 入口已下线——即使旧深链带 `mode=json`，也会转到嵌套视图。
+  服务端仍保留 `mode=json` 供调试，单机 JSON 的节点 id 与多状态机按重合度对上
+  （050/023→`M4`），面板里仍显示 `M4.1` 这样的机.节点编号。
+- 三块内容：
+  1. **台词**：该状态映射到的调用点（来自台词一览的节点归属），带角色、中文/英文、`▶` 播放；
+     未定名的显示源码表达式，不冒充字幕。
+  2. **表演 / 动作**：扫描该 `case` 段以及被它调用的 helper（最多 3 层）里的 `TASK_*` / `PLAY_*ANIM*` 调用；
+     **主文案优先用阅读器的逐行解析注释**（`export/script_viewer/data/<beat>.js` 的 `notes`，
+     如 L7268 →“系统让他转头看向对方，保持 7.5 秒”），没有注释才退回 API 中文名 + 一句解释；
+     **参数里的实体换成角色名/变量别名**（`uLocal_860[0]`→伤者（骑手）、`Global_35`→玩家）；
+     `TASK_PLAY_ANIM` 这类还会把 dict/clip 变量回溯到源码赋值，显示**实际动画名**
+     （如 `script_re@injured_rider / idle_01`），不再只写“播放动画”。
+     原始 `TASK_*` 与小字参数只作核对用，不再当主文案。未收录的 API 按英文名直译并标“未人工释义”。
+  3. **节点说明**：状态机 JSON 的 `details`（人写的演出步骤）。
+- 接口：`GET /api/graph/node?beat=<beat>&m=<M8>&n=<2>`。
+- 口径：动作是**静态扫描**，不是运行时回放；只算该节点 case 段及其 callee，别的事件机/全局工具里的 TASK 不会混进来。
+
 ## 3. 统一布局
 
-- 一个 `header.appbar`：品牌「RDR2 随机事件工坊 / RANDOM EVENT STUDIO」+ 三 tab + 右侧全局统计；
-  三个 tab 共用同一套 `:root` 颜色/字体/圆角/边框。
+- 一个 `header.appbar`：品牌「RDR2 随机事件工坊 / RANDOM EVENT STUDIO」+ 四 tab + 右侧全局统计；
+  四个 tab 共用同一套 `:root` 颜色/字体/圆角/边框。
 - 每个 tab 都是 `toolbar（48px）+ pane-body`；有侧栏的 tab 统一 300px 宽、同一底色/边框。
 - 脚本 tab 内层 iframe 的二次工具栏高 40px、与外壳同色，不出现第二个品牌标题。
 - 状态机 JSON 图是深色主题 SVG；静态 PNG 兜底保留纸色（作为「成品图」文档，而不是切回旧 viewer 的亮色页面）。
@@ -188,6 +243,8 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 | `GET /api/health` | 事件数 / yldb / OCR / banks / task banks / 音频 / JSON 图 / 静态图 / shell 哈希 |
 | `GET /api/events` | 116 事件（含 `has_json` / `has_png` / 行数 / 人工条数）+ 3 工具脚本 |
 | `GET /api/graph?beat=` | `mode=json`（050/023，带 `data` + `svg`）/ `mode=png`（114 个）/ `mode=none`（工具脚本） |
+| `GET /api/speech?beat=` | 台词一览：该事件的 计数（total/named/player/npc/param/audio_stream/zh/…）+ 角色表 + 逐调用点（2026-12-02） |
+| `GET /api/speech/audio?beat=&i=` | 按调用点解码语音：AWC 文件+流号 / yldb key 精确音频；返回 `/audio/*.wav` |
 | `GET /api/dialogue/search?q=&bank=&exact=&source=&limit=` | 台词检索 |
 | `GET /api/dialogue/stats` / `/api/dialogue/audio` | 索引统计 / 音频定位 |
 | `GET /script/*` | 阅读器静态（`index.html`、`manifest.js`、`data/*.js`） |
@@ -205,6 +262,7 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 | 023 状态机 JSON | `export/story/state_graph_023.json` | `tools/rdr2_state_graph_023.py` 从源码生成；12 状态 / 13 边 |
 | 状态机 SVG | `_scratch/.../fig_6_10_rules_dark.svg` | 050 的 `rdr2_state_graph.py --theme dark` 产物；023 由服务端按 JSON 现渲染 |
 | 静态状态图 | `大镖客2随机事件分析/03_成品/状态图/sm_001..116.png` | 成品图，116/116；050/023 只作兜底 |
+| 台词一览 | `export/story/speech_by_beat.json` | 116 事件 / 5,604 调用点 / 每事件计数；服务端按 mtime 缓存，**不是** `_scratch` 依赖 |
 
 ## 6. 已知边界
 
@@ -216,6 +274,10 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 5. 静态图 `sm_050.png` 是旧版 21 边口径，不要和 JSON 的 25 边混用；
    `sm_023.png` 已按 12 状态 / 13 边重绘，但工作台 023 默认走 JSON，静态图只作兜底/存档。
 6. 工作台没有把 116 个事件的 data JS 预加载；首屏只加载当前 beat。
+7. 台词一览的**字幕/语音覆盖率按「可定名调用」算**；运行期定名的调用只进「调用点」计数。
+   全量 5,604 调用点里 1,623 个是运行期定名（名字由 `func_338("ILO_POS_ALT")` 这类条件字符串拼接器、
+   或 `func_180(73)` 这类嵌套 if 选择器在运行时决定），所以这些事件的覆盖率分母会明显小于「调用点」。
+   台词名一栏显示源码表达式；可用「未定名」筛选。
 
 ### 6.1 旧入口保留（不冲突）
 
@@ -246,6 +308,8 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 
 修改：
 
+- `tools/rdr2_event_studio.py`（2026-12-02：新增 `/api/speech` + `speech_payload`）
+- `tools/rdr2_event_studio_shell.html`（2026-12-02：新增「台词一览」tab 与表格/筛选/详情/跳行）
 - `tools/rdr2_script_viewer_shell.html`（`?embed=1` + `postMessage`）
 - `tools/README.md`（登记 4 个新文件）
 - `docs/任务与剧情/RDR2_随机事件分析_总览与交付.md`（新增工作台一节）
