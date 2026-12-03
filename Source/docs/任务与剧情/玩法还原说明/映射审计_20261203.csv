@@ -1,0 +1,145 @@
+﻿page,title,mapped,mapped_cn,status,evidence,ocr_hits,ocr_lines,note
+2,1.走失的猎人,beat_lost_friend,失踪的朋友,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,25,OCR“在区域搜寻失踪的朋友”；标题“走失的猎人”是同一求助事件
+3,2.中毒者,beat_poisoned,中毒者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,12,标题“中毒者”，OCR 误食粉花植物
+4,3.植物学家,beat_friendly_outdoorsman,友善的户外人,OK-OCR,OCR 台词命中 mapped >=2,4,10,OCR 逐句命中 friendly_outdoorsman：“看看这个，我的朋友！烟草。”
+5,4.拯救人质,beat_hostage_rescue,解救人质,OK-OCR,OCR 台词命中 mapped >=2,2,23,标题“拯救人质”，OCR 农舍绑架
+6,5.营地中伏,beat_campfire_ambush,篝火伏击,OK-OCR,OCR 台词命中 mapped >=2,3,9,标题“营地中伏”，OCR 火堆旁抢劫
+7,6.营地警告,beat_gang_camp_reminder,回营地提醒,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,0,标题“营地警告”；无 OCR
+8,7.营地攻击,beat_player_camp_attack,营地遇袭,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,4,标题“营地攻击”，OCR“我们警告过你别再出现在我们的地盘上”
+9,8.营地的酒醉人,beat_drunk_camp,营地醉汉,OK-OCR,OCR 台词命中 mapped >=2,3,28,标题“营地的酒醉人”，OCR 火堆旁要威士忌
+10,9.驿站马车被劫,beat_coach_robbery,马车抢劫,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,9,标题“驿站马车被劫”，OCR 撬保险箱
+11,10.迎新仪式,beat_rally,集会,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,0,标题“迎新仪式”=集会入会；无 OCR
+12,11.仪式准备,beat_rally_setup,集会准备,OK-OCR,OCR 台词命中 mapped >=2,3,9,OCR“你们到底想不想开这次集会了？”
+13,12.仪式争执,beat_rally_dispute,集会争执,OK-OCR,OCR 台词命中 mapped >=2,4,11,OCR 逐句命中 rally_dispute：“这里连个鬼影都没有”
+14,13.野兽袭击,beat_animal_mauling,野兽撕咬,OK-OCR,OCR 台词命中 mapped >=2,4,13,OCR 逐句命中 animal_mauling：“哦，天哪。不，不要啊！”
+15,14.野兽袭击2,beat_animal_attack,野兽袭击,OK-SOURCE,OCR 西班牙语“该死的美洲狮”；001 有 A_C_COUGAR_01，002 只有 A_C_WOLF,0,3,修正：002 野兽撕咬 → 001 野兽袭击；OCR 西班牙语“该死的美洲狮”；001 有 A_C_COUGAR_01，002 只有 A_C_WOLF
+16,15.野兽围攻,beat_animal_attack,野兽袭击,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,6,OCR“我不想被狼咬死”命中 animal_attack
+17,16.寻宝人,beat_treasure_hunter,寻宝人,OK-OCR,OCR 台词命中 mapped >=2,2,44,标题“寻宝人”，OCR 卖藏宝图
+18,17.寻宝人2,beat_treasure_hunter,寻宝人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“寻宝人2”，OCR 藏宝图骗子；同事件第二段
+19,18.陷阱-莫弗里,beat_booby_trap,诡雷陷阱,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,7,“陷阱-莫弗里”，OCR“这一片山头里的一切都是我们的”
+20,19.陷阱-瓜马岛,beat_booby_trap,诡雷陷阱,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“陷阱-瓜马岛”，OCR 西班牙语；同族地区变体
+21,20.闲逛警告-奥德里斯科帮,,,UNKNOWN,未对上 116 随机事件,0,3,“闲逛警告-奥德里斯科帮”是荒野警告，不是 064 镇上遭遇（064 有“这个镇上”/Ambient Avoidance Town）；待核
+22,21.腿被捕兽夹夹住,beat_bear_trap,捕兽夹,OK-OCR,OCR 台词命中 mapped >=2,4,14,标题“腿被捕兽夹夹住”，OCR 逐句命中 bear_trap
+23,22.抢马人,beat_approach,陌生人搭话,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,9,“抢马人一几率为真为假”，OCR“我们就不用客套了吧”命中 RE_AP_MTN_V1_SMALL_TALK（003 陌生人搭话/抢马），不是 096 受困骑手
+24,23.淘金者,beat_gold_panner,淘金者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,16,标题“淘金者”，OCR 淘金
+25,24.逃跑的入侵者,beat_fleeing_trespasser,逃跑的入侵者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,8,标题“逃跑的入侵者”，OCR 布雷斯韦特家族
+26,25.损坏的马车,beat_crashed_wagon,损坏的马车,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,11,标题“损坏的马车”，OCR 路中间石头
+27,26.搜刮尸体的人,beat_outlaw_looter,搜刮尸体的亡命徒,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,4,标题“搜刮尸体的人”，OCR 滚开
+28,27.受重伤的人,beat_injured_rider,截肢男,OK-OCR,OCR 台词命中 mapped >=2,16,19,标题“受重伤的人”，OCR 13 句命中 injured_rider
+29,28.士兵追杀逃犯,beat_fussar_chase,福萨追击,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,7,“士兵追杀逃犯”，OCR 西班牙语军队、不论死活；判为瓜马福萨追击
+30,29.尸体中活着的女人-莫弗里,beat_corpse_cart,清理尸体的人,OK-SOURCE,OCR 两兄弟“她一直叫唤就没法走”；019 尸体板车,0,6,修正：108 受困的女人 → 019 清理尸体的人；OCR 两兄弟“她一直叫唤就没法走”；019 尸体板车
+31,30.神枪手对决,beat_sharp_shooter,神枪手,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,23,标题“神枪手对决”，OCR 射瓶子比赛
+32,31.神枪手对决2,beat_sharp_shooter,神枪手,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,10,OCR“就和上次一样，比谁射中的瓶子多”“就位拔枪”=打瓶子复赛，属 090；不是 032 吹牛决斗
+33,32.上锁的保险箱,beat_locked_safe,上锁的保险箱,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,4,标题“上锁的保险箱”，OCR 锤子开保险箱
+34,33.赏金猎人,beat_bounty_transport,押送赏金犯,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,11,标题“赏金猎人”，OCR 押送犯人的马车
+35,34.赛马,beat_horse_race,赛马,OK-OCR,OCR 台词命中 mapped >=2,4,6,标题“赛马”，OCR 4 句命中 horse_race
+36,35.仍石头的男孩,beat_skipping_stones,打水漂,OK-OCR,OCR 台词命中 mapped >=2,2,16,OCR“莉莉梅”逐句命中 skipping_stones；标题“仍石头的男孩”是打水漂误写
+37,36.囚犯逃跑,beat_chain_gang,囚犯劳役队,OK-OCR,OCR 台词命中 mapped >=2,5,11,OCR“我不敢相信那样都行”等逐句命中 chain_gang（逃犯片段）
+38,37.桥伏击,,,UNKNOWN,未对上 116 随机事件,0,3,“桥伏击”是桥梁/道路伏击，不是 068 屋内 saloon 遭遇；116 里无明确对应
+39,38.抛尸喂鳄鱼-夜行人,beat_dead_bodies,抛尸现场,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“抛尸喂鳄鱼-夜行人”=夜行人抛尸现场
+40,39.女人陷阱,,,UNKNOWN,未对上 116 随机事件,0,4,“女人陷阱”，OCR 女人呼救后“把手举起来”；候选 slum_ambush，未定；不是 021 后巷伏击
+41,40.虐待俘虏,beat_torturing_captive,虐待俘虏,OK-OCR,OCR 台词命中 mapped >=2,6,9,标题“虐待俘虏”，OCR 逐句命中 torturing_captive
+42,41.酿造私酒,beat_moonshine_camp,私酒营地,OK-OCR,OCR 台词命中 mapped >=2,9,20,标题“酿造私酒”，OCR 逐句命中 moonshine_camp
+43,42.莫弗里袭击营地,beat_player_camp_attack,营地遇袭,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,2,“莫弗里袭击营地”，OCR 仅两句；判为营地遇袭的帮派变体
+44,43.陌生女子,beat_player_camp_stranger,营地陌生人,OK-OCR,OCR 台词命中 mapped >=2,5,20,OCR 女人烤火、迷路两天，逐句命中 player_camp_stranger
+45,44.迷路的人,beat_lost_man,迷路的人,OK-OCR,OCR 台词命中 mapped >=2,2,46,标题“迷路的人”，OCR 带去草莓镇
+46,45.盲人先知,beat_disabled_beggar,残疾乞丐,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“盲人先知”=盲人乞丐
+47,46.马上掉落的人,beat_injured_rider,截肢男,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,1,“马上掉落的人”，OCR 为空；同一事件坠马变体
+48,47.马车囚犯-草莓镇女人,beat_prison_wagon,囚车,OK-OCR,OCR 台词命中 mapped >=2,8,19,“马车囚犯-草莓镇女人”，OCR 逐句命中 prison_wagon
+49,48.马车囚犯2-瓦伦丁医生,beat_prison_wagon,囚车,OK-OCR,OCR 台词命中 mapped >=2,3,11,“马车囚犯2-瓦伦丁医生”，同事件第二段
+50,49.马车抢劫-拉雷米帮,beat_coach_robbery,马车抢劫,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,4,“马车抢劫-拉雷米帮”，OCR 拦车
+51,50.马车抢劫,beat_wagon_threat,马车威胁,OK-OCR,OCR 台词命中 mapped >=2,2,10,OCR“快走开！我们在谈正事”逐句命中 wagon_threat
+52,51.路见不平,beat_kidnap_victim,绑架受害者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,9,“路见不平”，OCR 女人被架在马上、卸下陌生人；逐句命中 kidnap_victim
+53,52.猎熊人,beat_hunter,猎人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,6,标题“猎熊人”，OCR 追踪猎物
+54,53.猎狼人,beat_hunter,猎人,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,4,“猎狼人”，OCR“一枪致命”；同 hunter 变体
+55,54.狼孩,beat_wild_man,野人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,1,标题“狼孩”=野人
+56,55.拦路抢劫,beat_foot_robbery,拦路抢劫,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,4,标题“拦路抢劫”，OCR 站住
+57,56.莱默恩火车抢劫,beat_train_holdup,火车抢劫,OK-OCR,OCR 台词命中 mapped >=2,3,6,标题“莱默恩火车抢劫”，OCR 3 句命中 train_holdup
+58,57.拉雷米帮杀牛,beat_laramie_gang_rustling,拉雷米帮偷牛,OK-OCR,OCR 台词命中 mapped >=2,2,5,标题“拉雷米帮杀牛”，OCR 逐句命中
+59,58.快枪手决斗,beat_duel_winner,决斗胜者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“快枪手决斗”，OCR“谁还想试试？”；判为决斗胜者后续
+60,59.哭泣的女人,beat_town_widow,城镇寡妇,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“哭泣的女人”=城镇寡妇
+61,60.解救比尔,beat_posse_breakout,帮派解围,OK-OCR,OCR 台词命中 mapped >=2,26,31,OCR 逐句命中 posse_breakout：“亚瑟，他们抓住了比尔。”
+62,61.解救帮派成员（奥德里斯科帮）,beat_outlaw_transport,押解亡命徒,OK-OCR,OCR 台词命中 mapped >=2,2,15,OCR“太好了！我自由了”逐句命中 outlaw_transport
+63,62.交易出错（黑吃黑）,beat_arms_deal,军火交易,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,8,标题“交易出错（黑吃黑）”=军火交易
+64,63.货物打劫,beat_checkpoint,路卡拦截,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,8,OCR“天呐！幸好我不是目标”逐句命中 checkpoint（路卡查货）
+65,64.护花使者（困在马下的女人）,beat_trapped_woman,受困的女人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,41,“护花使者（困在马下的女人）”，OCR 抬马
+66,65.护花使者2,beat_trapped_woman,受困的女人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,53,“护花使者2”，同事件送回家变体
+67,66.湖中抛尸,beat_boat_attack,小船遇袭,OK-OCR,OCR 台词命中 mapped >=2,5,8,“湖中抛尸”，OCR 4 句逐句命中 boat_attack（船上抛尸）
+68,67.黑人情侣遭袭--剥皮帮,beat_wealthy_couple,富有情侣,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,9,“黑人情侣遭袭-剥皮帮”=富有情侣被劫
+69,68.疯狂的传教士,,,UNKNOWN,未对上 116 随机事件,0,13,“疯狂的传教士”是街头疯子/传教士 ambient，不是 110 沼泽女人呼救；110 源码是沼泽帮诱饵
+70,69.焚尸人,beat_burning_bodies,焚尸,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,标题“焚尸人”=焚尸
+71,70.钓鱼游泳的人,beat_naked_swimmer,裸泳者,OK-OCR,OCR 台词命中 mapped >=2,6,11,“钓鱼游泳的人”，OCR 4 句逐句命中 naked_swimmer
+72,71.道中埋伏(原奥德里斯科帮),,,UNKNOWN,未对上 116 随机事件,0,2,“道中埋伏(原奥德里斯科帮)”是道路埋伏，不是 064 镇上遭遇；原表按帮派拦路猜的
+73,72.道中埋伏(夜行人)恐怖,beat_stalking_shadows,暗影尾随,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,1,“道中埋伏(夜行人)恐怖”；无 OCR，候选 dead_bodies
+74,73.道中埋伏(哮狼帮打劫),beat_del_lobo_posse,哮狼帮,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“道中埋伏(哮狼帮打劫)”，OCR 西班牙语打劫
+75,74.道中埋伏(莫弗里帮打劫-悬吊的死者),beat_wilderness_hanging,荒野绞刑,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,1,“道中埋伏(莫弗里帮打劫-悬吊的死者)”
+76,75.道中埋伏(莫弗里帮打劫),beat_traffic_attack,拦路袭击,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“道中埋伏(莫弗里帮打劫)”，OCR 假意帮忙后追杀
+77,76.道中埋伏(拉雷米帮),beat_traffic_attack,拦路袭击,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,5,“道中埋伏(拉雷米帮)”，OCR“现在你死定了”逐句命中
+78,77.道中埋伏(剥皮帮打劫),beat_savage_fight,剥皮帮火拼,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“道中埋伏(剥皮帮打劫)”，OCR“干掉他，小伙子们”
+79,78.道中埋伏(奥德里斯科帮),,,UNKNOWN,未对上 116 随机事件,0,1,“道中埋伏(奥德里斯科帮)”是道路埋伏，不是 064 镇上遭遇；原表按帮派拦路猜的
+80,79.带脚镣的囚犯,beat_lone_prisoner,落单的囚犯,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,16,“带脚镣的囚犯”，OCR 单人脚镣、开锁、报恩；判落单的囚犯（非劳役队）
+81,80.处决,beat_executions,处决,OK-OCR,OCR 台词命中 mapped >=2,3,4,标题“处决”，OCR 逐句命中 executions
+82,81.吃瓜群众,,,UNKNOWN,“吃瓜群众”是崖下尸体围观，不是 024 殡葬人,0,4,修正：024 抛尸现场 → unknown；“吃瓜群众”是崖下尸体围观，不是 024 殡葬人
+83,82.残忍的夜行人,beat_stalking_shadows,暗影尾随,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,1,“残忍的夜行人”；无 OCR，候选 dead_bodies
+84,83.袭击准备,beat_savage_warning,剥皮帮警告,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,2,“袭击准备”，OCR 一句威胁；候选 savage_warning
+85,84.不幸的骑士(逃跑的马),beat_spooked_horse,受惊的马,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,19,“不幸的骑士(逃跑的马)”，OCR 将马归还
+86,85.不幸的骑士(马踢主人),beat_spooked_horse,受惊的马,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,11,“不幸的骑士(马踢主人)”，同事件变体
+87,86.剥皮帮袭击营地,beat_savage_aftermath,剥皮帮残局,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,13,OCR“没事了……他们都走了。现在好好睡上一觉吧”逐句命中 savage_aftermath
+88,87.被蛇咬的人-吸出毒液,beat_people_in_need_snake_bite,被蛇咬的人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,11,“被蛇咬的人-吸出毒液”
+89,88.被蛇咬的人,beat_people_in_need_snake_bite,被蛇咬的人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,12,“被蛇咬的人”，同事件给药变体
+90,89.被残害的马车和车夫--剥皮帮,beat_savage_wagon,剥皮帮马车,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“被残害的马车和车夫-剥皮帮”
+91,90.被绑在树上的尸体,beat_wilderness_hanging,荒野绞刑,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,2,“被绑在树上的尸体”=荒野绞刑
+92,91.绑架女人-莫弗里帮,beat_inbred_kidnap,近亲家族绑架,OK-OCR,OCR 台词命中 mapped >=2,16,22,OCR“我住在范霍恩”逐句命中 inbred_kidnap（莫弗里近亲绑架）
+93,92.“傻吃猛涨”手册,,,UNKNOWN,未对上 116 随机事件,0,27,“傻吃猛涨”是卖书骗子（五十美元一本/成为富翁），不是 045 草药师营地；045 无视频
+94,93.帮派威胁-莱默恩掠夺者,beat_lemoyne_town_encounter,莱莫恩城镇遭遇,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“帮派威胁-莱默恩掠夺者”，OCR 滚出城镇
+95,94.帮修士一把--支线任务,,,UNKNOWN,未对上 116 随机事件,0,78,“帮修士一把—支线任务”，非 116 随机事件
+96,95被打劫的百姓-奥德里斯科帮,beat_foot_robbery,拦路抢劫,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,7,“被打劫的百姓-奥德里斯科帮”，OCR 救人后道谢
+97,96.追债人,beat_dark_alley_stabber,暗巷捅人,OK-OCR,OCR 台词命中 mapped >=2,3,9,“追债人”，OCR“对，继续跑！”“圣丹尼斯滋生罪恶。未来没救了”逐句命中 023 暗巷捅人
+98,97.被欺压的百姓-莱默恩掠夺者,beat_lemoyne_town_encounter,莱莫恩城镇遭遇,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,11,“被欺压的百姓-莱默恩掠夺者”，OCR 南方佬争执
+99,98.被小孩子嘲讽下套,beat_taunting,小孩挑衅,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“被小孩子嘲讽下套”，OCR 小孩诱骗进埋伏；候选 slum_ambush
+100,99.勃朗特的手下,beat_bronte_patrol,勃朗特巡逻队,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“勃朗特的手下”
+101,100.不认识路的酒鬼,beat_lost_drunk,迷路的醉汉,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,10,“不认识路的酒鬼”，OCR 问火车站
+102,101.草莓镇镇长,,,UNKNOWN,未对上 116 随机事件,0,19,“草莓镇镇长”是镇长欢迎演讲/环境台词，不是 102 街头骂阵；非事件或 116 之外
+103,102.单挑醉鬼,beat_drunk_dueler,单挑醉鬼,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“单挑醉鬼”，OCR 决斗 UI
+104,103.悼念死去的人,beat_town_burial,城镇葬礼,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,3,“悼念死去的人”，OCR 议论新闻；判城镇葬礼变体
+105,104.丢失的狗狗,beat_lost_dog,走失的狗,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,17,“丢失的狗狗”，OCR 逐句命中 lost_dog
+106,105.夫妻吵架,beat_domestic_dispute,夫妻吵架,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,13,“夫妻吵架”，OCR 矿工/扒手争吵
+107,106.公开处刑-圣丹尼斯奥德里斯科帮,beat_public_hanging,公开绞刑,OK-OCR,OCR 台词命中 mapped >=2,3,15,“公开处刑-圣丹尼斯奥德里斯科帮”
+108,107.公开处刑-瓦伦丁失足女或施暴人,beat_public_hanging,公开绞刑,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,16,“公开处刑-瓦伦丁失足女或施暴人”，同事件变体
+109,108好人好报-蛇咬,beat_consequence,善有善报,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,18,“好人好报-蛇咬”，OCR 枪械铺报恩；=善有善报
+110,109.好人好报--陷阱夹,beat_consequence,善有善报,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,17,“好人好报-陷阱夹”，同事件陷阱夹变体
+111,110.后巷行凶抢劫,beat_dark_alley_ambush,后巷伏击,OK-OCR,OCR 台词命中 mapped >=2,4,10,“后巷行凶抢劫”，OCR 4 句逐句命中 dark_alley_ambush
+112,111.假药风波,beat_on_the_run,逃跑的骗子,OK-OCR,OCR 台词命中 mapped >=2,8,35,“假药风波”，OCR 追骗子；逐句命中 on_the_run，但标题像支线
+113,112.警察当场枪决犯人,beat_police_chase,警察追捕,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,21,“警察当场枪决犯人”，OCR 警长审哮狼帮
+114,113.警察抓小偷,,,UNKNOWN,未对上 116 随机事件,0,4,“警察抓小偷”是旁观警察抓偷苹果的小偷，不是 071 玩家被扒；071 源码只有 RE_PICKPOCKET 小偷，没有警察模型
+115,114.酒吧威胁-莱默恩掠夺者,beat_intimidation_tactics,酒吧威胁,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“酒吧威胁-莱默恩掠夺者”
+116,115.举家出逃,beat_fleeing_family,举家出逃,OK-OCR,OCR 台词命中 mapped >=2,9,14,“举家出逃”，OCR 4 句逐句命中 fleeing_family
+117,116.莱默恩掠夺者放火,beat_town_trouble,城镇骚乱,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“莱默恩掠夺者放火”，OCR 烧联邦前哨；候选 burning_bodies
+118,117.旅馆抢劫,beat_town_robbery,城镇抢劫,OK-OCR,OCR 台词命中 mapped >=2,11,19,“旅馆抢劫”，OCR 11 句逐句命中 town_robbery
+119,118.牧师,,,UNKNOWN,未对上 116 随机事件,0,8,“牧师”是街头布道 ambient，不是 110 沼泽女人呼救；110 源码是沼泽帮诱饵
+120,119.男子打中自己的腿--炫耀新枪,beat_show_off,炫耀枪法,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,12,“男子打中自己的腿-炫耀新枪”
+121,120.泼粪便,beat_piss_pot,泼粪,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,5,“泼粪便”，OCR 新衣服被泼
+122,121.乞丐,beat_disabled_beggar,残疾乞丐,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,6,“乞丐”，OCR 讨硬币
+123,122.清理老鼠,beat_rat_infestation,鼠患,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,16,“清理老鼠”，OCR 酒馆鼠患
+124,123.清理尸体的人,beat_dead_bodies,抛尸现场,OK-OCR,OCR 台词命中 mapped >=2,6,10,OCR“这是霍乱，传播得很快”“后面还算宽吗”逐句命中 024 运尸车殡葬人；不是 019 的兄弟+女人
+125,124.情侣遭抢劫-几率遇到阿拉伯精英马,beat_wealthy_couple,富有情侣,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,0,“情侣遭抢劫-阿拉伯精英马”；无 OCR，按标题判
+126,125.偷窥-瓦伦丁1,beat_peeping_tom,偷窥者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,6,“偷窥-瓦伦丁1”
+127,126.偷窥-瓦伦丁2,beat_peeping_tom,偷窥者,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,6,“偷窥-瓦伦丁2”
+128,127.偷窥3-亚瑟专属-剧情第三章后触发,beat_peeping_tom,偷窥者,OK-OCR,OCR 台词命中 mapped >=2,2,8,“偷窥3-亚瑟专属”，OCR 逐句命中 peeping_tom
+129,128.瓦伦丁失足女连环杀人案,beat_dead_john,瓦伦丁女杀手,OK-OCR,OCR 台词命中 mapped >=2,14,19,“瓦伦丁失足女连环杀人案”，OCR 16 句命中 dead_john
+130,129.仙人跳,beat_slum_ambush,贫民窟伏击,OK-OCR,OCR 台词命中 mapped >=2,9,10,“仙人跳”，OCR“好姑娘。就是他。”逐句命中 slum_ambush
+131,130.小偷,beat_pickpocket,扒手,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“小偷”，OCR 西班牙语“钱都还给你了”=071 追回钱；玩家被扒/追赶线
+132,131.哮狼帮拿钱赎人,beat_bandito_breakout,匪徒劫囚,OK-OCR,OCR 台词命中 mapped >=2,2,16,“哮狼帮拿钱赎人”，OCR“别开枪”逐句命中 bandito_breakout
+133,132.哮狼帮骚扰城镇,beat_town_trouble,城镇骚乱,OK-OCR,OCR 台词命中 mapped >=2,4,5,“哮狼帮骚扰城镇”，OCR 4 句逐句命中 town_trouble
+134,133.亚瑟捐钱弄教堂,,,UNKNOWN,未对上 116 随机事件,0,7,“亚瑟捐钱弄教堂”，环境募捐，非 116 随机事件
+135,134.淹死女人-范霍恩,beat_drown_murder,淹死的女人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,7,“淹死女人-范霍恩”
+136,135.淹死女人-瓦伦丁施暴人,beat_drown_murder,淹死的女人,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“淹死女人-瓦伦丁施暴人”，同事件变体
+137,136.一群醉鬼,beat_rowdy_drunks,闹事醉鬼,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,7,“一群醉鬼”，OCR“最后一杯可真厉害”
+138,137.葬礼,beat_town_burial,城镇葬礼,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,0,“葬礼”，标题直接对应
+139,138.镇上寡妇指责亚瑟杀了她丈夫,beat_town_widow,城镇寡妇,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,9,“镇上寡妇指责亚瑟杀了她丈夫”，OCR 逐句命中 town_widow
+140,139.醉汉打架,beat_street_fight,街头斗殴,OK-SOURCE,标题 + 源码 intro/模型/anim（无 OCR 命中）,0,5,“醉汉打架”，OCR 抢酒
+141,140.神婆,,,UNKNOWN,未对上 116 随机事件,0,8,“神婆”是算命 ambient，不是 110 沼泽女人呼救；110 源码是沼泽帮诱饵
+142,141.妇女选举拉票,,,UNKNOWN,妇女选举拉票，不是 080 燃烧十字架集会,0,10,修正：080 集会 → unknown；妇女选举拉票，不是 080 燃烧十字架集会
+143,142.盲人乞丐,beat_disabled_beggar,残疾乞丐,OK-SOURCE,OCR 命中 1 条 + 标题/源码 intro,1,9,“盲人乞丐”，OCR 讨钱
+144,143.优生宣传,,,UNKNOWN,未对上 116 随机事件,0,36,“优生宣传”，街头布道；非 116 随机事件（或 voice 环境段）
+145,144.大叔遇到麻烦,,,UNKNOWN,“亚瑟，亚瑟！过来帮个忙”是营地角色/剧情线,0,9,修正：030 营地醉汉 → unknown；“亚瑟，亚瑟！过来帮个忙”是营地角色/剧情线

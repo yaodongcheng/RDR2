@@ -1,7 +1,7 @@
 ﻿no,cn,alias,en,type,beat,doc,graph,graph_status,dialogue_zh,dialogue_total,video,status
-001,野兽袭击,,Animal Attack,动物,beat_animal_attack,001_野兽袭击.md,state_graph_001_beat_animal_attack_multism.json,curated,20,47,P16,自动草案
-002,野兽撕咬,,Animal Mauling,动物,beat_animal_mauling,002_野兽撕咬.md,state_graph_002_beat_animal_mauling_multism.json,curated,12,26,P14/P15,人工补充
-003,陌生人搭话,,Approach,遭遇,beat_approach,003_陌生人搭话.md,state_graph_003_beat_approach_multism.json,curated,8,22,,自动草案
+001,野兽袭击,,Animal Attack,动物,beat_animal_attack,001_野兽袭击.md,state_graph_001_beat_animal_attack_multism.json,curated,20,47,P15/P16,人工补充
+002,野兽撕咬,,Animal Mauling,动物,beat_animal_mauling,002_野兽撕咬.md,state_graph_002_beat_animal_mauling_multism.json,curated,12,26,P14,人工补充
+003,陌生人搭话,,Approach,遭遇,beat_approach,003_陌生人搭话.md,state_graph_003_beat_approach_multism.json,curated,8,22,P23,自动草案
 004,军火交易,,Arms Deal,犯罪,beat_arms_deal,004_军火交易.md,state_graph_004_beat_arms_deal_multism.json,curated,13,14,P63,自动草案
 005,匪徒劫囚,,Bandito Breakout,救援,beat_bandito_breakout,005_匪徒劫囚.md,state_graph_005_beat_bandito_breakout_multism.json,curated,13,15,P132,自动草案
 006,匪徒行刑,,Bandito Execution,处刑,beat_bandito_execution,006_匪徒行刑.md,state_graph_006_beat_bandito_execution_multism.json,curated,8,14,,自动草案
@@ -17,18 +17,18 @@
 016,路卡拦截,,Checkpoint,犯罪,beat_checkpoint,016_路卡拦截.md,state_graph_016_beat_checkpoint_multism.json,curated,12,42,P64,自动草案
 017,马车抢劫,,Coach Robbery,抢劫,beat_coach_robbery,017_马车抢劫.md,state_graph_017_beat_coach_robbery_multism.json,curated,75,79,P10/P50,自动草案
 018,善有善报,好人好报,Consequence,犯罪,beat_consequence,018_善有善报.md,state_graph_018_beat_consequence_multism.json,curated,15,40,P109/P110,自动草案
-019,清理尸体的人,,Corpse Cart,犯罪,beat_corpse_cart,019_清理尸体的人.md,state_graph_019_beat_corpse_cart_multism.json,curated,39,47,,人工补充
+019,清理尸体的人,,Corpse Cart,犯罪,beat_corpse_cart,019_清理尸体的人.md,state_graph_019_beat_corpse_cart_multism.json,curated,39,47,P30,人工补充
 020,损坏的马车,,Crashed Wagon,救援,beat_crashed_wagon,020_损坏的马车.md,state_graph_020_beat_crashed_wagon_multism.json,curated,13,17,P26,自动草案
 021,后巷伏击,,Dark Alley Ambush,伏击,beat_dark_alley_ambush,021_后巷伏击.md,state_graph_021_beat_dark_alley_ambush_multism.json,curated,70,75,P111,人工补充
 022,后巷流浪汉,,Dark Alley Bum,遭遇,beat_dark_alley_bum,022_后巷流浪汉.md,state_graph_022_beat_dark_alley_bum_multism.json,curated,36,38,,自动草案
 023,暗巷捅人,后巷行刺,Dark Alley Stabber,犯罪,beat_dark_alley_stabber,023_暗巷捅人.md,state_graph_023_beat_dark_alley_stabber_multism.json,curated,39,43,P97,自动草案
-024,抛尸现场,,Dead Bodies,犯罪,beat_dead_bodies,024_抛尸现场.md,state_graph_024_beat_dead_bodies_multism.json,curated,53,58,P39/P124/P82,自动草案
+024,抛尸现场,,Dead Bodies,犯罪,beat_dead_bodies,024_抛尸现场.md,state_graph_024_beat_dead_bodies_multism.json,curated,53,58,P39/P124,人工补充
 025,瓦伦丁女杀手,死去的约翰；失足女连环杀人案,Dead John,犯罪,beat_dead_john,025_瓦伦丁女杀手.md,state_graph_025_multism.json,canonical,207,218,P129,自动草案
 026,哮狼帮,,Del Lobo Posse,犯罪,beat_del_lobo_posse,026_哮狼帮.md,state_graph_026_beat_del_lobo_posse_multism.json,curated,133,161,P74,自动草案
 027,残疾乞丐,,Disabled Beggar,遭遇,beat_disabled_beggar,027_残疾乞丐.md,state_graph_027_beat_disabled_beggar_multism.json,curated,67,68,P46/P122/P143,人工补充
 028,夫妻吵架,,Domestic Dispute,城镇,beat_domestic_dispute,028_夫妻吵架.md,state_graph_028_beat_domestic_dispute_multism.json,curated,27,29,P106,自动草案
 029,淹死的女人,,Drown Murder,救援,beat_drown_murder,029_淹死的女人.md,state_graph_029_beat_drown_murder_multism.json,curated,27,63,P135/P136,自动草案
-030,营地醉汉,,Drunk Camp,营地,beat_drunk_camp,030_营地醉汉.md,state_graph_030_beat_drunk_camp_multism.json,curated,4,10,P9/P145,自动草案
+030,营地醉汉,,Drunk Camp,营地,beat_drunk_camp,030_营地醉汉.md,state_graph_030_beat_drunk_camp_multism.json,curated,4,10,P9,人工补充
 031,单挑醉鬼,,Drunk Dueler,决斗,beat_drunk_dueler,031_单挑醉鬼.md,state_graph_031_beat_drunk_dueler_multism.json,curated,16,35,P103,自动草案
 032,吹牛决斗者,,Duel Boaster,决斗,beat_duel_boaster,032_吹牛决斗者.md,state_graph_032_beat_duel_boaster_multism.json,curated,37,47,,人工补充
 033,决斗胜者,,Duel Winner,决斗,beat_duel_winner,033_决斗胜者.md,state_graph_033_beat_duel_winner_multism.json,curated,17,63,P59,人工补充
@@ -62,23 +62,23 @@
 061,私酒营地,,Moonshine Camp,动物,beat_moonshine_camp,061_私酒营地.md,state_graph_061_beat_moonshine_camp_multism.json,curated,57,151,P42,自动草案
 062,篝火凶案,,Murder Campfire,营地,beat_murder_campfire,062_篝火凶案.md,state_graph_062_beat_murder_campfire_multism.json,curated,7,7,,自动草案
 063,裸泳者,,Naked Swimmer,遭遇,beat_naked_swimmer,063_裸泳者.md,state_graph_063_beat_naked_swimmer_multism.json,curated,47,58,P71,自动草案
-064,奥德里斯科帮遭遇,,Odriscoll Town Encounter,遭遇,beat_odriscoll_town_encounter,064_奥德里斯科帮遭遇.md,state_graph_064_beat_odriscoll_town_encounter_multism.json,curated,34,48,P21/P72/P79,自动草案
+064,奥德里斯科帮遭遇,,Odriscoll Town Encounter,遭遇,beat_odriscoll_town_encounter,064_奥德里斯科帮遭遇.md,state_graph_064_beat_odriscoll_town_encounter_multism.json,curated,34,48,,人工补充
 065,逃跑的骗子,,On The Run,追逐,beat_on_the_run,065_逃跑的骗子.md,state_graph_065_beat_on_the_run_multism.json,curated,47,49,P112,自动草案
 066,搜刮尸体的亡命徒,,Outlaw Looter,犯罪,beat_outlaw_looter,066_搜刮尸体的亡命徒.md,state_graph_066_beat_outlaw_looter_multism.json,curated,2,2,P27,自动草案
 067,押解亡命徒,,Outlaw Transport,救援,beat_outlaw_transport,067_押解亡命徒.md,state_graph_067_beat_outlaw_transport_multism.json,curated,11,54,P62,自动草案
-068,屋内伏击,,Parlor Ambush,伏击,beat_parlor_ambush,068_屋内伏击.md,state_graph_068_beat_parlor_ambush_multism.json,curated,35,37,P38,自动草案
+068,屋内伏击,,Parlor Ambush,伏击,beat_parlor_ambush,068_屋内伏击.md,state_graph_068_beat_parlor_ambush_multism.json,curated,35,37,,人工补充
 069,偷窥者,,Peeping Tom,城镇,beat_peeping_tom,069_偷窥者.md,state_graph_069_beat_peeping_tom_multism.json,curated,17,18,P126/P127/P128,自动草案
 070,被蛇咬的人,蛇咬,Beat People In Need Snake Bite,救援,beat_people_in_need_snake_bite,070_被蛇咬的人.md,state_graph_070_beat_people_in_need_snake_bite_multism.json,curated,11,74,P88/P89,自动草案
-071,扒手,,Pickpocket,犯罪,beat_pickpocket,071_扒手.md,state_graph_071_beat_pickpocket_multism.json,curated,0,21,P114/P131,自动草案
+071,扒手,,Pickpocket,犯罪,beat_pickpocket,071_扒手.md,state_graph_071_beat_pickpocket_multism.json,curated,0,21,P131,人工补充
 072,泼粪,,Piss Pot,城镇,beat_piss_pot,072_泼粪.md,state_graph_072_beat_piss_pot_multism.json,curated,15,18,P121,自动草案
 073,营地遇袭,,Player Camp Attack,营地,beat_player_camp_attack,073_营地遇袭.md,state_graph_073_beat_player_camp_attack_multism.json,curated,24,25,P8/P43,自动草案
 074,营地陌生人,,Player Camp Stranger,营地,beat_player_camp_stranger,074_营地陌生人.md,state_graph_074_beat_player_camp_stranger_multism.json,curated,25,26,P44,自动草案
 075,中毒者,,Beat Poisoned,救援,beat_poisoned,075_中毒者.md,state_graph_075_beat_poisoned_multism.json,curated,11,12,P3,自动草案
 076,警察追捕,,Police Chase,追逐,beat_police_chase,076_警察追捕.md,state_graph_076_beat_police_chase_multism.json,curated,27,30,P113,自动草案
 077,帮派解围,,Posse Breakout,救援,beat_posse_breakout,077_帮派解围.md,state_graph_077_beat_posse_breakout_multism.json,curated,95,107,P61,自动草案
-078,囚车,,Prison Wagon,救援,beat_prison_wagon,078_囚车.md,state_graph_078_beat_prison_wagon_multism.json,curated,65,77,P48/P49,自动草案
+078,囚车,,Prison Wagon,救援,beat_prison_wagon,078_囚车.md,state_graph_078_beat_prison_wagon_multism.json,curated,65,77,P48/P49,人工补充
 079,公开绞刑,,Public Hanging,处刑,beat_public_hanging,079_公开绞刑.md,state_graph_079_beat_public_hanging_multism.json,curated,185,352,P107/P108,自动草案
-080,集会,,Rally,城镇,beat_rally,080_集会.md,state_graph_080_beat_rally_multism.json,curated,53,68,P11/P142,自动草案
+080,集会,,Rally,城镇,beat_rally,080_集会.md,state_graph_080_beat_rally_multism.json,curated,53,68,P11,人工补充
 081,集会争执,,Rally Dispute,城镇,beat_rally_dispute,081_集会争执.md,state_graph_081_beat_rally_dispute_multism.json,curated,21,22,P13,自动草案
 082,集会准备,,Rally Setup,城镇,beat_rally_setup,082_集会准备.md,state_graph_082_beat_rally_setup_multism.json,curated,10,14,P12,自动草案
 083,鼠患,,Rat Infestation,动物,beat_rat_infestation,083_鼠患.md,state_graph_083_beat_rat_infestation_multism.json,curated,2,72,P123,自动草案
@@ -89,26 +89,26 @@
 088,剥皮帮马车,,Savage Wagon,运输,beat_savage_wagon,088_剥皮帮马车.md,state_graph_088_beat_savage_wagon_multism.json,curated,0,0,P90,自动草案
 089,剥皮帮警告,,Savage Warning,救援,beat_savage_warning,089_剥皮帮警告.md,state_graph_089_beat_savage_warning_multism.json,curated,0,0,P84,自动草案
 090,神枪手,,Sharp Shooter,决斗,beat_sharp_shooter,090_神枪手.md,state_graph_090_beat_sharp_shooter_multism.json,curated,4,11,P31/P32,自动草案
-091,炫耀枪法,,Show Off,城镇,beat_show_off,091_炫耀枪法.md,state_graph_091_beat_show_off_multism.json,curated,6,10,P120,自动草案
+091,炫耀枪法,,Show Off,城镇,beat_show_off,091_炫耀枪法.md,state_graph_091_beat_show_off_multism.json,curated,6,10,P120,人工补充
 092,打水漂,,Skipping Stones,城镇,beat_skipping_stones,092_打水漂.md,state_graph_092_beat_skipping_stones_multism.json,curated,38,41,P36,自动草案
 093,贫民窟伏击,,Slum Ambush,伏击,beat_slum_ambush,093_贫民窟伏击.md,state_graph_093_beat_slum_ambush_multism.json,curated,55,59,P130,自动草案
 094,受惊的马,,Spooked Horse,动物,beat_spooked_horse,094_受惊的马.md,state_graph_094_beat_spooked_horse_multism.json,curated,5,17,P85/P86,自动草案
 095,暗影尾随,,Stalking Shadows,追逐,beat_stalking_shadows,095_暗影尾随.md,state_graph_095_beat_stalking_shadows_multism.json,curated,8,13,P73/P83,自动草案
-096,受困的骑手,,Stranded Rider,救援,beat_stranded_rider,096_受困的骑手.md,state_graph_096_beat_stranded_rider_multism.json,curated,37,38,P23,自动草案
+096,受困的骑手,,Stranded Rider,救援,beat_stranded_rider,096_受困的骑手.md,state_graph_096_beat_stranded_rider_multism.json,curated,37,38,,人工补充
 097,街头斗殴,,Street Fight,城镇,beat_street_fight,097_街头斗殴.md,state_graph_097_beat_street_fight_multism.json,curated,7,21,P140,自动草案
 098,小孩挑衅,,Taunting,城镇,beat_taunting,098_小孩挑衅.md,state_graph_098_beat_taunting_multism.json,curated,3,12,P99,自动草案
 099,火炬游行,,Torch Procession,城镇,beat_torch_procession,099_火炬游行.md,state_graph_099_beat_torch_procession_multism.json,curated,0,26,,自动草案
 100,虐待俘虏,,Torturing Captive,犯罪,beat_torturing_captive,100_虐待俘虏.md,state_graph_100_beat_torturing_captive_multism.json,curated,77,78,P41,自动草案
 101,城镇葬礼,,Town Burial,城镇,beat_town_burial,101_城镇葬礼.md,state_graph_101_beat_town_burial_multism.json,curated,37,38,P138/P104,自动草案
-102,城镇对峙,,Town Confrontation,城镇,beat_town_confrontation,102_城镇对峙.md,state_graph_102_beat_town_confrontation_multism.json,curated,22,25,P102,自动草案
+102,城镇对峙,,Town Confrontation,城镇,beat_town_confrontation,102_城镇对峙.md,state_graph_102_beat_town_confrontation_multism.json,curated,22,25,,人工补充
 103,城镇抢劫,,Town Robbery,抢劫,beat_town_robbery,103_城镇抢劫.md,state_graph_103_beat_town_robbery_multism.json,curated,106,109,P118,自动草案
 104,城镇骚乱,,Town Trouble,城镇,beat_town_trouble,104_城镇骚乱.md,state_graph_104_beat_town_trouble_multism.json,curated,29,37,P133/P117,自动草案
-105,城镇寡妇,寡妇,Town Widow,城镇,beat_town_widow,105_城镇寡妇.md,state_graph_105_beat_town_widow_multism.json,curated,7,18,P60/P139,自动草案
+105,城镇寡妇,寡妇,Town Widow,城镇,beat_town_widow,105_城镇寡妇.md,state_graph_105_beat_town_widow_multism.json,curated,7,18,P60/P139,人工补充
 106,拦路袭击,,Traffic Attack,袭击,beat_traffic_attack,106_拦路袭击.md,state_graph_106_beat_traffic_attack_multism.json,curated,7,8,P77/P76,自动草案
 107,火车抢劫,,Train Holdup,抢劫,beat_train_holdup,107_火车抢劫.md,state_graph_107_beat_train_holdup_multism.json,curated,26,39,P57,自动草案
-108,受困的女人,,Trapped Woman,救援,beat_trapped_woman,108_受困的女人.md,state_graph_108_beat_trapped_woman_multism.json,curated,1,195,P30/P65/P66,自动草案
+108,受困的女人,,Trapped Woman,救援,beat_trapped_woman,108_受困的女人.md,state_graph_108_beat_trapped_woman_multism.json,curated,1,195,P65/P66,人工补充
 109,寻宝人,,Treasure Hunter,遭遇,beat_treasure_hunter,109_寻宝人.md,state_graph_109_beat_treasure_hunter_multism.json,curated,49,61,P17/P18,自动草案
-110,诡异人声,,Voice,城镇,beat_voice,110_诡异人声.md,state_graph_110_beat_voice_multism.json,curated,15,37,P69/P119/P141,自动草案
+110,诡异人声,,Voice,城镇,beat_voice,110_诡异人声.md,state_graph_110_beat_voice_multism.json,curated,15,37,,人工补充
 111,马车威胁,,Wagon Threat,运输,beat_wagon_threat,111_马车威胁.md,state_graph_111_beat_wagon_threat_multism.json,curated,36,56,P51,自动草案
 112,冲上岸的尸体,,Washed Ashore,救援,beat_washed_ashore,112_冲上岸的尸体.md,state_graph_112_beat_washed_ashore_multism.json,curated,1,1,,自动草案
 113,富有情侣,,Wealthy Couple,遭遇,beat_wealthy_couple,113_富有情侣.md,state_graph_113_beat_wealthy_couple_multism.json,curated,40,70,P68/P125,自动草案
