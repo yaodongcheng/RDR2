@@ -16,6 +16,7 @@
 注意：
     · 默认输出的是“字幕库文件”，不是 .c 源文件。
     · 任务字幕可映射到任务脚本；随机事件字幕只能给出 OCR 命中的 P 号+脚本。
+    · OCR 的 P 号 → 脚本名按 `rdr2_video_map.py` 的 2026-12-02 修正表覆盖（旧 `视频标题对照.csv` 有错位）。
     · 不做模糊编造：查不到就输出空，不猜。
 """
 from __future__ import annotations
@@ -28,6 +29,11 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+try:
+    import rdr2_video_map as video_map  # 145P 视频 → beat 的修正表（2026-12-02）
+except Exception:
+    video_map = None
 
 # tools/ 是 H: 盘 Source 的 junction；数据在 D: 工作区。
 ROOT = Path(os.environ.get("RDR2_ROOT", r"D:\BrainMaker\大镖客2解包分析"))
@@ -114,12 +120,16 @@ def load_ocr():
             text = row.get("text", "")
             if not norm(text):
                 continue
+            script = cross.get(page, {}).get("script", "")
+            if video_map is not None:
+                b = video_map.page_beat(page)
+                script = (b + ".c") if b else ""  # 旧表有错位，按修正表覆盖
             out.append({
                 "page": page,
                 "page_title": v.get("title", ""),
                 "time": row.get("t", 0),
                 "text": text,
-                "script": cross.get(page, {}).get("script", ""),
+                "script": script,
             })
     return out
 

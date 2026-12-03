@@ -689,14 +689,29 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
 - `rdr2_event_studio.py`  **统一工作台服务端**（单入口、四 tab）。
   - 输入：`export/script_viewer/`（阅读器数据）、`export/story/`（台词索引/OCR/音频）、
     `export/story/speech_by_beat.json`（台词一览：116 事件 / 5,604 调用点 / 角色名 / 可解码 AWC）、
+    `rdr2_video_map.py`（145P 视频 → beat 修正表，给台词页挂 B 站分P链接）、
     `_scratch/state_graphs_20261127/state_graph.json`（050 状态机；启动时同步一份到 `export/story/state_graph_050.json`）、
     `export/story/state_graph_023.json`（023 状态机；`rdr2_state_graph_023.py` 生成）、
     `大镖客2随机事件分析/03_成品/状态图/sm_001..116.png`
   - 输出/接口：`/` 外壳；`/api/health`、`/api/events`、`/api/graph?beat=`、`/api/graph/node?beat=&m=&n=`、
-    `/api/speech?beat=`、`/api/speech/audio?beat=&i=`、`/api/dialogue/search`、`/api/dialogue/stats`、
+    `/api/speech?beat=`、`/api/speech/audio?beat=&i=`、`/api/video?beat=`、`/api/dialogue/search`、`/api/dialogue/stats`、
     `/api/dialogue/audio`、`/audio/<key>.wav`；`/script/*` 阅读器静态；`/graph/png/sm_NNN.png` 静态图
   - 只绑 `127.0.0.1`；`--port` 默认 8792；`--skip-dialogue-index` 只用于调 UI
   - 类别：本地服务（启动加载索引约 10 s；页面真身 = `rdr2_event_studio_shell.html`）
+
+- `rdr2_video_map.py`  **145P 视频 → beat 对照表**（B 站 `BV1UP4y1a7Yg`）。
+  - 输入：无（数据内嵌；来自 2026-12-02 人工核对，生成器 `_scratch/video_map_20261202/mapping_curated.py`）
+  - 输出：`pages_for(beat)` / `url(page)` / `page_beat(page)`；被 `rdr2_event_studio.py` 的 `/api/speech`、`/api/video`
+    和 `find_dialogue.load_ocr()` 调用（后者用它覆盖旧 `视频标题对照.csv` 的错位脚本名）
+  - 类别：只读数据模块（144 行；141 个 beat 片段 / 3 个非事件；同一 beat 可有多个分P）
+
+- `rdr2_event_gameplay_docs.py`  **116 事件「玩法还原说明」批量生成器**。
+  - 输入：`export/story/curated/state_graph_*_multism.json`（114 份）+ `export/story/state_graph_{025,050}_multism.json`
+    + `export/story/speech_by_beat.json` + `export/story/beats_dossier_enhanced.json` + `rdr2_video_map.py`
+  - 输出：`docs/任务与剧情/玩法还原说明/` 116 份 `<编号>_<中文名>.md` + `索引.csv`；
+    人工补充放 `_manual/<编号>.md`，生成时追加到 §9
+  - 用法：`python -X utf8 tools/rdr2_event_gameplay_docs.py`；`--only 002` 单篇
+  - 类别：文档生成（只读数据；生成物进 git，重跑前先确认没有要保留的手改）
 
 - `build_asr_audio_matches.py`  **事件语音 bank → ASR 文本匹配**：把 `reir_rider.yldb` / `redj_woman1.yldb`
   的台词与 050/025 的 ASR 转写做相似匹配，补“非调用点/备用行”的精确音频；
@@ -724,9 +739,11 @@ dr2_script_viewer.py 调用（逐行注释的主来源）
   - 类别：只读断言（PASS = 050/025/023 + 用户截图行 + PHM5 未匹配任务都能查到英文、归属、音频/无音频说明）
 
 - `rdr2_event_studio_shell.html`  **统一工作台外壳**（单文件 CSS/JS，无外链）。
-  - 四 tab：台词检索（中文→英文 + 随机事件/任务归属 + 精确音频播放）/ 脚本解读（iframe 嵌入阅读器，
+  - 四 tab：台词检索（中文→英文 + 随机事件/任务归属 + 精确音频播放；OCR 命中的 `P` 号可直接点开 B 站分P）/
+    脚本解读（iframe 嵌入阅读器，
     `?embed=1` 隐藏第二套标题与事件选择器）/ 台词一览（当前事件逐调用点：行号/归属/中英字幕/台词名/
-    语音 bank#stream/角色名/状态机节点；筛选 + 搜索 + 展开详情 + 点行号跳脚本 + `▶` 逐条播放）/
+    语音 bank#stream/角色名/状态机节点；筛选 + 搜索 + 展开详情 + 点行号跳脚本 + `▶` 逐条播放；
+    顶部 `B站核对` 按钮和摘要里的 `B站 PNN` 链接直跳 `BV1UP4y1a7Yg?p=NN`，同一 beat 多分P时全部列出）/
     状态机（116 个事件全部多状态机；旧单机 JSON/静态 PNG 入口已下线，`mode=json` 旧链会转到嵌套；
     单击节点 → 右侧表演面板：台词 + TASK/动画动作 + 节点说明）
   - 统一：一个 appbar、一套 `:root` token、侧栏/工具栏同宽同色；脚本 iframe 通过 `postMessage`

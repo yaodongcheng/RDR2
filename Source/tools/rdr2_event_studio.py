@@ -70,6 +70,7 @@ import rdr2_event_names as names  # noqa: E402
 import rdr2_speech_trace as speech_trace  # noqa: E402
 import rdr2_state_graph as graph_tool  # noqa: E402
 import rdr2_state_graph_multism as multism_tool  # noqa: E402
+import rdr2_video_map as video_map  # noqa: E402
 
 EVENTS = names.EVENTS
 BY_BEAT = names.BY_BEAT
@@ -185,6 +186,7 @@ def event_list() -> list[dict]:
         has_json = e["beat"] in graph_beats
         has_multism = e["beat"] in multism_beats
         png = PNG_DIR / f"sm_{no:03d}.png"
+        vpages = video_map.pages_for(e["beat"])
         out.append({
             **e,
             "lines": m.get("lines", 0),
@@ -195,6 +197,8 @@ def event_list() -> list[dict]:
             "has_png": png.exists(),
             "png": f"/graph/png/sm_{no:03d}.png" if png.exists() else "",
             "mode": "json" if has_json else ("png" if png.exists() else "none"),
+            "has_video": bool(vpages),
+            "video_pages": vpages,
         })
     return out
 
@@ -208,6 +212,7 @@ def tool_list() -> list[dict]:
             "alias": "", "src": "", "lines": m.get("lines", 0),
             "notes": m.get("notes", 0), "cur": 0,
             "has_json": False, "has_multism": False, "has_png": False, "png": "", "mode": "none",
+            "has_video": False, "video_pages": [],
         })
     return out
 
@@ -471,6 +476,7 @@ def speech_payload(beat: str) -> dict:
         "calls": row.get("calls") or [],
         "generated": data.get("generated", ""),
         "totals": data.get("totals") or {},
+        "video": {"bv": video_map.BV, "pages": video_map.pages_for(beat)},
     }
 
 
@@ -1104,6 +1110,10 @@ class Handler(BaseHTTPRequestHandler):
             if path in ("/api/speech", "/api/speech/beat"):
                 beat = (qs.get("beat") or ["beat_injured_rider"])[0]
                 return self.send_json(speech_payload(beat))
+            if path == "/api/video":
+                beat = (qs.get("beat") or [""])[0]
+                pages = video_map.pages_for(beat) if beat else []
+                return self.send_json({"ok": True, "bv": video_map.BV, "beat": beat, "pages": pages})
             if path == "/api/speech/audio":
                 beat = (qs.get("beat") or [""])[0]
                 try:

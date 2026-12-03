@@ -137,6 +137,13 @@ main{height:calc(100% - 50px);min-height:0}
 .sp-sum{color:var(--dim);font-size:12px;margin:0 0 9px;min-height:18px}
 .sp-sum b{color:var(--ink)}
 .sp-sum .k{color:var(--gold)}
+.sp-vlink{display:inline-block;border:1px solid #3a4450;border-radius:9px;padding:0 7px;margin-left:4px;
+  font-size:10.5px;line-height:1.5;color:var(--blue);background:#0e141b;vertical-align:1px}
+.sp-vlink:hover{border-color:var(--gold);color:var(--gold)}
+.sp-vlink.off{color:var(--faint);border-style:dashed}
+.sp-vlink.low{border-color:#5a302a;color:#d08a6a}
+.badge.vbadge{color:var(--blue);border-color:#3e5a6d}
+.badge.vbadge:hover{border-color:var(--gold);color:var(--gold)}
 .sp-table{width:100%;border-collapse:collapse;font-size:12px;table-layout:fixed}
 .sp-table thead th{position:sticky;top:0;z-index:2;background:#151b22;color:var(--dim);font-weight:600;
   text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
@@ -293,6 +300,8 @@ main{height:calc(100% - 50px);min-height:0}
 .mrow .st.man{color:var(--green)}
 .mrow .st.auto{color:var(--faint)}
 .mrow .gm{flex:0 0 48px;text-align:right}
+.mrow .vid{flex:0 0 54px;text-align:right;white-space:nowrap}
+.badge.novideo{border-color:#5a302a;color:#d08a6a}
 .modal-sep{padding:8px 11px 3px;color:var(--faint);font-size:10.5px;letter-spacing:1px;border-top:1px solid var(--line2);margin-top:3px}
 .modal-foot{padding:6px 11px;border-top:1px solid var(--line2);color:var(--faint);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 auto}
 
@@ -393,6 +402,7 @@ main{height:calc(100% - 50px);min-height:0}
       </button>
       <button id="sp-prev" class="btn" title="上一个事件（[）">‹</button>
       <button id="sp-next" class="btn" title="下一个事件（]）">›</button>
+      <a id="sp-video" class="btn ghost" style="display:none" target="_blank" rel="noopener" title="在 B 站打开对应分P">B站核对</a>
       <input id="sp-q" type="search" placeholder="搜索：台词名 / 中文 / 英文 / 函数 / 行号">
       <span class="seg" id="sp-filter">
         <button data-f="all" class="on">全部</button>
@@ -518,6 +528,9 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 const pad3 = (n) => String(n || 0).padStart(3, "0");
 const esc = (s) => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const BILI_BV = "BV1UP4y1a7Yg";
+const biliUrl = (page) => "https://www.bilibili.com/video/" + BILI_BV + "/?p=" + page;
+const vlabel = (p) => "B站 P" + p.page + (p.confidence === "低" ? "?" : "");
 
 const state = {
   tab: "dialogue",
@@ -921,7 +934,10 @@ function renderDialogue(data) {
       const card = document.createElement("div"); card.className = "card ocrCard";
       const text = document.createElement("div"); text.className = "text"; text.appendChild(highlight(o.text, q)); card.appendChild(text);
       const row = document.createElement("div"); row.className = "metaRow";
-      row.insertAdjacentHTML("beforeend", badge("P" + o.page) + "<span>" + esc(o.page_title || "") + "</span><span>" + esc(String(o.time ?? 0)) + "s</span>");
+      row.insertAdjacentHTML("beforeend",
+        '<a class="badge vbadge" target="_blank" rel="noopener" href="' + esc(biliUrl(o.page)) +
+        '" title="在 B 站打开 P' + o.page + ' · ' + esc(o.page_title || "") + '">P' + o.page + " ↗</a>" +
+        "<span>" + esc(o.page_title || "") + "</span><span>" + esc(String(o.time ?? 0)) + "s</span>");
       if (o.script) row.insertAdjacentHTML("beforeend", "<span>脚本 <code>" + esc(o.script) + "</code></span>");
       card.appendChild(row); res.appendChild(card);
     });
@@ -1140,12 +1156,29 @@ function renderSpeech() {
     $("#sp-stats").innerHTML = "";
     return;
   }
+  const vpages = (data.video && data.video.pages) || [];
+  const spv = $("#sp-video");
+  if (vpages.length) {
+    spv.style.display = "";
+    spv.href = vpages[0].url;
+    spv.textContent = vlabel(vpages[0]);
+    spv.title = vpages.map((p) => "P" + p.page + " " + p.title + "（" + p.confidence + "）").join(" · ");
+  } else {
+    spv.style.display = "none";
+    spv.removeAttribute("href");
+  }
+  const vhtml = vpages.length
+    ? vpages.map((p) => '<a class="sp-vlink' + (p.confidence === "低" ? " low" : "") +
+        '" target="_blank" rel="noopener" href="' +
+        esc(p.url) + '" title="' + esc(p.title + " · " + p.relation + " · " + p.confidence) +
+        '">' + vlabel(p) + "</a>").join("")
+    : '<span class="sp-vlink off">未覆盖</span>';
   $("#sp-sum").innerHTML = "<b>" + pad3(data.no) + " " + esc(data.cn) + "</b> " +
     '<span style="color:#5f6b78">' + esc(data.en || "") + "</span> · 调用 <b>" + total +
     "</b> · 可定名 <b>" + named + "</b> · 运行期定名 <b>" + (c.unnamed || 0) +
     "</b> · 语音 <b>" + (c.audio_stream || 0) + "</b> (" + pct(pa) + ") · 中文字幕 <b>" +
     (c.zh || 0) + "</b> (" + pct(ps) + ') <span class="muted">· 显示 ' + rows.length +
-    " 条 · 节点 " + withNode + "/" + rows.length + "</span>";
+    " 条 · 节点 " + withNode + "/" + rows.length + "</span>" + " · 视频 " + vhtml;
   const boxes = [
     [total, "调用点"], [named, "可定名"], [c.player || 0, "主角"],
     [c.npc || 0, "NPC"], [c.audio_stream || 0, "有语音"], [c.zh || 0, "有中文字幕"],
@@ -2159,6 +2192,7 @@ function renderModal() {
     '<span class="en">' + esc(e.en || "") + "</span>" +
     '<span class="ln">' + (e.lines ? e.lines.toLocaleString() + " 行" : "") + "</span>" +
     '<span class="st ' + (e.cur ? "man" : "auto") + '">' + (e.cur ? "人工 " + e.cur : (e.no ? "自动" : "—")) + "</span>" +
+    '<span class="vid">' + (e.no && e.has_video === false ? '<span class="badge novideo" title="B站合集没有对应分P">无视频</span>' : "") + "</span>" +
     '<span class="gm">' + (e.has_json ? '<span class="badge json">JSON</span>' : (e.has_png ? '<span class="badge png">静态</span>' : "")) + "</span>" +
     "</div>";
   let html = pool.map(row).join("");
@@ -2166,7 +2200,8 @@ function renderModal() {
   $("#modal-list").innerHTML = html || '<div class="empty" style="margin:14px">没有匹配的事件</div>';
   $$("#modal-list .mrow").forEach((r) => r.addEventListener("click", () => chooseEvent(r.dataset.beat)));
   const man = evs.filter((e) => e.cur).length;
-  $("#modal-sum").textContent = "共 " + evs.length + " 个 · 已人工 " + man + " · 待分析 " + (evs.length - man);
+  const novid = evs.filter((e) => e.has_video === false).length;
+  $("#modal-sum").textContent = "共 " + evs.length + " 个 · 已人工 " + man + " · 待分析 " + (evs.length - man) + " · 无视频 " + novid;
   state.modalSel = Math.max(0, Math.min(state.modalSel, pool.length + toolPool.length - 1));
 }
 function chooseEvent(beat) {

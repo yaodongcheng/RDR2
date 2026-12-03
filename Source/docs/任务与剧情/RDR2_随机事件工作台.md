@@ -203,6 +203,12 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 - 数据：`export/story/speech_by_beat.json`（2.36 MB，116 事件 / 5,604 调用点），
   由 `_scratch/speech_coverage/export_web.py` 从 `coverage2.json` 生成。
 - 深链：`#speech?beat=beat_bear_trap&f=zh&q=熊`（`f` = 筛选、`q` = 搜索）。
+- **B站核对（2026-12-02）**：工具栏 `B站 PNN` 按钮和摘要里的 `B站 PNN` 链接直跳
+  `https://www.bilibili.com/video/BV1UP4y1a7Yg/?p=NN`；同一 beat 有多分P时全部列出
+  （050 = P28/P47，108 = P30/P65/P66），视频未覆盖的 beat 显示「未覆盖」。
+  对照表 `tools/rdr2_video_map.py`（144 行，2026-12-02 人工核对；141 个 beat 片段 / 3 个非事件）。
+  台词检索的 OCR 命中卡片也把 `P` 号做成 B 站分P链接，脚本名同时按这张表覆盖旧
+  `视频标题对照.csv` 的错位。
 - 具体数字与证据等级见工作簿 `大镖客2随机事件分析/03_成品/RDR2随机事件_台词调用与字幕语音覆盖.xlsx`
   （同源数据，口径一致）。
 
@@ -244,6 +250,7 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 | `GET /api/events` | 116 事件（含 `has_json` / `has_png` / 行数 / 人工条数）+ 3 工具脚本 |
 | `GET /api/graph?beat=` | `mode=json`（050/023，带 `data` + `svg`）/ `mode=png`（114 个）/ `mode=none`（工具脚本） |
 | `GET /api/speech?beat=` | 台词一览：该事件的 计数（total/named/player/npc/param/audio_stream/zh/…）+ 角色表 + 逐调用点（2026-12-02） |
+| `GET /api/video?beat=` | 该 beat 的 B 站分P（`page/title/relation/confidence/url`），2026-12-02 |
 | `GET /api/speech/audio?beat=&i=` | 按调用点解码语音：AWC 文件+流号 / yldb key 精确音频；返回 `/audio/*.wav` |
 | `GET /api/dialogue/search?q=&bank=&exact=&source=&limit=` | 台词检索 |
 | `GET /api/dialogue/stats` / `/api/dialogue/audio` | 索引统计 / 音频定位 |
@@ -303,13 +310,16 @@ python -X utf8 tools\rdr2_state_graph_multism.py --json export\story\state_graph
 - `tools/rdr2_state_graph.py`
 - `tools/rdr2_state_diagram_023.py`（023 静态兜底图）
 - `tools/rdr2_state_graph_023.py`（023 JSON 生成）
+- `tools/rdr2_video_map.py`（145P 视频 → beat 修正表，2026-12-02）
 - `tools/_check_event_studio.py`
 - `docs/任务与剧情/RDR2_随机事件工作台.md`（本文）
 
 修改：
 
-- `tools/rdr2_event_studio.py`（2026-12-02：新增 `/api/speech` + `speech_payload`）
-- `tools/rdr2_event_studio_shell.html`（2026-12-02：新增「台词一览」tab 与表格/筛选/详情/跳行）
+- `tools/rdr2_event_studio.py`（2026-12-02：新增 `/api/speech` + `speech_payload`；`/api/video` + B站分P）
+- `tools/rdr2_event_studio_shell.html`（2026-12-02：新增「台词一览」tab 与表格/筛选/详情/跳行；
+  台词一览 `B站核对` 按钮 + 摘要分P链接；台词检索 OCR 的 `P` 号可点开 B 站）
+- `tools/find_dialogue.py`（2026-12-02：OCR 命中行的脚本名按 `rdr2_video_map.py` 覆盖旧错位表）
 - `tools/rdr2_script_viewer_shell.html`（`?embed=1` + `postMessage`）
 - `tools/README.md`（登记 4 个新文件）
 - `docs/任务与剧情/RDR2_随机事件分析_总览与交付.md`（新增工作台一节）

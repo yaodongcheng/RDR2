@@ -54,6 +54,7 @@
 > **随机事件分析子项目（116 个 beat / 667 页 PDF）**：
 > · 文档：[随机事件分析·总览与交付](docs/任务与剧情/RDR2_随机事件分析_总览与交付.md)
 > · PDF：[全一册](D:/BrainMaker/大镖客2解包分析/大镖客2随机事件分析/03_成品/荒野大镖客2随机事件全解_全事件精讲档案.pdf)
+> · 玩法还原说明（116 份，给其他引擎的实现底稿）：[docs/任务与剧情/玩法还原说明/README.md](docs/任务与剧情/玩法还原说明/README.md)
 >
 > 🔴 **050/023最新状态见下方「本轮严格补缺」**：下面11-28及早先11-29的行数、图规模、PASS都是历史快照，不是当前验收结论。
 >
@@ -1689,6 +1690,22 @@ PEDS 空库                7
 4. 每条“搞定”必须附：全量分母、未解决清单、机器闸门输出、至少一条端到端 API/播放证据。
 
 ### 11.4 下一 session 的 TODO（按优先级）
+
+> **2026-12-03 追加（用户裁定：先写入 TODO，暂不执行）**
+>
+> **全量音频关联 TODO（先不做）**
+>
+> - **目标**：`yldb_index.csv` 里每一条有中文的台词，都要给出 `audio_src`（`exact` / `bank_asr` / `wave` / `none`），并分类 A/B/C/D；不允许再用 6 条手选用例代表全量。
+> - **现状（2026-12-03 实测）**：158,803 条有中文字段的 yldb 行；`exact` 58,044（36.6%）、`wave` 8,517（5.4%）、`none` 92,242（58.1%）；PEDS 仍有 17,051 条无 ASR 命中、7 个空库（README §11.2 旧分母 153,830，差异待对账）。
+> - **注意**：`dialogue_audio_exact` 已包含 19,800 条 PEDS ASR key，`bank_audio_asr` 不是独立增量；`wave_audio` 共 35,648 条，但只有 8,517 条不在 exact 里，且 wave 映射有错例，不能盲信。
+> - **步骤**：
+>   1. 新增 `tools/_check_dialogue_coverage.py`：全量逐行输出 `bank/key/中文/EN/归属/audio_src/A·B·C·D/缺失原因`，再按 bank 汇总；先定分母，再谈补。
+>   2. PEDS 低覆盖库跑第二遍 ASR（main + `_HOSR`/`_TWO` 等子包）；`build_ped_second_pass.py` 会覆盖写，必须先 merge；7 个空库单列，不得放宽阈值硬凑。
+>   3. 重建 `dialogue_attribution` / `dialogue_audio_exact`；精确 line_id/mission 优先，wave 只做无精确映射时的兜底，并抽样 ASR 验证。
+>   4. API/UI 回归：`/api/dialogue/audio?key=&bank=` 逐条可播；工作台“无音频定位”只能出现在已证明无 AWC/无语音的行。
+> - **完成口径**：全量矩阵里每个 `none` 都有逐库解释（无 AWC / 无语音 / 映射漏），或用户明确接受降级口径；否则不算完成。
+>
+> ---
 
 1. **全量覆盖矩阵（P0）**
    - 新增 `tools/_check_dialogue_coverage.py`，吃 `dialogue_chinesesimp.txt` + `yldb_index.csv` + `dialogue_attribution.json` + `wave_audio.json` + `bank_audio_asr/`；
